@@ -5,8 +5,8 @@
 
 /** O favor dos 10 corações. weekday: 0 = segunda ... 6 = domingo. */
 export type FriendPerk =
-  /** Toda semana, nesse dia, deixa itens na porta do café. */
-  | { kind: 'weekly_item'; weekday: number; items: Record<string, number> }
+  /** Toda semana, nesse dia, deixa itens na porta do café; com alt, alterna semana sim, semana não (a Camila: ração e areia). */
+  | { kind: 'weekly_item'; weekday: number; items: Record<string, number>; alt?: Record<string, number> }
   /** Toda semana, nesse dia e a partir dessa hora, um grupo de clientes chega junto. */
   | { kind: 'rush'; weekday: number; at: string; customers: number }
   /** Desconto (share) na mão de obra de toda obra. */
@@ -25,6 +25,11 @@ export interface FriendReward {
   perk?: FriendPerk;
   /** A fala da entrega (e a mensagem da SocialVilla, se ela não encontrar a pessoa). */
   text: string;
+}
+
+/** Os itens do favor semanal neste dia: com alt, as semanas ímpares (dia / 7) trazem o alt. */
+export function weeklyItemsOn(perk: { items: Record<string, number>; alt?: Record<string, number> }, day: number): Record<string, number> {
+  return perk.alt && Math.floor(day / 7) % 2 === 1 ? perk.alt : perk.items;
 }
 
 /** Quantas vezes os ingredientes da receita ela ganha quando já sabe fazer. */
@@ -71,7 +76,7 @@ export function validateFriendRewards(
     const p = r.perk;
     if (p) {
       if ((p.kind === 'weekly_item' || p.kind === 'rush') && !(Number.isInteger(p.weekday) && p.weekday >= 0 && p.weekday <= 6)) errors.push(`${where}: weekday de 0 a 6`);
-      if (p.kind === 'weekly_item') for (const id of Object.keys(p.items)) if (!refs.items.has(id)) errors.push(`${where}: item inexistente "${id}"`);
+      if (p.kind === 'weekly_item') for (const id of [...Object.keys(p.items), ...Object.keys(p.alt ?? {})]) if (!refs.items.has(id)) errors.push(`${where}: item inexistente "${id}"`);
       if (p.kind === 'rush' && !(Number.isInteger(p.customers) && p.customers >= 1)) errors.push(`${where}: customers inválido`);
       if (p.kind === 'rush' && !/^\d\d:\d\d$/.test(p.at)) errors.push(`${where}: at no formato HH:MM`);
       if (p.kind === 'builder_discount' && !(p.share > 0 && p.share < 1)) errors.push(`${where}: share entre 0 e 1`);

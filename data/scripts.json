@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "_comment": "Roteiros no mundo. Passos: npcSpawn, npcWalk, npcAnim, npcFace, npcBeside (o NPC vai para o lado da personagem e os dois conversam de lado), npcLeave, playerWalk, playerFace, dialogue, enter, showItem, giveItem, wait, ribbon (a fita da inauguração: show em at, cut), requestIntro (a fala do pedido de amigo). NPC @visitor: quem veio fazer o pedido de amigo (scr.request_visit, chamado pela sessão na hora da visita). clearStage: enquanto roda, os marcadores dos pedidos e a chegada de gato em andamento somem. Ao terminar, flag seen.<id>.",
   "scripts": {
-    "scr.ced_meet": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_meet"},{"npcWalk":"npc.fernanda","to":[18,7]},{"npcFace":"npc.fernanda","facing":"down"}]},
-    "scr.ced_release": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_release_intro"}]},
+    "scr.ced_meet": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcSpawn":"npc.camila","map":"map.alley","at":[19,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_meet"},{"npcAnim":"npc.camila","anim":"acenar","ms":1000},{"dialogue":"dlg.camila_meet"},{"emote":"npc.camila","balloon":"heart","ms":800},{"dialogue":"dlg.camila_meet_end"},{"npcWalk":"npc.fernanda","to":[18,7]},{"npcFace":"npc.fernanda","facing":"down"},{"npcFace":"npc.camila","facing":"down"}]},
+    "scr.ced_release": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcSpawn":"npc.camila","map":"map.alley","at":[19,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_release_intro"},{"dialogue":"dlg.camila_release"}]},
     "scr.realtor_tour": {
       "steps": [
         {
@@ -1956,7 +1956,7 @@
     },
     "scr.picnic_party": {
       "steps": [
-        {"enter": "map.praca", "spawn": [12,9], "facing": "left", "npcs": [{"npc": "npc.gabi", "at": [11,7], "facing": "down", "when": {"flag": "seen.scr.gabi_visit"}},{"npc": "npc.joca", "at": [10,8], "facing": "right", "when": {"flag": "seen.scr.gabi_visit"}},{"npc": "npc.neusa", "at": [9,7], "facing": "right", "when": {"flag": "met.old_neighbor"}}]},
+        {"enter": "map.praca", "spawn": [12,9], "facing": "left", "npcs": [{"npc": "npc.gabi", "at": [11,7], "facing": "down", "when": {"flag": "seen.scr.gabi_visit"}},{"npc": "npc.joca", "at": [10,8], "facing": "right", "when": {"flag": "seen.scr.gabi_visit"}},{"npc": "npc.neusa", "at": [9,7], "facing": "right", "when": {"flag": "met.old_neighbor"}},{"npc": "npc.nubia", "at": [17,8], "facing": "left", "when": {"not": {"flag": "seen.scr.picnic_party"}}},{"npc": "npc.nubia", "at": [13,7], "facing": "down", "when": {"flag": "seen.scr.picnic_party"}}]},
         {"wait": 300},
         {"playerWalk": [12,8]},
         {"playerFace": "left"},
@@ -1971,6 +1971,13 @@
         {"emote": "npc.joca", "balloon": "heart", "ms": 900, "when": {"flag": "seen.scr.gabi_visit"}},
         {"dialogue": "dlg.picnic_party", "when": {"flag": "seen.scr.gabi_visit"}},
         {"dialogue": "dlg.picnic_story_neusa", "when": {"flag": "met.old_neighbor"}},
+        {"emote": "npc.nubia", "balloon": "exclamation", "ms": 700, "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"playerFace": "right", "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"npcWalk": "npc.nubia", "to": [13,8], "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"npcFace": "npc.nubia", "facing": "left", "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"dialogue": "dlg.nubia_meet", "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"emote": "npc.nubia", "balloon": "heart", "ms": 800, "when": {"not": {"flag": "seen.scr.picnic_party"}}},
+        {"playerFace": "left", "when": {"not": {"flag": "seen.scr.picnic_party"}}},
         {"emote": "npc.gabi", "balloon": "heart", "ms": 900, "when": {"flag": "seen.scr.gabi_visit"}},
         {"wait": 500},
         {"dialogue": "dlg.picnic_time"},
@@ -1985,7 +1992,9 @@
         {"npcWalk": "npc.joca", "to": [15,14], "when": {"flag": "seen.scr.gabi_visit"}},
         {"npcLeave": "npc.joca", "when": {"flag": "seen.scr.gabi_visit"}},
         {"npcWalk": "npc.neusa", "to": [14,14], "when": {"flag": "met.old_neighbor"}},
-        {"npcLeave": "npc.neusa", "when": {"flag": "met.old_neighbor"}}
+        {"npcLeave": "npc.neusa", "when": {"flag": "met.old_neighbor"}},
+        {"npcWalk": "npc.nubia", "to": [14,14]},
+        {"npcLeave": "npc.nubia"}
       ]
     },
     "scr.icecream_invite": {
@@ -2215,12 +2224,98 @@
           }
         },
         {
+          "npcSpawn": "npc.nubia",
+          "map": "map.praca",
+          "at": [
+            15,
+            14
+          ],
+          "facing": "up",
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            13,
+            14
+          ],
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            13,
+            7
+          ],
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcFace": "npc.nubia",
+          "facing": "down",
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
           "dialogue": "dlg.icecream_party"
         },
         {
           "emote": "player",
           "balloon": "heart",
           "ms": 900
+        },
+        {
+          "npcFace": "npc.nubia",
+          "facing": "right",
+          "when": {
+            "all": [
+              {
+                "flag": "seen.scr.picnic_party"
+              },
+              {
+                "not": {
+                  "flag": "nubia.resident"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "dialogue": "dlg.nubia_house_hunt",
+          "when": {
+            "all": [
+              {
+                "flag": "seen.scr.picnic_party"
+              },
+              {
+                "not": {
+                  "flag": "nubia.resident"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "npcFace": "npc.nubia",
+          "facing": "down",
+          "when": {
+            "all": [
+              {
+                "flag": "seen.scr.picnic_party"
+              },
+              {
+                "not": {
+                  "flag": "nubia.resident"
+                }
+              }
+            ]
+          }
         },
         {
           "dialogue": "dlg.icecream_end"
@@ -2331,6 +2426,42 @@
           "npcLeave": "npc.joca",
           "when": {
             "flag": "seen.scr.gabi_visit"
+          }
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            13,
+            8
+          ],
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            13,
+            14
+          ],
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            15,
+            14
+          ],
+          "when": {
+            "flag": "seen.scr.picnic_party"
+          }
+        },
+        {
+          "npcLeave": "npc.nubia",
+          "when": {
+            "flag": "seen.scr.picnic_party"
           }
         }
       ]
@@ -2993,6 +3124,65 @@
         },
         {
           "npcLeave": "npc.jacque"
+        }
+      ]
+    },
+    "scr.nubia_moved": {
+      "steps": [
+        {
+          "dialogue": "dlg.nubia_knock"
+        },
+        {
+          "npcSpawn": "npc.nubia",
+          "map": "map.cafe_main",
+          "at": [
+            14,
+            10
+          ],
+          "facing": "up"
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            14,
+            8
+          ]
+        },
+        {
+          "playerWalk": [
+            12,
+            8
+          ]
+        },
+        {
+          "playerFace": "right"
+        },
+        {
+          "npcFace": "npc.nubia",
+          "facing": "left"
+        },
+        {
+          "npcAnim": "npc.nubia",
+          "anim": "acenar",
+          "ms": 1000
+        },
+        {
+          "dialogue": "dlg.nubia_moved"
+        },
+        {
+          "emote": "player",
+          "balloon": "heart",
+          "ms": 800
+        },
+        {
+          "npcWalk": "npc.nubia",
+          "to": [
+            14,
+            10
+          ]
+        },
+        {
+          "npcLeave": "npc.nubia"
         }
       ]
     },

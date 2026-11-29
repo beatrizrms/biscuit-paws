@@ -7,7 +7,9 @@
     "friends": [
       { "npc": "npc.gabi", "when": { "flag": "seen.scr.gabi_visit" } },
       { "npc": "npc.neusa", "when": { "flag": "met.old_neighbor" } },
-      { "npc": "npc.jacque", "when": { "flag": "met.jacque" } }
+      { "npc": "npc.jacque", "when": { "flag": "met.jacque" } },
+      { "npc": "npc.camila", "when": { "flag": "seen.scr.ced_meet" } },
+      { "npc": "npc.nubia", "when": { "flag": "seen.scr.picnic_party" } }
     ],
     "keepFree": [[36, 9], [37, 9], [38, 9], [39, 9], [40, 9], [41, 9], [42, 9]],
     "people": [8, 10],

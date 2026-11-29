@@ -46,6 +46,7 @@
     "map": "map.alley",
     "endAt": "17:00",
     "fernandaAt": [18, 7],
+    "partner": { "npc": "npc.camila", "at": [19, 7] },
     "spots": [
       { "at": [3, 7], "where": "para perto da caçamba" },
       { "at": [6, 6], "where": "para trás dos caixotes" },

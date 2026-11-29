@@ -116,7 +116,7 @@ export class SocialApp {
       if (r.items) return itemNames(r.items);
       const p = r.perk!;
       const day = 'weekday' in p ? uiText.hoursSign.weekdays[p.weekday] ?? '' : '';
-      if (p.kind === 'weekly_item') return t.perks.weekly_item.replace('{items}', itemNames(p.items)).replace('{weekday}', day);
+      if (p.kind === 'weekly_item') return t.perks.weekly_item.replace('{items}', p.alt ? t.perks.alternate.replace('{a}', itemNames(p.items)).replace('{b}', itemNames(p.alt)) : itemNames(p.items)).replace('{weekday}', day);
       if (p.kind === 'rush') return t.perks.rush.replace('{weekday}', day);
       if (p.kind === 'builder_discount') return t.perks.builder_discount.replace('{n}', String(Math.round(p.share * 100)));
       if (p.kind === 'extra_family') return t.perks.extra_family.replace('{n}', String(p.families));

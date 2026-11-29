@@ -126,6 +126,10 @@
     {"id":"obj.praca_arvore_extra_2","tile":"prop_arvore_fina","at":[25,3]},
     {"id":"obj.praca_arvore_extra_3","tile":"prop_arvore_fina","at":[2,12]}
   ],
+  "_npcs": "A Camila, da ONG Camomila (decisão 313): depois do dia da campanha da CED, fica na praça aos sábados de manhã (sem mesinha desenhada); E conversa (npcs.json: talks) e recebe presente.",
+  "npcs": [
+    {"npc":"npc.camila","at":[21,9],"facing":"down","when":{"all":[{"flag":"seen.scr.ced_meet"},{"weekday":[5]},{"clock":{"gte":"09:00"}},{"not":{"clock":{"gte":"13:00"}}}]}}
+  ],
   "spawn": { "player": [15,14] },
   "doors": [
     {"id":"door.praca_street_a","at":[14,15],"to":"map.street","direction":"down","spawn":[41,9],"facing":"down"},

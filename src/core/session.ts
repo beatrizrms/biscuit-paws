@@ -19,7 +19,7 @@ import { cleanCatName, suggestCatName, type CatDef } from './cats';
 import { addPoints, hearts, PLAYER } from './relationships';
 import { AdoptionOnlineFlow } from './adoptionOnline';
 import { CedCampaign } from './cedCampaign';
-import { activePerks, pendingRewards, RECIPE_FALLBACK_TIMES, taughtFlag, type FriendPerk, type FriendReward } from './friendRewards';
+import { activePerks, pendingRewards, RECIPE_FALLBACK_TIMES, taughtFlag, weeklyItemsOn, type FriendPerk, type FriendReward } from './friendRewards';
 import { findPost, giftKey, giftKindOf, giftWeekFull, noteGift, postReveals, publishDay, reactionOf, thanksLine, togoItemId, togoRecipe, weekOf, type FriendDef, type FriendState, type GiftReaction } from './friendship';
 import { acceptVisit, completeRequest, countRequest, maybeNewRequest, visitMinute, type FriendRequestDef } from './requests';
 import { gatheringOfYear, inProposeWindow, isGatheringDay, type GatheringDef, type GatheringRecord } from './gatherings';
@@ -3909,7 +3909,7 @@ export class GameSession {
       if (perk.kind === 'weekly_item' && perk.weekday === weekday && s.perkDay !== day) {
         s.perkDay = day;
         const box = `friend.${npc}.${day}`;
-        for (const [item, n] of Object.entries(perk.items))
+        for (const [item, n] of Object.entries(weeklyItemsOn(perk, day)))
           for (let i = 0; i < n; i++) this.state.deliveries.push({ uid: `d${this.state.nextUid++}`, item, stage: 'shipping', arrivesAt: morning, box });
       }
       if (perk.kind === 'neuter_voucher' && s.perkDay !== this.seasonNumber()) {
@@ -5175,7 +5175,9 @@ export class GameSession {
       const painted = this.withFacade({ ...other, objects: this.visibleObjects(other) });
       const inSeason = mapInSeason(this.content.seasons, painted, this.season(), (t) => !!this.content.catalog.tiles[t]);
       const builder = this.builderAt(mapId);
-      const npcs = [...(inSeason.npcs ?? []), ...(builder ? [{ npc: this.content.construction.npc, at: builder.at, facing: builder.facing, anim: 'martelando' }] : [])];
+      // NPC do mapa com when (a Camila na praça aos sábados de manhã): só quando vale; no encontro da estação, ninguém extra.
+      const here = (inSeason.npcs ?? []).filter((n) => !n.when || (this.holds(n.when) && !this.gatheringAt(mapId)));
+      const npcs = [...here, ...(builder ? [{ npc: this.content.construction.npc, at: builder.at, facing: builder.facing, anim: 'martelando' }] : [])];
       // Com ele trabalhando, a peça solta da calçada no lugar dele (a árvore de Natal, a lousa) sai de lá; a fachada fica.
       const { tiles } = this.content.catalog;
       const onHim = (o: MapData['objects'][number]) => !!builder && tiles[o.tile]?.layer === 'object' && cellsOf(o.at, tiles[o.tile]!).some(([c, r]) => c === builder.at[0] && r === builder.at[1]);

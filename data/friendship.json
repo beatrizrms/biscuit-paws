@@ -238,6 +238,77 @@
         { "hearts": 6, "items": { "item.cactus": 1 }, "text": "Um cacto pra você. Os meus gatos não me deixam ter planta, então cuida por mim." },
         { "hearts": 10, "perk": { "kind": "extra_family", "families": 1 }, "text": "Agora eu posto as feiras de adoção do café no meu perfil. Quem me segue ama gato, pode esperar mais famílias!" }
       ]
+    },
+    {
+      "npc": "npc.camila",
+      "known": { "flag": "seen.scr.ced_meet" },
+      "loves": ["recipe.apple_pie_slice", "recipe.iced_berry_tea", "item.vase_lavender", "item.hw_scarecrow", "item.xmas_candle"],
+      "likes": ["recipe.orange_juice", "recipe.black_tea", "item.bedroom_picture_flowers"],
+      "dislikes": ["recipe.lemonade", "recipe.black_coffee"],
+      "thanks": {
+        "loved": [
+          { "text": "{item}?! Não acredito! Como você sabia?!" },
+          { "text": "Ai, que presente lindo! Meu sábado já valeu!" }
+        ],
+        "liked": [
+          { "text": "Que delícia! Vou comer agora mesmo!", "for": ["dish", "ingredient"] },
+          { "text": "Vai ficar lindo na sala, perto da Nina!", "for": ["plant", "object"] }
+        ],
+        "neutral": [
+          { "text": "Obrigada! Não precisava, viu?" }
+        ],
+        "disliked": [
+          { "text": "Ah... eu não sou muito de azedinho. Mas obrigada pelo carinho!" }
+        ]
+      },
+      "posts": [
+        { "id": "post.camila.saturday", "text": "Sábado de mesinha na praça! Vem conhecer quem está procurando um lar! 🐾" },
+        { "id": "post.camila.apple_pie", "text": "Torta de maçã com chá: o meu jeito de comemorar adoção!", "reveals": ["recipe.apple_pie_slice"] },
+        { "id": "post.camila.lavender", "text": "Lavanda na janela e gato dormindo do lado. Pronto, é domingo!", "reveals": ["item.vase_lavender"] },
+        { "id": "post.camila.coffee", "text": "Café preto não é comigo. Prefiro um chazinho bem forte!", "reveals": ["recipe.black_coffee", "recipe.black_tea"] },
+        { "id": "post.camila.notebook", "text": "A Mica derrubou o caderninho de novo. Tudo bem, eu sei tudo de cor!" },
+        { "id": "post.camila.iced_tea", "text": "Chá gelado de frutas vermelhas no calor devia ser item obrigatório de campanha!", "reveals": ["recipe.iced_berry_tea"] }
+      ],
+      "rewards": [
+        { "hearts": 3, "recipe": "recipe.apple_pie_slice", "text": "A receita da torta de maçã da minha avó! Faz no café, mas me guarda um pedaço!" },
+        { "hearts": 6, "items": { "item.vase_lavender": 1 }, "text": "Lavanda acalma gato e gente! Deixa no café, que os tímidos vão gostar." },
+        { "hearts": 10, "perk": { "kind": "weekly_item", "weekday": 5, "items": { "item.cat_food_sack": 1 }, "alt": { "item.litter_sack": 1 } }, "text": "A Camomila recebe muita doação de ração e areia. Agora uma parte vai para o seu café, toda semana!" }
+      ]
+    },
+    {
+      "npc": "npc.nubia",
+      "known": { "flag": "seen.scr.picnic_party" },
+      "loves": ["recipe.vanilla_cupcake", "recipe.strawberry_tart_slice", "recipe.cat_cupcake", "item.hw_pumpkin", "item.xmas_lights"],
+      "likes": ["recipe.strawberry_juice", "recipe.hot_chocolate", "item.vase_tulips", "item.decor_planter"],
+      "dislikes": ["recipe.black_coffee", "recipe.black_tea"],
+      "thanks": {
+        "loved": [
+          { "text": "{item}... é o meu favorito. Obrigada, de verdade." },
+          { "text": "Você lembrou de mim. Isso é muito fofo." }
+        ],
+        "liked": [
+          { "text": "Que gostoso. Obrigada.", "for": ["dish", "ingredient"] },
+          { "text": "Vai ficar bonito perto da janela.", "for": ["plant", "object"] }
+        ],
+        "neutral": [
+          { "text": "Que gentil. Obrigada." }
+        ],
+        "disliked": [
+          { "text": "Ah... eu não me dou bem com coisa amarga. Mas obrigada pelo carinho." }
+        ]
+      },
+      "posts": [
+        { "id": "post.nubia.party", "text": "Mais uma festa no café dos gatinhos. Foi um dia bonito. 🌷" },
+        { "id": "post.nubia.cupcake", "text": "Cupcake de baunilha e um gato no colo. Não precisa de mais nada.", "reveals": ["recipe.vanilla_cupcake"] },
+        { "id": "post.nubia.coffee", "text": "Café preto é forte demais para mim. Prefiro um chocolate quente.", "reveals": ["recipe.black_coffee", "recipe.hot_chocolate"] },
+        { "id": "post.nubia.tart", "text": "Torta de morango, a coisa mais bonita que já comi.", "reveals": ["recipe.strawberry_tart_slice"] },
+        { "id": "post.nubia.lights", "text": "Luzinha de Natal na janela. Deixa a casa mais quentinha.", "reveals": ["item.xmas_lights"] }
+      ],
+      "rewards": [
+        { "hearts": 3, "recipe": "recipe.vanilla_cupcake", "text": "Aprendi a fazer o cupcake de baunilha. Toma a receita, assim você faz no café." },
+        { "hearts": 6, "items": { "item.cat_bed_lilas": 1 }, "text": "Comprei para o gato que eu ainda não adotei. Mas acho que ele fica mais feliz no café." },
+        { "hearts": 10, "perk": { "kind": "weekly_item", "weekday": 6, "items": { "item.flour": 2, "item.eggs": 2, "item.sugar": 2, "item.milk": 2, "item.strawberry": 2 } }, "text": "Agora todo domingo eu deixo os ingredientes do cupcake na sua porta. Assim nunca falta." }
+      ]
     }
   ]
 }

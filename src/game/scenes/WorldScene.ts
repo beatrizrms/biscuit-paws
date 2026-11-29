@@ -226,6 +226,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private readonly ambient = new Map<string, NpcSprite>();
   /** Quem anda pelo lugar (a Fernanda na clínica): o NPC e o jeito de andar; summoned: chamada (vindo ou na consulta). */
   private readonly roamers = new Map<string, { sprite: NpcSprite; roam: NpcRoam; home: { at: Cell; facing: Facing }; summoned: boolean }>();
+  /** NPCs parados do mapa que têm conversa (npcs.json: talks; a Camila na praça): E conversa e dá presente. */
+  private readonly talkers = new Set<string>();
   private ambientBlock: number | null = null;
   /** Acabou de entrar no mapa: a turma já está lá (sem aparecer devagar). */
   private ambientFresh = true;
@@ -931,8 +933,11 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     }
     // NPCs que ficam no mapa (a Fernanda no balcão da clínica).
     this.roamers.clear();
+    this.talkers.clear();
     for (const n of this.session.mapData(mapId).npcs ?? []) {
       this.spawnNpc(n.npc, n.at, n.facing);
+      // Parado no lugar e com conversa (npcs.json: talks): a Camila na praça.
+      if (this.session.content.npcTalks.some((t) => t.npc === n.npc)) this.talkers.add(n.npc);
       if (n.roam) {
         const sprite = this.npcs.get(n.npc)!;
         this.roamers.set(n.npc, { sprite, roam: n.roam, home: { at: n.at, facing: n.facing ?? 'down' }, summoned: false });
@@ -2201,7 +2206,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       const [npc, sprite] = guest;
       const cell: Cell = [Math.floor(sprite.x / ts), Math.floor(sprite.y / ts)];
       const chat = s.festivePartyOn() && s.partyHasChat(npc);
-      const walking = (this.neighborWalks.has(npc) || this.roamers.has(npc)) && s.neighborHasChat(npc);
+      const walking = (this.neighborWalks.has(npc) || this.roamers.has(npc) || this.talkers.has(npc)) && s.neighborHasChat(npc);
       // Amigo, com um presente à mão (e ainda sem o desta semana): dar ou só conversar.
       const talk = s.giftProblem(npc) === null
         ? plan(this.hintNpc(sprite, 'friend_gift'), () => this.tryFriendGift(npc, () => (chat ? this.tryPartyChat() : walking ? this.tryNeighborChat() : false), sprite))
@@ -3072,7 +3077,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   /** O vizinho passeando do lado dela (o NPC e a id). */
   private walkerNear(target?: Cell): [string, NpcSprite] | undefined {
     const guest = this.santaGuestNear(target);
-    return guest && (this.neighborWalks.has(guest[0]) || this.roamers.has(guest[0])) ? guest : undefined;
+    return guest && (this.neighborWalks.has(guest[0]) || this.roamers.has(guest[0]) || this.talkers.has(guest[0])) ? guest : undefined;
   }
 
   /** E em quem passeia: a próxima fala (a primeira do dia dá corações). */
@@ -3536,7 +3541,11 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       sprite.setDepth(ySortDepth(sprite.y));
       this.cedCats.set(cat.id, sprite);
     }
-    if ((c.stage === 'capture' || (c.stage === 'release' && c.releaseTalked)) && !this.npcs.has('npc.fernanda') && !this.scripts.isRunning()) this.spawnNpc('npc.fernanda', camp.cfg.fernandaAt, 'down');
+    const onDuty = c.stage === 'capture' || (c.stage === 'release' && c.releaseTalked);
+    if (onDuty && !this.npcs.has('npc.fernanda') && !this.scripts.isRunning()) this.spawnNpc('npc.fernanda', camp.cfg.fernandaAt, 'down');
+    // A Camila, da ONG, fica do lado dela (desde o encontro do dia da campanha).
+    const partner = camp.cfg.partner;
+    if (partner && onDuty && !this.npcs.has(partner.npc) && !this.scripts.isRunning()) this.spawnNpc(partner.npc, partner.at, 'down');
   }
 
   /** O gato que vem chegando na caixa: de longe (à direita) até a caixa, pela espera que já passou. */

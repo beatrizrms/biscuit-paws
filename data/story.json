@@ -1441,6 +1441,79 @@
         }
       ],
       "exclusive": true
+    },
+    {
+      "id": "story.nubia_house_hunt",
+      "act": 2,
+      "_comment": "Decisão 313: a Núbia (conhecida no piquenique das flores) conta, na Noite do sorvete, que procura casa na vila. Só marca o dia (a mudança vem uma semana depois).",
+      "after": [],
+      "start": {
+        "all": [
+          {
+            "flag": "seen.scr.picnic_party"
+          },
+          {
+            "flag": "seen.scr.icecream_party"
+          }
+        ]
+      },
+      "when": {
+        "all": [
+          {
+            "flag": "seen.scr.picnic_party"
+          },
+          {
+            "flag": "seen.scr.icecream_party"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "story.nubia_moves",
+      "act": 2,
+      "_comment": "Uma semana depois da conversa da casa, a Núbia bate no café para contar que se mudou para a vila; daí em diante passeia pela rua de manhã (npcs.json: walks).",
+      "after": [
+        "story.nubia_house_hunt"
+      ],
+      "start": {
+        "daysSince": {
+          "beat": "story.nubia_house_hunt",
+          "gte": 7
+        }
+      },
+      "when": {
+        "all": [
+          {
+            "location": "map.cafe_main"
+          },
+          {
+            "clock": {
+              "gte": "10:00"
+            }
+          },
+          {
+            "not": {
+              "clock": {
+                "gte": "17:00"
+              }
+            }
+          },
+          {
+            "not": {
+              "eventDay": true
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "script": "scr.nubia_moved"
+        },
+        {
+          "setFlag": "nubia.resident"
+        }
+      ]
     }
   ]
 }

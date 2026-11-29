@@ -30,7 +30,7 @@ function holdItem(state: ReturnType<typeof cafe>['state'], itemId: string, qty =
 
 describe('amizade: presentes', () => {
   it('os dados de friendship.json estão em ordem', () => {
-    expect(content.friendship.friends.map((f) => f.npc)).toEqual(['npc.gabi', 'npc.joca', 'npc.neusa', 'npc.builder', 'npc.fernanda', 'npc.jacque']);
+    expect(content.friendship.friends.map((f) => f.npc)).toEqual(['npc.gabi', 'npc.joca', 'npc.neusa', 'npc.builder', 'npc.fernanda', 'npc.jacque', 'npc.camila', 'npc.nubia']);
   });
 
   it('ama, gosta, neutro e não gosta: os pontos de cada reação', () => {

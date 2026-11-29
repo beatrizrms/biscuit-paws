@@ -8,6 +8,7 @@ import { stageAtLeast } from './business';
 import { isRenovated } from './construction';
 import { atLeast as roomAtLeast, roomAt, roomState, type RoomsData } from './rooms';
 import { firstDayOf, type SeasonsData, seasonOf } from './calendar';
+import { weekdayOf } from './schedule';
 
 /** O que as condições precisam saber além do estado. */
 export interface StoryContext {
@@ -85,6 +86,7 @@ export function evaluate(c: Condition, state: GameState, ctx: StoryContext): boo
   if ('playerRoom' in c) return ctx.playerRoom?.() === c.playerRoom;
   if ('carryingCat' in c) return state.hands.some((h) => h.kind === 'cat');
   if ('season' in c) return seasonOf(ctx.seasons, state.day) === c.season;
+  if ('weekday' in c) return c.weekday.includes(weekdayOf(state.day, ctx.seasons.startWeekday));
   if ('milestone' in c) return state.milestones.reached[c.milestone] !== undefined || !!ctx.milestoneMet?.(c.milestone);
   if ('daysSince' in c) {
     const on = state.story.completedOn[c.daysSince.beat];

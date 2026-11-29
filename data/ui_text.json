@@ -1240,7 +1240,7 @@
     "canGift": "pode ganhar presente",
     "rewardsTitle": "Presentes",
     "rewardUnknown": "?",
-    "perks": { "weekly_item": "{items} toda semana ({weekday})", "rush": "Grupo do escritório toda semana ({weekday})", "builder_discount": "{n}% a menos nas obras", "neuter_voucher": "1 castração grátis por estação", "extra_family": "+{n} família na adoção" },
+    "perks": { "weekly_item": "{items} toda semana ({weekday})", "alternate": "{a} ou {b}", "rush": "Grupo do escritório toda semana ({weekday})", "builder_discount": "{n}% a menos nas obras", "neuter_voucher": "1 castração grátis por estação", "extra_family": "+{n} família na adoção" },
     "heartsTitle": "{n} de {max} corações"
   },
   "statsApp": {

@@ -325,6 +325,8 @@ export type Condition =
   | { milestone: string }
   /** A estação de hoje (ex.: a guirlanda da Dona Neusa, só no inverno). */
   | { season: string }
+  /** O dia da semana de hoje está na lista (0 = segunda ... 6 = domingo; ex.: a Camila na praça aos sábados). */
+  | { weekday: number[] }
   /** O amigo vem para o amigo secreto deste ano: ela já o conhece (data/festive.json: secretSanta.friends). */
   | { santaGuest: string }
   /** O amigo vem para a festa de Halloween deste ano: ela já o conhece (data/festive.json: halloween.friends). */
@@ -819,7 +821,7 @@ export function validateContent(raw: RawContent): string[] {
   errors.push(...validateClinic(raw.clinic, { items: new Set(raw.items.items.map((i) => i.id)), npcs: new Set(raw.npcs.npcs.map((n) => n.id)) }));
   errors.push(...validateVetText(raw.vetText));
   errors.push(...validateCed(raw.ced, { items: new Set(raw.items.items.map((i) => i.id)), npcs: new Set(raw.npcs.npcs.map((n) => n.id)) }));
-  errors.push(...validateCampaign(raw.ced.campaign, { maps: mapIds }));
+  errors.push(...validateCampaign(raw.ced.campaign, { maps: mapIds, npcs: new Set(raw.npcs.npcs.map((n) => n.id)) }));
   errors.push(...validateCedText(raw.cedText));
   errors.push(...validateHealth(raw.health, { items: new Set(raw.items.items.map((i) => i.id)), maps: mapIds, npcs: new Set(raw.npcs.npcs.map((n) => n.id)) }));
   errors.push(...validateJobs(raw.jobs, raw.news, { maps: mapIds, items: new Set(raw.items.items.map((i) => i.id)), tiles: new Set(Object.keys(raw.catalog.tiles)), sprites: new Set(Object.keys(raw.emotes.frames)), icons: new Set(Object.keys(raw.icons.icons)) }));
@@ -1028,6 +1030,8 @@ export function validateContent(raw: RawContent): string[] {
       if (!raw.festive.halloween.friends.some((f) => f.npc === c.halloweenGuest)) err(`${where}: "${c.halloweenGuest}" não está na festa de Halloween`);
     } else if ('season' in c) {
       if (!raw.seasons.order.includes(c.season)) err(`${where}: estação inexistente "${c.season}"`);
+    } else if ('weekday' in c) {
+      if (!Array.isArray(c.weekday) || c.weekday.length === 0 || c.weekday.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) err(`${where}: weekday precisa ser uma lista de 0 (segunda) a 6 (domingo)`);
     } else if ('milestone' in c) {
       if (!raw.milestones.milestones.some((m) => m.id === c.milestone)) err(`${where}: selo inexistente "${c.milestone}"`);
     } else if ('fromSeason' in c) {
@@ -1057,6 +1061,7 @@ export function validateContent(raw: RawContent): string[] {
   }
   errors.push(...validateRecipes(raw.recipes, raw.service, raw.carry, { items: itemIds, icons: new Set(Object.keys(raw.icons.icons)), itemTags, seasons: new Set(raw.seasons.order) }));
   for (const r of raw.recipes.recipes) if (r.unlock) checkCondition(`recipes: "${r.id}"`, r.unlock);
+  for (const m of raw.maps) for (const n of m.npcs ?? []) if (n.when) checkCondition(`${m.id}: ${n.npc} when`, n.when);
   checkCondition('service: enabledWhen', raw.service.enabledWhen);
   checkCondition('business: softOpenWhen', raw.business.softOpenWhen);
   if (raw.business.upgradesWhen) checkCondition('business: upgradesWhen', raw.business.upgradesWhen);

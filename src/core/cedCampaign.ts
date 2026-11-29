@@ -22,6 +22,8 @@ export interface CampaignConfig {
   endAt: string;
   /** Onde a Fernanda espera (a esquina com o carro). */
   fernandaAt: Cell;
+  /** Quem fica junto com a Fernanda no beco (a Camila, da ONG Camomila; decisão 313): onde, e desde o roteiro do encontro. */
+  partner?: { npc: string; at: Cell };
   /** Onde cada gato da colônia fica (e onde ele volta): a célula e o texto da soltura ("perto da caçamba"). */
   spots: { at: Cell; where: string }[];
   /** Nomes que a Fernanda dá aos gatos (para o post de adoção). */
@@ -374,11 +376,12 @@ export class CedCampaign {
   }
 }
 
-export function validateCampaign(cfg: CampaignConfig, refs: { maps: ReadonlySet<string> }): string[] {
+export function validateCampaign(cfg: CampaignConfig, refs: { maps: ReadonlySet<string>; npcs?: ReadonlySet<string> }): string[] {
   const errors: string[] = [];
   const err = (m: string) => errors.push(`ced.campaign: ${m}`);
   if (!refs.maps.has(cfg.map)) err(`mapa inexistente "${cfg.map}"`);
   if (cfg.spots.length === 0) err('spots vazio');
+  if (cfg.partner && refs.npcs && !refs.npcs.has(cfg.partner.npc)) err(`partner: NPC inexistente "${cfg.partner.npc}"`);
   if (cfg.names.length < cfg.spots.length) err('names precisa de pelo menos um nome por spot');
   if (!(cfg.trap.wait[0] >= 1 && cfg.trap.wait[1] >= cfg.trap.wait[0])) err('trap.wait precisa de [mín, máx] com mín >= 1');
   if (!(cfg.trap.awayCells > cfg.trap.scareCells)) err('trap.awayCells precisa ser maior que scareCells');

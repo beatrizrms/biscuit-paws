@@ -1,5 +1,6 @@
 // Mapa: validação, expansão de peças de várias células, células sólidas e profundidade.
 // Puro: sem Phaser, DOM ou window.
+import type { Condition } from './content';
 import { cellHash } from './rng';
 import { frameOf, type TileCatalog, type TileDef, type TileLayer } from './tiles';
 
@@ -158,7 +159,7 @@ export interface MapData {
   doors?: MapDoor[];
   interactions?: MapInteraction[];
   /** NPCs do mapa; anim: animação extra em repetição (o construtor martelando); roam: anda pelo lugar (a Fernanda na clínica). */
-  npcs?: { npc: string; at: Cell; facing?: Facing; anim?: string; idle?: NpcIdle; busy?: NpcBusy; roam?: NpcRoam }[];
+  npcs?: { npc: string; at: Cell; facing?: Facing; anim?: string; idle?: NpcIdle; busy?: NpcBusy; roam?: NpcRoam; when?: Condition }[];
   /** Sujeira desenhada por cima (a sessão tira o que já foi limpo). */
   dirt?: DirtSpot[];
   /** Cor de fundo atrás do mapa (ex.: céu na rua). */

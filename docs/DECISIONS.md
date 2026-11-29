@@ -1362,3 +1362,20 @@ Decisão:
 **Motivo:** dar um motivo para cuidar das amizades além dos corações na tela, usando só o que já tem arte.
 **Consequência:** saves com amigos já com muitos corações recebem os degraus de uma vez, pela SocialVilla, na primeira virada do dia.
 
+
+## 313. Camila e Núbia na vila (nov/2026)
+
+**Motivo:** as duas já tinham arte (decisão 287), mas faltava o roteiro. O roteiro foi escrito em `docs/ROTEIRO_C3.md` e revisado por ela: a Camila é a empolgada e a Núbia é calma e fofa.
+
+**Consequência:**
+- **Camila** é da ONG Camomila. Entra no dia da campanha da CED (`scr.ced_meet`), apresentada pela Fernanda, e diz que a ONG não está dando conta e que o café ajuda a cidade, como a CED. Fica ao lado da Fernanda no beco (`ced.json: campaign.partner`). Depois, fica na praça aos sábados das 9h às 13h (NPC do mapa com `when`; conversa por `npcs.json: talks`).
+  - Presentes: torta de maçã aos 3♥, garrafa de lavanda aos 6♥. Aos 10♥, uma doação da ONG todo sábado, alternando saco de ração e saco de areia (`weekly_item` com `alt`).
+  - Os gatos dela são oito: Tom, Maya, Nina, Fênix, Tico, Teco, Bolinha e Mica.
+- **Núbia** aparece no piquenique das flores (curiosa, elogia, e quem joga convida). Depois vai a todas as festas do quintal.
+  - Na Noite do sorvete conta que procura casa (`story.nubia_house_hunt`). Uma semana depois, bate no café: mudou para a vila (`story.nubia_moves`, flag `nubia.resident`) e passa a passear pela rua de manhã.
+  - Presentes: cupcake de baunilha aos 3♥, caminha lilás aos 6♥. Aos 10♥, os ingredientes de duas porções do cupcake na porta todo domingo.
+- Novidades no motor:
+  - condição `{ "weekday": [0..6] }` (0 = segunda);
+  - `when` nos NPCs do mapa (some no encontro da estação);
+  - NPC parado com conversa (`talkers` no WorldScene).
+- Não entram, por ora: Halloween e amigo secreto (as listas de convidados têm dados próprios), nem a doação pelo CatPay (que é só da CED).

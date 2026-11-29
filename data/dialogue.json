@@ -1,6 +1,42 @@
 {
   "schemaVersion": 1,
   "dialogues": {
+    "dlg.camila_meet": { "lines": [
+      {"speaker":"Fernanda","npc":"npc.fernanda","text":"Ah, {player}, essa é a Camila, da Camomila. Ela vai ficar com a gente hoje."},
+      {"speaker":"Camila","npc":"npc.camila","text":"Oi, oi! Finalmente! A Fernanda não para de falar de você e do café!"},
+      {"speaker":"Camila","npc":"npc.camila","text":"Vou ser sincera: a ONG não está dando conta. Todo dia chega pedido de gato abandonado, filhote na caixa, gata prenha na rua... e a gente é pouca gente."},
+      {"speaker":"Camila","npc":"npc.camila","text":"Aí aparece um café que acolhe gato, cuida, faz feira de adoção... Você não tem ideia do quanto isso ajuda a cidade!"},
+      {"speaker":"Camila","npc":"npc.camila","text":"E agora a CED! Cada gata castrada hoje é uma ninhada a menos na rua amanhã. É isso que muda tudo."}
+    ] },
+    "dlg.camila_meet_end": { "lines": [
+      {"speaker":"{player}","text":"A vila toda ajudou na vaquinha."},
+      {"speaker":"Camila","npc":"npc.camila","text":"Melhor ainda! Então bora: eu cuido dos papéis e das fotos, vocês cuidam dos gatos!"}
+    ] },
+    "dlg.camila_release": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Tirei foto de todos eles ontem! Vou pôr no site da Camomila também, assim chega em muito mais gente."}
+    ] },
+    "dlg.nubia_meet": { "lines": [
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Oi... Desculpa, eu estava passando e não consegui não olhar."},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Que piquenique bonito. As flores, as toalhas... Parece coisa de filme."},
+      {"speaker":"{player}","text":"Que bom que gostou! Quer ficar com a gente? Tem lugar na toalha."},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Posso mesmo? Ai, que gentil. Eu sou a Núbia."},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Não moro aqui, mas acho que vou começar a vir mais vezes."}
+    ] },
+    "dlg.nubia_house_hunt": { "lines": [
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Sabe, {player}... eu tenho pensado em morar aqui na vila."},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Vim em tantas festas que já me sinto em casa. Estou procurando uma casinha por perto."},
+      {"speaker":"{player}","text":"Ia ser ótimo ter você por aqui!"},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Se der certo, você vai ser a primeira pessoa a saber."}
+    ] },
+    "dlg.nubia_knock": { "lines": [
+      {"speaker":"","text":"Alguém bate de leve na porta do café."}
+    ] },
+    "dlg.nubia_moved": { "lines": [
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Oi, {player}. Vim te contar uma coisa."},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Eu vinha tanto para cá que resolvi ficar. Aluguei uma casinha aqui na vila."},
+      {"speaker":"{player}","text":"Seja muito bem-vinda, Núbia!"},
+      {"speaker":"Núbia","npc":"npc.nubia","text":"Obrigada. Agora posso vir tomar café com os gatos sem pressa de voltar."}
+    ] },
     "dlg.ced_meet": { "lines": [
       {"speaker":"Fernanda","npc":"npc.fernanda","text":"Bom dia, {player}! Chegou na hora."},
       {"speaker":"Fernanda","npc":"npc.fernanda","text":"A colônia daqui tem {ced:cats} gatos. Hoje a gente leva todos para a clínica."},

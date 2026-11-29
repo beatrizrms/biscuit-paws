@@ -723,9 +723,7 @@
       ],
       "vessel": "plate",
       "price": 15,
-      "unlock": {
-        "milestone": "milestone.season_summer_4"
-      },
+      "unlock": { "any": [{ "milestone": "milestone.season_summer_4" }, { "flag": "taught.recipe.vanilla_cupcake" }] },
       "display": true,
       "seasons": [
         "summer"
@@ -1357,9 +1355,7 @@
       ],
       "vessel": "plate",
       "price": 20,
-      "unlock": {
-        "milestone": "milestone.season_autumn_2"
-      },
+      "unlock": { "any": [{ "milestone": "milestone.season_autumn_2" }, { "flag": "taught.recipe.apple_pie_slice" }] },
       "seasons": [
         "summer",
         "autumn"

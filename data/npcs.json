@@ -173,6 +173,46 @@
       "resolution": 2
     },
     {
+      "id": "npc.camila",
+      "name": "Camila",
+      "sheet": "assets/characters/npcs/v64/npc_camila.png",
+      "portrait": "assets/characters/npcs/v64/npc_camila_portrait.png",
+      "frameWidth": 112,
+      "frameHeight": 128,
+      "columns": 5,
+      "fps": 8,
+      "walk": {
+        "down": 0,
+        "left": 1,
+        "right": 2,
+        "up": 3
+      },
+      "extras": {
+        "acenar": [21, 22, 23, 24]
+      },
+      "resolution": 2
+    },
+    {
+      "id": "npc.nubia",
+      "name": "Núbia",
+      "sheet": "assets/characters/npcs/v64/npc_nubia.png",
+      "portrait": "assets/characters/npcs/v64/npc_nubia_portrait.png",
+      "frameWidth": 112,
+      "frameHeight": 128,
+      "columns": 5,
+      "fps": 6,
+      "walk": {
+        "down": 0,
+        "left": 1,
+        "right": 2,
+        "up": 3
+      },
+      "extras": {
+        "acenar": [21, 22, 23, 24]
+      },
+      "resolution": 2
+    },
+    {
       "id": "npc.mail_carrier",
       "name": "Entregadora",
       "sheet": "assets/characters/npcs/v64/npc_mail_carrier.png",
@@ -683,6 +723,34 @@
         "Fim de expediente!",
         "Indo pra casa, {player}!"
       ]
+    },
+    {
+      "npc": "npc.nubia",
+      "map": "map.street",
+      "when": {
+        "flag": "nubia.resident"
+      },
+      "chance": 0.5,
+      "hours": ["09:00", "11:00"],
+      "path": [[1, 9], [42, 9]],
+      "cats": [],
+      "catsPerWalk": [0, 0],
+      "chat": [
+        "Bom dia. Hoje o sol está bonito, né? Os gatos devem estar todos na janela.",
+        "Ainda tem caixa da mudança na sala. Uma virou casinha do gato da vizinha. Deixei.",
+        "Gosto de andar devagar por aqui. Sempre tem alguém para dar bom dia.",
+        "Já anotei no calendário as festas da estação. Não quero perder nenhuma.",
+        "Na minha rua antiga ninguém se cumprimentava. Aqui é diferente. Gosto muito.",
+        "A Jacque me apresentou os gatos dela. Ainda estou aprendendo os nomes.",
+        "Quero adotar um gato, mas primeiro preciso terminar de arrumar a casa.",
+        "Passei na frente do café e um gatinho piscou para mim na janela. Fiquei o dia todo feliz."
+      ],
+      "points": 10,
+      "barks": [
+        "Bom dia, {player}.",
+        "Que dia bonito, né?",
+        "Oi! Indo dar uma voltinha."
+      ]
     }
   ],
   "talks": [
@@ -697,6 +765,19 @@
         "A balança daqui não mente: tem gato da vizinhança comendo em três casas.",
         "Atender gato de rua é a parte que eu mais gosto desse trabalho.",
         "Quando precisar de uma consulta, é só me chamar na mesa de exame."
+      ]
+    },
+    {
+      "npc": "npc.camila",
+      "chat": [
+        "Sábado é dia de mesinha! Às vezes não vem ninguém, às vezes vêm três famílias de uma vez!",
+        "Cada gato que sai adotado é uma vaga a mais para outro que precisa. Isso me deixa tão feliz!",
+        "Anoto tudo num caderninho: nome, cor, data de castração. A Fernanda diz que sou mais organizada que a clínica!",
+        "Gato adulto também é ótimo de adotar, viu? Já vem com a personalidade pronta!",
+        "Hoje um menininho veio só para fazer carinho. Tá valendo! Vai que daqui a uns anos ele adota.",
+        "Meu vestido tem tanta flor que um gato da colônia achou que era jardim e deitou em cima!",
+        "Lá em casa são oito: Tom, Maya, Nina, Fênix, Tico, Teco, Bolinha e Mica. Todos vieram de campanha, que nem os do beco!",
+        "Desde que o seu café abriu, chegam menos pedidos de gato abandonado aqui da vila. Sério!"
       ]
     }
   ],
