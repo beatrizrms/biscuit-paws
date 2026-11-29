@@ -350,14 +350,14 @@ describe('dinheiro e inventário', () => {
 });
 
 describe('pintor (reforma)', () => {
-  /** Sessão com o pintor já apresentado pela Dona Lurdes. */
+  /** Sessão com o pintor já apresentado pela Dona Neusa. */
   function painterSession() {
     const s = newSession();
     s.session.state.flags['painter.available'] = true;
     return s;
   }
 
-  it('fica bloqueado até a Dona Lurdes indicar o pintor', () => {
+  it('fica bloqueado até a Dona Neusa indicar o pintor', () => {
     const { session } = newSession();
     expect(session.painterUnlocked()).toBe(false);
     expect(session.quoteRepair('inside')).toEqual({ ok: false, reason: 'locked' });
