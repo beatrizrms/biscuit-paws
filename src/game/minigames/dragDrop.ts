@@ -101,6 +101,14 @@ export class DragDrop {
     this.scene.tweens.add({ targets: it.obj, x: it.home.x, y: it.home.y, duration: this.opts.returnMs ?? 180, ease: 'Quad.Out' });
   }
 
+  /** Esquece itens e áreas (ex.: a próxima rodada monta tudo de novo). */
+  clear(): void {
+    this.items.clear();
+    this.zones = [];
+    this.zoneStates.clear();
+    this.enabled = true;
+  }
+
   /** Liga/desliga (ex.: depois de confirmar, nada mais se mexe). */
   setEnabled(on: boolean): void {
     this.enabled = on;

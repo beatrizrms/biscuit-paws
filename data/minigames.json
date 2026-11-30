@@ -284,9 +284,9 @@
         "hard": {"ok":16,"great":28}
       },
       "difficulties": {
-        "easy": {"cats":2,"stock":{"table":1,"carrier":2,"pen":1,"sign":1,"treats":2},"okAt":50,"greatAt":80},
-        "normal": {"cats":3,"stock":{"table":1,"carrier":1,"pen":1,"sign":1,"treats":1},"okAt":55,"greatAt":85},
-        "hard": {"cats":4,"stock":{"table":1,"carrier":2,"pen":1,"sign":1,"treats":1},"okAt":60,"greatAt":90}
+        "easy": {"cats":8,"stock":{"table":1,"carrier":3,"pen":3,"sign":1,"treats":2},"okAt":50,"greatAt":80},
+        "normal": {"cats":8,"stock":{"table":1,"carrier":2,"pen":3,"sign":1,"treats":2},"okAt":55,"greatAt":85},
+        "hard": {"cats":8,"stock":{"table":1,"carrier":2,"pen":3,"sign":1,"treats":1},"okAt":60,"greatAt":90}
       }
     },
     "wand": {

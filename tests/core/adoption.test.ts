@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptionOutcome, hasPerfectMatch, judge, setupMatch, type Judgement } from '../../src/core/adoption';
+import { adoptionOutcome, hasPerfectMatch, judge, setupMatch, splitRounds, type Judgement } from '../../src/core/adoption';
 import { makeResult } from '../../src/core/minigame';
 import { createRng } from '../../src/core/rng';
 import { GameSession } from '../../src/core/session';
@@ -75,5 +75,26 @@ describe('match de adoção', () => {
     expect(s2.catProfiles().find((p) => p.id === 'cat.inteiro')!.adoption?.reason).toBe('needs_neuter');
     // Pular não adota ninguém.
     expect(makeResult(content.minigames, 'adoption', 'easy', 'ok', 0, true, { adoptions }).adoptions).toBeUndefined();
+  });
+});
+
+describe('feira com muitos gatos: o match em rodadas', () => {
+  it('divide em rodadas de até 4, de tamanhos parecidos', () => {
+    const sizes = (n: number) => splitRounds(Array.from({ length: n }, (_, i) => i), 4).map((r) => r.length);
+    expect(sizes(0)).toEqual([]);
+    expect(sizes(3)).toEqual([3]);
+    expect(sizes(4)).toEqual([4]);
+    expect(sizes(5)).toEqual([3, 2]);
+    expect(sizes(7)).toEqual([4, 3]);
+    expect(sizes(8)).toEqual([4, 4]);
+    expect(splitRounds([1, 2, 3, 4, 5], 4).flat()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('a montagem da feira leva até 8 gatos e as peças cabem todos', () => {
+    for (const p of Object.values(content.minigames.games.fair_setup!.difficulties) as { cats: number; stock: Record<string, number> }[]) {
+      expect(p.cats).toBe(8);
+      const room = content.fairSetup.items.reduce((n, i) => n + (i.capacity ?? 0) * (p.stock[i.kind] ?? 0), 0);
+      expect(room).toBeGreaterThanOrEqual(8);
+    }
   });
 });

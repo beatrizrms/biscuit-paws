@@ -4,7 +4,7 @@
 // família, selo do veredito e o porquê) e o resumo em selos coloridos.
 // Regras e conteúdo: data/adoption.json + src/core/adoption.ts. Arrastar: dragDrop.ts (framework da fase 2).
 import Phaser from 'phaser';
-import { adoptionOutcome, judge, setupMatch, type AdoptCat, type AdoptionParams, type FamilyProfile, type Judgement } from '../../core/adoption';
+import { adoptionOutcome, judge, setupMatch, splitRounds, type AdoptCat, type AdoptionParams, type FamilyProfile, type Judgement } from '../../core/adoption';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
@@ -61,6 +61,13 @@ export class AdoptionScene extends MiniGameScene {
   private confirmed = false;
   private row = ROW;
   private cardH = ROW - 6;
+  private fair = false;
+  private rounds: AdoptCat[][] = [];
+  private round = 0;
+  private allJudgements: Judgement[] = [];
+  private allCats: AdoptCat[] = [];
+  private allFamilies: FamilyProfile[] = [];
+  private roundObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('adoption', ADOPTION_SCENE);
@@ -74,17 +81,15 @@ export class AdoptionScene extends MiniGameScene {
     this.p = paramsOf<AdoptionParams>(content.minigames, 'adoption', this.launch.params.difficulty);
     // Na feira, só os gatos castrados do café (params.adoptCats); a lista fixa (adoption.json: cats) é só do debug.
     // Na feira (params.adoptCats), só os gatos do café entram: quem der match sai do café com a família.
-    const fair = (this.launch.params.adoptCats?.length ?? 0) > 0;
-    const match = setupMatch(this.rng, content.adoption, this.p.pairs, this.launch.params.adoptCats ?? [], this.launch.params.extraFamilies ?? 0, fair);
-    const rows = Math.max(match.families.length, match.cats.length);
-    this.row = Math.min(ROW, Math.floor((BOTTOM - TOP) / rows));
-    this.cardH = this.row - 6;
-    this.cats = match.cats;
-    this.slots = [];
-    this.cards.clear();
-    this.homes.clear();
-    this.judgements = [];
-    this.confirmed = false;
+    // Muitos gatos na feira (até 8): rodadas de até `pairs` gatos cada, para a mesa caber na tela.
+    const adopt = this.launch.params.adoptCats ?? [];
+    this.fair = adopt.length > 0;
+    this.rounds = this.fair ? splitRounds(adopt, this.p.pairs) : [[]];
+    this.round = 0;
+    this.allJudgements = [];
+    this.allCats = [];
+    this.allFamilies = [];
+    this.roundObjects = [];
     this.cameras.main.setBackgroundColor('#e9d3b4');
 
     this.drag = new DragDrop(this, {
@@ -92,15 +97,45 @@ export class AdoptionScene extends MiniGameScene {
       onZoneState: (zoneId, state) => this.paintSlot(this.slots.find((s) => s.family.id === zoneId), state),
       onItemState: (catId, state) => this.cards.get(catId)?.setScale(state === 'idle' ? 1 : 1.04),
     });
+    this.input.keyboard!.on('keydown-ENTER', this.confirm, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.keyboard?.off('keydown-ENTER', this.confirm, this));
+    this.hudButton(uiText.minigames.adoption.confirm, () => this.confirm());
+    this.buildRound();
+  }
+
+  /** Monta a mesa da rodada atual (apaga a anterior). Famílias que já levaram um gato não voltam na feira. */
+  private buildRound(): void {
+    for (const o of this.roundObjects) o.destroy();
+    this.roundObjects = [];
+    this.drag.clear();
+    const batch = this.rounds[this.round] ?? [];
+    const taken = new Set(this.allJudgements.map((j) => j.familyId));
+    const free = content.adoption.families.filter((f) => !taken.has(f.id));
+    const data = free.length >= batch.length ? { ...content.adoption, families: free } : content.adoption;
+    const match = setupMatch(this.rng, data, this.fair ? batch.length : this.p.pairs, batch, this.launch.params.extraFamilies ?? 0, this.fair);
+    const rows = Math.max(match.families.length, match.cats.length);
+    this.row = Math.min(ROW, Math.floor((BOTTOM - TOP) / rows));
+    this.cardH = this.row - 6;
+    this.cats = match.cats;
+    this.allCats.push(...match.cats);
+    this.allFamilies.push(...match.families);
+    this.slots = [];
+    this.cards.clear();
+    this.homes.clear();
+    this.judgements = [];
+    this.confirmed = false;
     // A coluna dos gatos também é uma área: soltar ali tira o gato da família.
     this.drag.addZone({ id: 'column', rect: new Phaser.Geom.Rectangle(CAT_X - CARD_W / 2 - 10, TOP - this.cardH / 2 - 10, CARD_W + 20, this.row * this.cats.length + 10) });
 
     match.families.forEach((f, i) => this.buildFamily(f, i));
     this.cats.forEach((c, i) => this.buildCat(c, i));
-    this.input.keyboard!.on('keydown-ENTER', this.confirm, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.keyboard?.off('keydown-ENTER', this.confirm, this));
-    this.hudButton(uiText.minigames.adoption.confirm, () => this.confirm());
     this.updateInfo();
+  }
+
+  /** Guarda o objeto da rodada (some quando a próxima rodada monta a mesa). */
+  private own<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.roundObjects.push(o);
+    return o;
   }
 
   protected startGame(): void {
@@ -116,13 +151,13 @@ export class AdoptionScene extends MiniGameScene {
   protected resultHtml(r: MiniGameResult): string | null {
     if (r.skipped) return null;
     const t = uiText.minigames.adoption;
-    const rows = this.judgements.map((j) => {
-      const cat = this.cats.find((c) => c.id === j.catId)!;
-      const family = this.slots.find((s) => s.family.id === j.familyId)!.family;
+    const rows = this.allJudgements.map((j) => {
+      const cat = this.allCats.find((c) => c.id === j.catId)!;
+      const family = this.allFamilies.find((f) => f.id === j.familyId)!;
       const reason = j.trait ? `<span class="ad-trait">${esc(this.traitName(j.trait))}</span> ${esc(j.note ?? '')}` : esc(t.noReason);
       return `<li class="ad-row ad-${j.verdict}">${this.catPortrait(cat)}<span class="ad-pair"><b>${esc(cat.name)}</b><span class="ad-arrow">→</span><b>${esc(family.name)}</b><small>${reason}</small></span><span class="ad-verdict">${esc(t.verdict[j.verdict])}</span></li>`;
     });
-    const count = (v: 'good' | 'ok' | 'bad') => this.judgements.filter((j) => j.verdict === v).length;
+    const count = (v: 'good' | 'ok' | 'bad') => this.allJudgements.filter((j) => j.verdict === v).length;
     const chip = (v: 'good' | 'ok' | 'bad') => `<span class="ad-chip ad-${v}${count(v) === 0 ? ' ad-zero' : ''}"><b>${count(v)}</b> ${esc(t.count[v])}</span>`;
     return `<ul class="ad-results">${rows.join('')}</ul><div class="ad-summary">${chip('good')}${chip('ok')}${chip('bad')}</div>`;
   }
@@ -140,14 +175,14 @@ export class AdoptionScene extends MiniGameScene {
     const y = TOP + i * this.row;
     const left = FAMILY_X;
     const slotX = left + CARD_W / 2 + 4;
-    const bg = this.add.graphics();
+    const bg = this.own(this.add.graphics());
     bg.fillStyle(C.card, 1).fillRoundedRect(left, y - this.cardH / 2 - 2, FAMILY_W, this.cardH + 4, 6).lineStyle(1, C.edge, 1).strokeRoundedRect(left, y - this.cardH / 2 - 2, FAMILY_W, this.cardH + 4, 6);
     const textX = left + CARD_W + 12;
-    this.add.text(textX, y - 20, f.name, textStyle(8.5, '#5c3428', true));
-    this.add.text(textX, y - 8, f.description, { ...textStyle(7, '#5a4048'), wordWrap: { width: FAMILY_W - CARD_W - 18 } });
-    const frame = this.add.graphics();
-    this.add.text(slotX, y, uiText.minigames.adoption.slot, textStyle(6.5, '#a99fa6')).setOrigin(0.5);
-    const badge = this.add.text(left + FAMILY_W - 6, y - this.cardH / 2 + 1, '', textStyle(7, '#ffffff', true)).setOrigin(1, 0).setDepth(10).setVisible(false);
+    this.own(this.add.text(textX, y - 20, f.name, textStyle(8.5, '#5c3428', true)));
+    this.own(this.add.text(textX, y - 8, f.description, { ...textStyle(7, '#5a4048'), wordWrap: { width: FAMILY_W - CARD_W - 18 } }));
+    const frame = this.own(this.add.graphics());
+    this.own(this.add.text(slotX, y, uiText.minigames.adoption.slot, textStyle(6.5, '#a99fa6')).setOrigin(0.5));
+    const badge = this.own(this.add.text(left + FAMILY_W - 6, y - this.cardH / 2 + 1, '', textStyle(7, '#ffffff', true)).setOrigin(1, 0).setDepth(10).setVisible(false));
     const slot: SlotView = { family: f, x: slotX, y, frame, badge, catId: null };
     this.slots.push(slot);
     this.paintSlot(slot, 'idle');
@@ -171,7 +206,7 @@ export class AdoptionScene extends MiniGameScene {
       lineSpacing: -1,
       ...(compact ? { wordWrap: { width: CARD_W - 40 } } : {}),
     });
-    const card = this.add.container(x, y, [bg, sprite, name, chips]).setSize(CARD_W, this.cardH).setDepth(5);
+    const card = this.own(this.add.container(x, y, [bg, sprite, name, chips]).setSize(CARD_W, this.cardH).setDepth(5));
     card.setInteractive({ useHandCursor: true });
     this.cards.set(cat.id, card);
     this.homes.set(cat.id, { x, y });
@@ -218,8 +253,10 @@ export class AdoptionScene extends MiniGameScene {
   }
 
   private updateInfo(): void {
+    const t = uiText.minigames.adoption;
     const placed = this.slots.filter((s) => s.catId).length;
-    this.setHudInfo(uiText.minigames.adoption.hud.replace('{placed}', String(placed)).replace('{total}', String(this.cats.length)));
+    const round = this.rounds.length > 1 ? ` · ${t.round.replace('{n}', String(this.round + 1)).replace('{total}', String(this.rounds.length))}` : '';
+    this.setHudInfo(t.hud.replace('{placed}', String(placed)).replace('{total}', String(this.cats.length)) + round);
   }
 
   // ---------- Confirmar ----------
@@ -238,12 +275,19 @@ export class AdoptionScene extends MiniGameScene {
       slot.badge.setText(` ${t.verdict[j.verdict]} `).setBackgroundColor(`#${color.toString(16).padStart(6, '0')}`).setVisible(true);
       this.cards.get(j.catId)!.setAlpha(1);
     }
-    const outcome = adoptionOutcome(this.judgements, this.p);
-    this.sfx(outcome === 'fail' ? this.def.sounds?.bad : this.def.sounds?.good);
-    const good = this.judgements.filter((j) => j.verdict === 'good').length;
-    this.time.delayedCall(REVIEW_MS, () =>
-      this.finish(outcome, good, false, { adoptions: this.judgements.map((j) => ({ catId: j.catId, verdict: j.verdict })) }),
-    );
+    this.sfx(adoptionOutcome(this.judgements, this.p) === 'fail' ? this.def.sounds?.bad : this.def.sounds?.good);
+    this.time.delayedCall(REVIEW_MS, () => {
+      this.allJudgements.push(...this.judgements);
+      // Tem mais rodada: a próxima mesa; senão, o resultado com todas.
+      if (this.round < this.rounds.length - 1) {
+        this.round++;
+        this.buildRound();
+        return;
+      }
+      const all = this.allJudgements;
+      const good = all.filter((j) => j.verdict === 'good').length;
+      this.finish(adoptionOutcome(all, this.p), good, false, { adoptions: all.map((j) => ({ catId: j.catId, verdict: j.verdict })) });
+    });
   }
 
   private traitName(key: string): string {

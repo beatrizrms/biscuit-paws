@@ -1395,3 +1395,12 @@ Consequência:
 - A conversa do dia com amigos vale 5 (`friendship.json: points.chat`). No ritmo máximo: 3 corações em umas 3 semanas, 8 em uns 85 dias, 10 em uns 120.
 - Saves antigos: os pontos ficam; podem valer menos corações agora. Presentes de coração já recebidos não somem.
 - Medidor no topo do app Meus gatos: gatos no café, quantos cabem e, depois da primeira feira (quando os panfletos já estão no Market e organizar a próxima é escolha do jogador; a primeira começa sozinha com 9 gatos), a marca em 80% da capacidade (`festivals.json: fest.adoption_fair.crowded`). Ao chegar na marca, o aviso "Hora de organizar uma feira de adoção!" (evento `cats.crowded`, uma vez por subida).
+
+## 316. Feira com 4 a 8 gatos (nov/2026)
+
+Motivo: a montagem da feira levava só 3 gatos (com 1 cercadinho e 1 caixa) e a mesa do Match aceitava no máximo 4; o café chega a ter 15 ou mais gatos, e a feira precisa dar conta de 4 a 8 de cada vez. Pedido dela, "mesmo que precise de mais um cercadinho".
+
+Consequência:
+- `minigames.json: fair_setup.difficulties`: `cats` 8 nas três dificuldades (leva todos os gatos aptos, até 8); peças: 3 cercadinhos (2 gatos cada) e 2 caixas (3 no fácil), 2 mesas de petiscos (1 no difícil). Com menos gatos aptos, a regra "gatos acomodados" conta só os que existem.
+- A lista de gatos da montagem encolhe as linhas quando não cabem (com 9 ou mais, só o nome, com ✓ quando acomodado).
+- Mesa do Match na feira em rodadas de até 4 gatos (`pairs` da dificuldade), de tamanhos parecidos (8 = 4 + 4, 5 = 3 + 2): `splitRounds` em `src/core/adoption.ts`. Cada rodada tem as famílias a mais da montagem; quem já levou um gato não volta na mesma feira. A barra de cima mostra "Rodada 1 de 2"; o resultado final lista todos os pares, e a nota (perfeito, conseguiu) conta todas as rodadas.

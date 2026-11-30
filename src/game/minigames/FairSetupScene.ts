@@ -48,6 +48,8 @@ const CELL = 32;
 /** Canto do tabuleiro (px lógicos, tela de 640 x 360). */
 const BOARD = { x: 124, y: 40 };
 const CATS = { x: 8, y: 52, w: 108, row: 34 };
+/** Até onde a lista de gatos desce (com muitos gatos, as linhas encolhem). */
+const CATS_BOTTOM = 354;
 const PALETTE = { y: 284, w: 76, h: 66, gap: 4 };
 const RULES = { x: 516, y: 52 };
 
@@ -65,6 +67,8 @@ export class FairSetupScene extends MiniGameScene {
   private p!: FairSetupParams;
   private board!: FairBoard;
   private cats: AdoptCat[] = [];
+  /** Altura da linha da lista de gatos (encolhe com muitos gatos, para caber até embaixo). */
+  private catRow = CATS.row;
   /** Peça escolhida na paleta (ou a que está sendo mudada de lugar: `moving`). */
   private picked: string | null = null;
   private moving: number | null = null;
@@ -90,6 +94,7 @@ export class FairSetupScene extends MiniGameScene {
     this.p = paramsOf<FairSetupParams>(content.minigames, 'fair_setup', this.launch.params.difficulty);
     this.board = newFairBoard();
     this.cats = this.catList();
+    this.catRow = Math.min(CATS.row, Math.floor((CATS_BOTTOM - CATS.y) / Math.max(1, this.cats.length)));
     this.picked = null;
     this.moving = null;
     this.pickedCat = null;
@@ -270,14 +275,21 @@ export class FairSetupScene extends MiniGameScene {
     }
 
     // Gatos (à esquerda).
+    // Com muitos gatos a linha encolhe: sem a linha de "onde está" (o fundo verde já diz que foi acomodado).
+    const row = this.catRow;
+    const compact = row < 30;
     this.cats.forEach((c, i) => {
-      const y = CATS.y + i * CATS.row;
+      const y = CATS.y + i * row;
       const housed = this.board.housed[c.id] !== undefined;
       const picked = this.pickedCat === c.id;
       const g = add(this.add.graphics());
-      g.fillStyle(housed ? 0xe4f2e8 : C.card, 1).fillRoundedRect(CATS.x, y, CATS.w, CATS.row - 4, 5);
-      g.lineStyle(picked ? 2 : 1, picked ? C.pick : C.edge, 1).strokeRoundedRect(CATS.x, y, CATS.w, CATS.row - 4, 5);
-      add(this.add.sprite(CATS.x + 15, y + 16, this.catTex(c), 0).setScale(0.75 * catTexScale(this.catTex(c))));
+      g.fillStyle(housed ? 0xe4f2e8 : C.card, 1).fillRoundedRect(CATS.x, y, CATS.w, row - 3, 5);
+      g.lineStyle(picked ? 2 : 1, picked ? C.pick : C.edge, 1).strokeRoundedRect(CATS.x, y, CATS.w, row - 3, 5);
+      add(this.add.sprite(CATS.x + 15, y + (row - 3) / 2, this.catTex(c), 0).setScale(0.75 * Math.min(1, row / CATS.row) * catTexScale(this.catTex(c))));
+      if (compact) {
+        add(this.add.text(CATS.x + 30, y + (row - 3) / 2, `${housed ? '✓ ' : ''}${c.name}`, textStyle(8, housed ? '#3f7a4a' : '#5c3428', true)).setOrigin(0, 0.5));
+        return;
+      }
       add(this.add.text(CATS.x + 30, y + 5, c.name, textStyle(8, '#5c3428', true)));
       add(this.add.text(CATS.x + 30, y + 17, housed ? t.catIn : byInput(t.catOut, t.catOutTouch, t.catOutPad), textStyle(7, housed ? '#3f7a4a' : '#8a7a80')));
     });
@@ -373,7 +385,7 @@ export class FairSetupScene extends MiniGameScene {
 
   private catAt(x: number, y: number): AdoptCat | null {
     if (x < CATS.x || x > CATS.x + CATS.w || y < CATS.y) return null;
-    return this.cats[Math.floor((y - CATS.y) / CATS.row)] ?? null;
+    return this.cats[Math.floor((y - CATS.y) / this.catRow)] ?? null;
   }
 
   private catTex(c: AdoptCat): string {

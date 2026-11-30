@@ -1032,6 +1032,7 @@
     "adoption": {
       "confirm": "Confirmar (Enter)",
       "hud": "Gatos com família: {placed}/{total}",
+      "round": "Rodada {n} de {total}",
       "slot": "solte um gato aqui",
       "verdict": {
         "good": "Boa!",

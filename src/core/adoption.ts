@@ -157,6 +157,23 @@ export function setupMatch(rng: Rng, data: AdoptionData, pairs: number, fixed: r
   return last;
 }
 
+/**
+ * A feira em rodadas: os gatos em grupos de até `perRound`, de tamanhos parecidos (8 -> 4+4, 5 -> 3+2, 7 -> 4+3),
+ * para a mesa caber na tela com qualquer número de gatos.
+ */
+export function splitRounds<T>(items: readonly T[], perRound: number): T[][] {
+  if (items.length === 0) return [];
+  const rounds = Math.ceil(items.length / Math.max(1, perRound));
+  const out: T[][] = [];
+  let at = 0;
+  for (let i = 0; i < rounds; i++) {
+    const size = Math.ceil((items.length - at) / (rounds - i));
+    out.push(items.slice(at, at + size));
+    at += size;
+  }
+  return out;
+}
+
 /** Como foi: todas boas = perfeito; pontos (boa 2, ok 1, ruim 0) acima de okAt = conseguiu; senão, não deu. */
 export function adoptionOutcome(judgements: readonly Judgement[], p: Pick<AdoptionParams, 'okAt'>): Outcome {
   if (judgements.length === 0) return 'fail';
