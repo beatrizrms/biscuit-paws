@@ -176,17 +176,18 @@ O café abre das 9h às 18h, com 1 h de almoço. Antes da inauguração chegam u
 | 12 a 20 | Inverno | Primeiro cliente, reformas, cartazes; a Jacque aparece pelo cartaz | 3 a 5 h |
 | 25 | Inverno 25 | Amigo secreto de Natal | 6h30 |
 | 26 ou mais | Inverno 26 | Inauguração | 7 h |
-| 27 a 30 | Inverno | Quartinho descoberto (40 clientes) | 7 a 8 h |
+| 27 a 32 | Inverno | A Dona Neusa liga contando do porão (dia seguinte à inauguração, 40 clientes, depois de fechar) | 7 a 8 h |
 | 30 | Inverno 30 | Ano Novo, com fogos | 8 h |
-| 32 a 38 | Primavera 2 a 8 | Quartinho reformado e quintal (100 clientes) | 8h30 a 10 h |
+| 30 a 40 | Primavera | Porão aberto (200 moedas, 1 dia de obra); na limpeza, a chave enferrujada | 8 a 10 h |
 | 45 | Primavera 15 | Piquenique das flores (na praça) | 12 h |
-| 45 ou mais | Primavera 15 | A Fernanda chama para a CED; começa a vaquinha | 12 h |
-| 45 a 50 | Primavera | Primeira feira de adoção (quintal pronto, 9 gatos, 7 dias depois do quintal) | 12 a 13 h |
+| 45 ou mais | Primavera 15 | A Fernanda chama para a CED (depois da primeira castração); começa a vaquinha | 12 h |
 | 55 a 65 | Primavera | Dia da campanha da CED (entra a Camila) | 15 a 17 h |
-| 60 ou mais | Primavera | Quintal secreto (30 dias depois do quartinho) | 16 h |
-| 68 | Verão 8 | Dia do Gato no quintal (precisa de "Notada na vila") | 18 h |
+| 50 a 60 | Primavera | Quintal secreto (20 dias depois de abrir o porão; eram 30, decisão 314) | 13 a 16 h |
+| 53 a 64 | Primavera ou verão | Quintal pronto (200 moedas, 2 dias de obra, limpeza) | 14 a 17 h |
+| 68 | Verão 8 | Dia do Gato no quintal (precisa do quintal pronto e de "Notada na vila"): com os 20 dias, dá tempo no ritmo normal | 18 h |
+| 57 a 70 | Primavera ou verão | Primeira feira de adoção (quintal pronto, 9 gatos, 7 dias depois do quintal aparecer) | 15 a 19 h |
 | 80 | Verão 20 | Noite do sorvete | 21 h |
-| 75 a 80 | Verão | Segunda feira de adoção (30 dias depois da primeira) | 20 h |
+| 87 a 100 | Verão ou outono | Segunda feira de adoção (30 dias depois da primeira) | 23 a 27 h |
 | 120 | Outono 30 | Noite das Abóboras (Halloween) | 32 h |
 | 145 e 150 | Inverno 25 e 30 | Segundo Natal e segundo Ano Novo | 39 a 40 h |
 
@@ -194,4 +195,7 @@ O café abre das 9h às 18h, com 1 h de almoço. Antes da inauguração chegam u
 
 - **Entra:** no piquenique das flores (dia 45, umas 12 h de jogo). Decidido.
 - **Mudança:** ela conta que procura casa na Noite do sorvete (verão 20, dia 80, umas 21 h de
-  jogo), depois de ir à feira de adoção e ao Dia do Gato. Ela se muda uma semana depois, ainda no verão.
+  jogo). Ela se muda uma semana depois, ainda no verão.
+
+Corrigido em 29/11/2026: o quintal não abre por número de clientes. Ele vem 20 dias depois de abrir o porão
+(eram 30 até a decisão 314), e a feira e o Dia do Gato dependem dele.

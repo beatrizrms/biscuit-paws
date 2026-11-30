@@ -1240,13 +1240,13 @@
       "after": [
         "story.back_room_opened"
       ],
-      "_start": "Só fica ativo (e exclusivo) quando está para acontecer: antes, segurava as chegadas e as cenas por 30 dias.",
+      "_start": "Só fica ativo (e exclusivo) quando está para acontecer: antes, segurava as chegadas e as cenas por 20 dias. 20 dias depois de abrir o porão (eram 30): o quintal fica pronto antes do Dia do Gato (verão 8) no ritmo normal.",
       "start": {
         "all": [
           {
             "daysSince": {
               "beat": "story.back_room_opened",
-              "gte": 30
+              "gte": 20
             }
           },
           {
@@ -1259,7 +1259,7 @@
           {
             "daysSince": {
               "beat": "story.back_room_opened",
-              "gte": 30
+              "gte": 20
             }
           },
           {

@@ -1379,3 +1379,9 @@ Decisão:
   - `when` nos NPCs do mapa (some no encontro da estação);
   - NPC parado com conversa (`talkers` no WorldScene).
 - Não entram, por ora: Halloween e amigo secreto (as listas de convidados têm dados próprios), nem a doação pelo CatPay (que é só da CED).
+
+## 314. Quintal secreto 20 dias depois do porão (nov/2026)
+
+Motivo: com 30 dias de espera, o quintal ficava pronto lá pelo dia 65 a 75, e o Dia do Gato (verão 8, dia 68), que precisa dele, passava sem acontecer no primeiro ano para quem joga no ritmo normal. Pedido dela: encurtar.
+
+Consequência: `story.secret_garden` (start e when) espera `daysSince story.back_room_opened >= 20`. No ritmo normal o quintal aparece entre os dias 50 e 60 e fica pronto até uns 64; a primeira feira de adoção vem entre os dias 57 e 70. Linha do tempo atualizada em `docs/ROTEIRO_C3.md`.

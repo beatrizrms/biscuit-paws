@@ -47,7 +47,7 @@ const dialogues = (events: { name: EventName; payload: unknown }[]) =>
  * faz a porta aparecer (discoverRoom) e abre com a chave (openDoor). Aqui: o marco e a descoberta.
  */
 function secretGarden(ctx: { session: GameSession; state: GameState }): void {
-  ctx.state.day += 31;
+  ctx.state.day += 21;
   ctx.state.time = 10 * 60;
   ctx.state.location = 'map.cafe_main';
   ctx.session.tickClock(1 / content.dayNight.minutesPerSecond);
@@ -250,7 +250,7 @@ describe('quartinho: descoberta, obra, limpeza, reforma, dormir', () => {
 });
 
 describe('quintal secreto: chave, porta com cadeado, playground', () => {
-  /** Porão aberto e limpo (a chave achada); 30 dias depois, no café de dia: a cena do jardim secreto acha a porta. */
+  /** Porão aberto e limpo (a chave achada); 20 dias depois, no café de dia: a cena do jardim secreto acha a porta. */
   function withBackRoomOpen() {
     const ctx = afterFirstCustomer(1000, { served: 100, day: 12 });
     ctx.session.openRoom('room.back_room');
@@ -259,7 +259,7 @@ describe('quintal secreto: chave, porta com cadeado, playground', () => {
     return ctx;
   }
 
-  it('jardim secreto: 30 dias depois de abrir o porão, com a chave, a cena acha a porta; a chave abre e é usada', () => {
+  it('jardim secreto: 20 dias depois de abrir o porão, com a chave, a cena acha a porta; a chave abre e é usada', () => {
     const ctx = afterFirstCustomer(1000, { served: 100, day: 12 });
     const { session, state, events } = ctx;
     ctx.session.openRoom('room.back_room');
@@ -267,9 +267,9 @@ describe('quintal secreto: chave, porta com cadeado, playground', () => {
     expect(state.inventory['item.key_backyard']).toBe(1);
     expect(events.find((e) => e.name === 'item.found')?.payload).toEqual({ itemId: 'item.key_backyard', dialogueId: 'dlg.key_backyard_found' });
     const scripts = () => events.filter((e) => e.name === 'script.requested').map((e) => (e.payload as { scriptId: string }).scriptId);
-    state.day += 29;
+    state.day += 19;
     session.tickClock(1 / content.dayNight.minutesPerSecond);
-    expect(scripts()).not.toContain('scr.secret_garden'); // ainda não fez um mês
+    expect(scripts()).not.toContain('scr.secret_garden'); // ainda não fez 20 dias
     expect(session.roomState('room.backyard')).toBe('locked');
     secretGarden(ctx);
     expect(scripts()).toContain('scr.secret_garden');

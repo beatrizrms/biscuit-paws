@@ -141,11 +141,11 @@ test('cômodos (depois da inauguração): obra abre o porão, passagem contínua
   await settle(page);
   await expect.poll(() => page.evaluate(() => (window as unknown as Hook).__biscuitPaws.world.session.roomState('room.back_room')), { timeout: 10_000 }).toBe('restored');
 
-  // 30 dias depois de abrir o porão, com a chave achada, vem a cena do jardim secreto (de dia, no café): a porta
+  // 20 dias depois de abrir o porão, com a chave achada, vem a cena do jardim secreto (de dia, no café): a porta
   // do quintal aparece e já fica aberta.
   await page.evaluate(() => {
     const w = (window as unknown as Hook).__biscuitPaws.world;
-    w.session.state.day += 31;
+    w.session.state.day += 21;
     w.session.state.time = 600;
     w.goTo('map.cafe_main');
     w.session.buy('item.cushion_pink'); // reavalia a história
