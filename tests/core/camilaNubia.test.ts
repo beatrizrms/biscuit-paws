@@ -1,7 +1,7 @@
 // Camila (ONG Camomila) e Núbia (decisão 313): quando cada uma aparece, onde fica e os favores dos 10 corações.
 import { describe, expect, it } from 'vitest';
 import { weeklyItemsOn } from '../../src/core/friendRewards';
-import { pairKey, PLAYER } from '../../src/core/relationships';
+import { pairKey, PLAYER, pointsForHearts } from '../../src/core/relationships';
 import { weekdayOf } from '../../src/core/schedule';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
@@ -9,7 +9,7 @@ import { loadContent } from './content';
 
 const content = loadContent();
 const START = content.seasons.startWeekday;
-const PER_HEART = content.relationships.pointsPerHeart;
+const heartPts = (npc: string, n: number) => pointsForHearts(content.relationships, npc, n);
 /** O próximo dia com este dia da semana (0 = segunda). */
 const nextWeekday = (from: number, weekday: number) => Array.from({ length: 7 }, (_, i) => from + i).find((d) => weekdayOf(d, START) === weekday)!;
 
@@ -63,7 +63,7 @@ describe('Camila, da ONG Camomila', () => {
     const saturday = nextWeekday(60, 5);
     const { state, session } = cafe(saturday - 1);
     state.flags['seen.scr.ced_meet'] = true;
-    state.relationships[pairKey(PLAYER, 'npc.camila')] = 10 * PER_HEART;
+    state.relationships[pairKey(PLAYER, 'npc.camila')] = heartPts('npc.camila', 10);
     session.claimFriendRewards('npc.camila');
     for (let i = 0; i < 8; i++) session.endDay('home');
     const got = state.deliveries.filter((d) => d.box?.startsWith('friend.npc.camila')).map((d) => d.item).sort();
@@ -74,7 +74,7 @@ describe('Camila, da ONG Camomila', () => {
     const { state, session } = cafe(content.seasons.daysPerSeason * 3 + 5);
     state.flags['seen.scr.ced_meet'] = true;
     expect(session.service.recipeStatus('recipe.apple_pie_slice')).toBe('locked');
-    state.relationships[pairKey(PLAYER, 'npc.camila')] = 3 * PER_HEART;
+    state.relationships[pairKey(PLAYER, 'npc.camila')] = heartPts('npc.camila', 3);
     session.claimFriendRewards('npc.camila');
     expect(session.service.recipeStatus('recipe.apple_pie_slice')).not.toBe('locked');
   });
@@ -126,7 +126,7 @@ describe('Núbia', () => {
     const sunday = nextWeekday(60, 6);
     const { state, session } = cafe(sunday - 1);
     state.flags['seen.scr.picnic_party'] = true;
-    state.relationships[pairKey(PLAYER, 'npc.nubia')] = 10 * PER_HEART;
+    state.relationships[pairKey(PLAYER, 'npc.nubia')] = heartPts('npc.nubia', 10);
     session.claimFriendRewards('npc.nubia');
     expect(state.flags['taught.recipe.vanilla_cupcake']).toBe(true);
     session.endDay('home');

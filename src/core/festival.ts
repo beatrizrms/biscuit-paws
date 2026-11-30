@@ -19,6 +19,11 @@ export interface FestivalDef {
   when?: unknown;
   /** Data fixa no calendário: a estação e o dia dela. A ideia vem `noticeDays` antes; o evento é nesse dia. */
   date?: { season: string; day: number; noticeDays?: number };
+  /**
+   * A marca de lotação no medidor de gatos: com `share` da capacidade (arredondado para cima), é hora deste evento
+   * (a feira de adoção). Passou da marca com `when` valendo: o aviso (evento cats.crowded). Decisão 315.
+   */
+  crowded?: { share: number; when?: unknown };
   /** Dias mínimos entre duas edições (30 = mensal). */
   cooldownDays: number;
   /**
@@ -296,6 +301,7 @@ export function validateFestivals(
     if (f.activities.length === 0) errors.push(`${w}: precisa de pelo menos uma atividade`);
     if (!(f.cooldownDays >= 0)) errors.push(`${w}: cooldownDays precisa ser 0 ou mais`);
     if (f.idea && !refs.dialogues.has(f.idea)) errors.push(`${w}: fala inexistente "${f.idea}"`);
+    if (f.crowded && !(f.crowded.share > 0 && f.crowded.share <= 1)) errors.push(`${w}: crowded.share precisa ficar entre 0 e 1`);
     if (f.unlockReputation && !refs.thresholds.has(f.unlockReputation)) errors.push(`${w}: limiar de reputação inexistente "${f.unlockReputation}"`);
     if (f.date && !refs.seasons.has(f.date.season)) errors.push(`${w}: estação inexistente "${f.date.season}"`);
     if (f.prep && (f.prep.points.length === 0 || !(f.prep.daysAfter >= 1))) errors.push(`${w}: prep precisa de pontos e daysAfter 1 ou mais`);

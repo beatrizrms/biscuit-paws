@@ -16,6 +16,8 @@ export interface GameEvents {
   'save.repaired': { itemIds: string[] };
   'map.entered': { mapId: string };
   'cat.sheltered': { catId: string };
+  /** Os gatos passaram da marca de lotação de um evento (a feira de adoção): hora de organizar. */
+  'cats.crowded': { festivalId: string; cats: number; capacity: number };
   /** Saúde (data/health.json): adoeceu, consultou, tomou remédio, sarou; e o fiado sendo pago. */
   'cat.sick': { catId: string; disease: string };
   'cat.diagnosed': { catId: string; disease: string; days: number; total: number; onCredit: boolean; cans?: number };

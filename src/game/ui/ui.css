@@ -808,6 +808,15 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 
 /* App "Meus gatos": cabeçalho (o gato sentado, nome, jeito e dias, corações), as três barras numa grade
    (rótulo e barra: começam juntas em qualquer tamanho de fonte) e as linhas de cuidado, cada uma com a bolinha. */
+/* Medidor de gatos (decisão 315): quantos há, quantos cabem e a marca da feira de adoção. */
+.news .cat-capacity { display: grid; grid-template-columns: 1fr max-content; align-items: center; column-gap: 6px; row-gap: 3px; margin-bottom: 6px; padding: 5px 6px; border-radius: 6px; background: var(--cream2); font-size: var(--t1); line-height: 1; color: var(--ink2); }
+.news .cat-capacity .cap-count { font-weight: bold; }
+.news .cat-capacity .cap-bar { grid-column: 1 / -1; position: relative; height: 5px; border-radius: 3px; background: var(--cream3); }
+.news .cat-capacity .cap-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c-olive); }
+.news .cat-capacity.crowded .cap-fill { background: var(--butter3); }
+.news .cat-capacity.full .cap-fill { background: var(--c-terra); }
+.news .cat-capacity .cap-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink2); }
+.news .cat-capacity .cap-hint { grid-column: 1 / -1; color: var(--grey2); }
 .news .cat-card { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 4px 6px; border-radius: 6px; background: var(--cream2); }
 .news .cat-sprite { flex: none; width: 32px; height: 32px; image-rendering: pixelated; background-repeat: no-repeat; background-position: 0 0; animation: cat-sit 0.8s steps(var(--frames)) infinite; }
 @keyframes cat-sit { to { background-position-x: var(--end); } }

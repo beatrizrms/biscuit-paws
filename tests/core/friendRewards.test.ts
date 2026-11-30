@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activePerks, pendingRewards, taughtFlag, type FriendReward } from '../../src/core/friendRewards';
-import { pairKey, PLAYER } from '../../src/core/relationships';
+import { pairKey, PLAYER, pointsForHearts } from '../../src/core/relationships';
 import { knownIds, parseSave, serializeSave } from '../../src/core/save';
 import { weekdayOf } from '../../src/core/schedule';
 import { GameSession } from '../../src/core/session';
@@ -8,7 +8,7 @@ import { newGameState } from '../../src/core/state';
 import { loadContent } from './content';
 
 const content = loadContent();
-const PER_HEART = content.relationships.pointsPerHeart;
+const heartPts = (npc: string, n: number) => pointsForHearts(content.relationships, npc, n);
 const START = content.seasons.startWeekday;
 
 /** Café depois do prólogo, com os amigos conhecidos. */
@@ -20,7 +20,7 @@ function cafe(day = 10) {
   return { state, session };
 }
 
-const setHearts = (state: ReturnType<typeof cafe>['state'], npc: string, n: number) => (state.relationships[pairKey(PLAYER, npc)] = n * PER_HEART);
+const setHearts = (state: ReturnType<typeof cafe>['state'], npc: string, n: number) => (state.relationships[pairKey(PLAYER, npc)] = heartPts(npc, n));
 const rewardOf = (npc: string, hearts: number) => content.friendship.friends.find((f) => f.npc === npc)!.rewards!.find((r) => r.hearts === hearts)!;
 /** O próximo dia com este dia da semana (0 = segunda). */
 const nextWeekday = (from: number, weekday: number) => Array.from({ length: 7 }, (_, i) => from + i).find((d) => weekdayOf(d, START) === weekday)!;

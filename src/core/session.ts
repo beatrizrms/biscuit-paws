@@ -2425,6 +2425,25 @@ export class GameSession {
     return catCapacity(this.content.rooms, this.state);
   }
 
+  /**
+   * O medidor do app Meus gatos (decisão 315): quantos gatos há, quantos cabem e a marca do evento com `crowded`
+   * (a feira de adoção: com share da capacidade, hora de organizar). ready: a condição do aviso vale agora.
+   */
+  catCrowding(): { cats: number; capacity: number; mark: { festivalId: string; at: number; ready: boolean } | null } {
+    const cats = this.shelteredCats().length;
+    const capacity = this.catCapacity();
+    const f = this.content.festivals.find((x) => x.crowded);
+    if (!f?.crowded) return { cats, capacity, mark: null };
+    const ready = !f.crowded.when || this.holds(f.crowded.when as Condition);
+    return { cats, capacity, mark: { festivalId: f.id, at: Math.max(1, Math.ceil(capacity * f.crowded.share)), ready } };
+  }
+
+  /** Um gato entrou: passou agora da marca de lotação (com a condição valendo)? Avisa (cats.crowded). */
+  private noteCrowding(): void {
+    const { cats, capacity, mark } = this.catCrowding();
+    if (mark?.ready && cats === mark.at) this.bus.emit('cats.crowded', { festivalId: mark.festivalId, cats, capacity });
+  }
+
   /** Cabe mais um gato no abrigo? (gatos de rua; os da história sempre entram.) */
   canShelterMoreCats(): boolean {
     return this.shelteredCats().length < this.catCapacity();
@@ -6962,6 +6981,7 @@ export class GameSession {
     const cold = this.content.catProfiles.cold;
     if (cold && !def?.memory && startsCold(condition, this.season(), !!this.state.flags['prologue.done'], cold)) this.state.cats[catId]!.cold = 0;
     this.bus.emit('cat.sheltered', { catId });
+    this.noteCrowding();
     // Chega doente pela condição (ferido) ou pelos dados, a não ser que o vet já tenha cuidado na chegada.
     if (!treated && (profile ? profile.sick : def?.arrivesSick)) this.makeSick(catId);
   }

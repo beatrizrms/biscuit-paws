@@ -1149,6 +1149,7 @@ export function validateContent(raw: RawContent): string[] {
       if (pt && (pt.action !== 'minigame' || pt.minigame?.id !== x.game)) errors.push(`festivals: "${f.id}": o ponto "${x.point}" não abre o mini game "${x.game}"`);
     }
   for (const f of raw.festivals.festivals) if (f.when !== undefined) checkCondition(`festivals: "${f.id}"`, f.when as Condition);
+  for (const f of raw.festivals.festivals) if (f.crowded?.when !== undefined) checkCondition(`festivals: "${f.id}": crowded`, f.crowded.when as Condition);
   for (const e of raw.seasons.events ?? []) {
     if (e.hideWhen) checkCondition(`seasons: evento "${e.id}"`, e.hideWhen as Condition);
     if (e.showWhen) checkCondition(`seasons: evento "${e.id}"`, e.showWhen as Condition);
@@ -1185,6 +1186,10 @@ export function validateContent(raw: RawContent): string[] {
       );
       (f.rewards ?? []).forEach((r) => playerText(`friendship "${f.npc}": recompensa de ${r.hearts} corações`, r.text));
     }
+  }
+  for (const [prefix, costs] of Object.entries(raw.relationships.heartCosts ?? {})) {
+    if (!Array.isArray(costs) || costs.length > raw.relationships.maxHearts || costs.some((c) => !Number.isInteger(c) || c <= 0))
+      errors.push(`relationships: heartCosts "${prefix}" precisa de até ${raw.relationships.maxHearts} custos inteiros maiores que 0`);
   }
   checkCondition('festive.newYear: startWhen', raw.festive.newYear.startWhen);
   checkCondition('festive.secretSanta: partyWhen', raw.festive.secretSanta.partyWhen);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "_comment": "Amizade com os vizinhos (src/core/friendship.ts). points: corações por reação ao presente (loved = ama, liked = gosta, neutral = o resto, disliked = não gosta) e pela conversa do dia (chat, uma por dia). giftsPerWeek: presentes por pessoa por semana do calendário; weekLimit: a fala de quem já ganhou. Presente: qualquer item da mochila (menos ferramentas e chaves) ou bebida/doce do café (da mão ou para viagem). Chaves dos gostos: recipe.<id> (feito no café) ou item.<id>. known: desde quando ela conhece a pessoa (os posts só depois). thanks: falas por reação; for = só para estes tipos de presente (dish: feito no café; ingredient: do mercado; plant: vasos, flores, mudas; object: o resto); sem for, serve para qualquer um ({item} vira o nome). special: fala própria para certos presentes. posts: a SocialVilla; reveals = os gostos que o post dá a pista (descobertos quando ela abre o app e vê o post). handle: o nome no app, quando não é o do NPC.",
-  "points": { "loved": 80, "liked": 40, "neutral": 5, "disliked": -15, "chat": 10 },
+  "points": { "loved": 80, "liked": 40, "neutral": 5, "disliked": -15, "chat": 5 },
   "giftsPerWeek": 1,
   "weekLimit": "Você já me deu um presente essa semana! Guarda pra próxima.",
   "postsPerDay": 2,

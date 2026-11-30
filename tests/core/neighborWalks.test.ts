@@ -52,11 +52,11 @@ describe('passeios de vizinhos na rua', () => {
     const today = session.neighborChat('npc.jacque');
     expect(jacque.chat).toContain(today);
     expect(session.neighborChat('npc.jacque')).toBe(today); // de novo no mesmo dia: a mesma frase
-    expect(state.relationships[key]).toBe(jacque.points);
+    expect(state.relationships[key]).toBe(content.friendship.points.chat); // amiga: vale a conversa da amizade
     session.endDay('home');
     const tomorrow = session.neighborChat('npc.jacque');
     expect(tomorrow).not.toBe(today);
-    expect(state.relationships[key]).toBe(jacque.points * 2);
+    expect(state.relationships[key]).toBe(content.friendship.points.chat * 2);
     // Uma volta inteira: cada frase sai uma vez.
     const n = jacque.chat.length;
     const lap = Array.from({ length: n }, (_, i) => chatOfDay(jacque, 2 * n + i));

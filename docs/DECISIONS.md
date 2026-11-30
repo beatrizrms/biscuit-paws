@@ -1385,3 +1385,13 @@ Decisão:
 Motivo: com 30 dias de espera, o quintal ficava pronto lá pelo dia 65 a 75, e o Dia do Gato (verão 8, dia 68), que precisa dele, passava sem acontecer no primeiro ano para quem joga no ritmo normal. Pedido dela: encurtar.
 
 Consequência: `story.secret_garden` (start e when) espera `daysSince story.back_room_opened >= 20`. No ritmo normal o quintal aparece entre os dias 50 e 60 e fica pronto até uns 64; a primeira feira de adoção vem entre os dias 57 e 70. Linha do tempo atualizada em `docs/ROTEIRO_C3.md`.
+
+## 315. Amizade mais lenta e medidor de gatos (nov/2026)
+
+Motivo: com 100 pontos por coração, a conversa do dia valendo 10 e um presente amado por semana, quem joga rápido chegava aos 10 corações em uns 47 dias, e com todos os amigos ainda no primeiro ano; o jogo agora vai até o fim do segundo ano. E não havia nada na tela dizendo quantos gatos cabem nem quando é hora de uma feira de adoção.
+
+Consequência:
+- Corações em curva só para as pessoas: `relationships.json: heartCosts["npc."]` = 100, 100, 150, 150, 200, 200, 250, 250, 300, 300 (2.000 pontos até 10). Os gatos seguem `pointsPerHeart` (100). `heartsFor` e `pointsForHearts` em `src/core/relationships.ts`.
+- A conversa do dia com amigos vale 5 (`friendship.json: points.chat`). No ritmo máximo: 3 corações em umas 3 semanas, 8 em uns 85 dias, 10 em uns 120.
+- Saves antigos: os pontos ficam; podem valer menos corações agora. Presentes de coração já recebidos não somem.
+- Medidor no topo do app Meus gatos: gatos no café, quantos cabem e, depois da primeira feira (quando os panfletos já estão no Market e organizar a próxima é escolha do jogador; a primeira começa sozinha com 9 gatos), a marca em 80% da capacidade (`festivals.json: fest.adoption_fair.crowded`). Ao chegar na marca, o aviso "Hora de organizar uma feira de adoção!" (evento `cats.crowded`, uma vez por subida).

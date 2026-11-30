@@ -493,6 +493,7 @@ export class GameUi {
     // (Depois do nome: o gato gerado chega sem nome e a caixa de nome abre primeiro.)
     bus.on('cat.named', ({ catId, name }) => session.catSettling(catId) && this.toast(catSexText(session, uiText.cats.arrivedScared, catId).replace('{cat}', name), 5000));
     bus.on('cat.settled', ({ catId }) => this.toast(uiText.cats.settled.replace('{cat}', session.catName(catId)), 4000));
+    bus.on('cats.crowded', () => this.toast(uiText.cats.crowded, 5000));
     bus.on('cat.cured', ({ catId }) => this.toast(catSexText(session, uiText.health.cured, catId).replace('{name}', session.catName(catId)), 3500));
     // Clínica: as falas da Fernanda (data/vet_text.json) quando ela traz o gato, quando ele sai do cercadinho, a
     // complicação e o desconto de amiga. Falas: no balão de fala (por cima de tudo), na fila.

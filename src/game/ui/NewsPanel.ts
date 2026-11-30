@@ -409,6 +409,24 @@ export class NewsPanel {
           </div>
         </div>`;
     });
-    return cards.join('') || `<p class="empty">${t.none}</p>`;
+    return this.crowdingHtml() + (cards.join('') || `<p class="empty">${t.none}</p>`);
+  }
+
+  /** O medidor de gatos (decisão 315): quantos há, quantos cabem e, com a feira possível, a marca de organizar uma. */
+  private crowdingHtml(): string {
+    const t = uiText.cats;
+    const { cats, capacity, mark } = this.session.catCrowding();
+    if (capacity <= 0) return '';
+    const pct = (n: number) => Math.min(100, Math.round((n / capacity) * 100));
+    const state = cats >= capacity ? ' full' : mark?.ready && cats >= mark.at ? ' crowded' : '';
+    const markHtml = mark?.ready
+      ? `<span class="cap-mark" style="left:${pct(mark.at)}%" title="${esc(t.fairMark.replace('{n}', String(mark.at)))}"></span>`
+      : '';
+    const title = esc(t.capacityTitle.replace('{n}', String(cats)).replace('{max}', String(capacity)));
+    return `<div class="cat-capacity${state}" title="${title}">
+        <span class="cap-label">${esc(t.capacity)}</span><span class="cap-count">${esc(t.capacityCount.replace('{n}', String(cats)).replace('{max}', String(capacity)))}</span>
+        <span class="cap-bar"><span class="cap-fill" style="width:${pct(cats)}%"></span>${markHtml}</span>
+        ${mark?.ready ? `<span class="cap-hint">${esc(t.fairMark.replace('{n}', String(mark.at)))}</span>` : ''}
+      </div>`;
   }
 }
