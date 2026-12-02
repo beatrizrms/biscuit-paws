@@ -45,7 +45,8 @@ export interface StatsState {
   /** Os últimos STATS_HISTORY_DAYS dias fechados, do mais antigo ao mais novo. */
   days: DayStats[];
   /** Totais do jogo (a partir do save v27; antes disso só havia o total de atendidos). */
-  totals: { openDays: number; gaveUp: number; doses: Record<string, number> };
+  /** recipes: vezes que cada receita foi servida (a partir da decisão 317; saves antigos começam do zero). */
+  totals: { openDays: number; gaveUp: number; doses: Record<string, number>; recipes?: Record<string, number> };
   streaks: Record<StreakId, Streak>;
   /** As últimas REVIEWS_KEPT avaliações (1 a 5 estrelas), da mais antiga à mais nova. Saves antigos: vazio. */
   reviews: number[];
@@ -61,8 +62,9 @@ export function newStats(): StatsState {
   };
 }
 
-export function recordServed(s: StatsState): void {
+export function recordServed(s: StatsState, recipeId?: string): void {
   s.today.served++;
+  if (recipeId) (s.totals.recipes ??= {})[recipeId] = (s.totals.recipes[recipeId] ?? 0) + 1;
 }
 
 export function recordGaveUp(s: StatsState): void {
@@ -212,7 +214,7 @@ export function normalizeStats(v: unknown, knownItem: (id: string) => boolean): 
         cats: count(d.cats),
         untreated: count(d.untreated),
       })),
-    totals: { openDays: count(x.totals?.openDays), gaveUp: count(x.totals?.gaveUp), doses: doseMap(x.totals?.doses, knownItem) },
+    totals: { openDays: count(x.totals?.openDays), gaveUp: count(x.totals?.gaveUp), doses: doseMap(x.totals?.doses, knownItem), ...(x.totals?.recipes ? { recipes: doseMap(x.totals.recipes, () => true) } : {}) },
     streaks: x.streaks ? { no_gave_up: streak(x.streaks.no_gave_up), cats_cared: streak(x.streaks.cats_cared) } : base.streaks,
     reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter((n): n is number => Number.isInteger(n * 2) && n >= 1 && n <= 5).slice(-REVIEWS_KEPT),
   };

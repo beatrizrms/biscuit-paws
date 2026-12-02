@@ -1618,7 +1618,7 @@ export class CafeService {
     c.stage = 'drinking';
     c.until = this.now() + this.cfg.consumeMinutes[c.kind];
     this.st.service.served++;
-    recordServed(this.st.stats);
+    recordServed(this.st.stats, r.id);
     this.h.addMoney(price + tip, `sale:${r.id}`);
     this.h.bus.emit('customer.served', { customerId: c.id, recipeId: r.id, price, tip, quality, ...(wrong ? { wanted } : {}), ...(satisfied && cats > 0 ? { catTip: true } : {}) });
     this.h.advanceStory();

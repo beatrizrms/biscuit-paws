@@ -326,6 +326,31 @@
       }
     },
     {
+      "id": "recipe.antonio_bread",
+      "name": "Pão do seu Antônio",
+      "icon": "pao",
+      "_art": "PLACEHOLDER(arte): ícone próprio do pão de domingo (usa o do pão)",
+      "batch": { "yields": 3, "name": "Assadeira do pão do seu Antônio", "icon": "assadeira_pao" },
+      "display": true,
+      "ingredients": {
+        "item.flour": 1,
+        "item.eggs": 1,
+        "item.butter": 1,
+        "item.honey": 1
+      },
+      "steps": [
+        {
+          "equipment": "oven",
+          "minutes": 25
+        }
+      ],
+      "vessel": "plate",
+      "price": 16,
+      "unlock": {
+        "flag": "taught.recipe.antonio_bread"
+      }
+    },
+    {
       "id": "recipe.croissant",
       "name": "Croissant",
       "icon": "croissant",

@@ -42,6 +42,8 @@ export interface StoryContext {
   halloweenGuest?: (npc: string) => boolean;
   /** O cômodo do café em que ela está agora (fora do café ou sem posição: undefined). */
   playerRoom?: () => string | undefined;
+  /** Corações com a pessoa (condição hearts). */
+  hearts?: (npc: string) => number;
 }
 
 /** Esta sujeira (das que saem com faxina) já foi limpa? "*" = toda a do salão (saves antigos; cômodos novos não contam). */
@@ -85,6 +87,8 @@ export function evaluate(c: Condition, state: GameState, ctx: StoryContext): boo
   if ('halloweenGuest' in c) return !!ctx.halloweenGuest?.(c.halloweenGuest);
   if ('playerRoom' in c) return ctx.playerRoom?.() === c.playerRoom;
   if ('carryingCat' in c) return state.hands.some((h) => h.kind === 'cat');
+  if ('hearts' in c) return (ctx.hearts?.(c.hearts.npc) ?? 0) >= c.hearts.gte;
+  if ('servedRecipe' in c) return (state.stats.totals.recipes?.[c.servedRecipe] ?? 0) >= c.gte;
   if ('season' in c) return seasonOf(ctx.seasons, state.day) === c.season;
   if ('weekday' in c) return c.weekday.includes(weekdayOf(state.day, ctx.seasons.startWeekday));
   if ('milestone' in c) return state.milestones.reached[c.milestone] !== undefined || !!ctx.milestoneMet?.(c.milestone);
@@ -190,6 +194,7 @@ export function progressOf(c: Condition, state: GameState, ctx: StoryContext): [
   if ('openingInvites' in c) return [Math.min(c.openingInvites.gte, state.openingPrep?.invited.length ?? 0), c.openingInvites.gte];
   if ('placedTag' in c && c.gte && c.gte > 1) return [Math.min(c.gte, placedWithTag(c, state, ctx)), c.gte];
   if ('menu' in c && c.menu.gte > 1) return [Math.min(c.menu.gte, state.menu.length), c.menu.gte];
+  if ('servedRecipe' in c && c.gte > 1) return [Math.min(c.gte, state.stats.totals.recipes?.[c.servedRecipe] ?? 0), c.gte];
   if ('santaTreat' in c && ctx.santaTreat) return [Math.min(c.santaTreat.gte, ctx.santaTreat().made), c.santaTreat.gte];
   if ('santaTreatServed' in c && ctx.santaTreat) return [Math.min(c.santaTreatServed.gte, ctx.santaTreat().served), c.santaTreatServed.gte];
   if (!('cleaned' in c)) return undefined;

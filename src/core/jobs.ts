@@ -114,6 +114,8 @@ export interface NewsItem {
   fromDay?: number;
   /** Só nessa estação (ex.: notícia de neve só no inverno). Sem isso, vale o ano todo. */
   season?: string;
+  /** Manchete da história: sai no dia seguinte ao fim deste marco (story.json), no lugar do sorteio. */
+  afterBeat?: string;
 }
 
 /** Uma dica da Cartilha do gato (uma por dia, no Vila Hoje). */
@@ -156,10 +158,12 @@ export function tipForDay(data: NewsData, day: number, holds: (when: unknown) =>
 }
 
 /** Notícias de um dia: as marcadas para aquele dia; sem nenhuma, uma das outras (as da estação), em rodízio (nunca a mesma em dias seguidos). */
-export function newsForDay(data: NewsData, day: number, season?: string): NewsItem[] {
-  const fixed = data.items.filter((n) => n.day === day);
+export function newsForDay(data: NewsData, day: number, season?: string, completedOn: Readonly<Record<string, number>> = {}): NewsItem[] {
+  // A manchete da história (afterBeat): no dia seguinte ao fim do marco.
+  const story = data.items.filter((n) => n.afterBeat !== undefined && completedOn[n.afterBeat] !== undefined && completedOn[n.afterBeat]! + 1 === day);
+  const fixed = [...story, ...data.items.filter((n) => n.day === day)];
   if (fixed.length > 0) return fixed;
-  const pool = data.items.filter((n) => n.day === undefined && (n.fromDay ?? 1) <= day && (n.season === undefined || season === undefined || n.season === season));
+  const pool = data.items.filter((n) => n.day === undefined && n.afterBeat === undefined && (n.fromDay ?? 1) <= day && (n.season === undefined || season === undefined || n.season === season));
   if (pool.length === 0) return [];
   return [pool[Math.max(0, day) % pool.length]!];
 }

@@ -273,11 +273,14 @@ describe('metas da estação (contador que zera)', () => {
     expect(state.milestones.reached['milestone.season_spring_3']).toBeUndefined();
   });
 
-  it('toda receita tem de onde vir: uma conquista, uma festa ou o começo', () => {
+  it('toda receita tem de onde vir: uma conquista, uma festa, a história ou o começo', () => {
     const fromMilestone = new Set(content.milestones.milestones.flatMap((m) => (m.reward.kind === 'recipe' ? m.reward.ids : [])));
+    // A história ensina (ex.: o pão do seu Antônio, decisão 317): um marco marca a flag do unlock.
+    const storyFlags = content.story.beats.flatMap((b) => b.effects.flatMap((e) => ('setFlag' in e ? [e.setFlag] : [])));
     for (const r of Object.values(content.recipes)) {
       const u = JSON.stringify(r.unlock ?? {});
-      const ok = !r.unlock || fromMilestone.has(r.id) || u.includes('business') || u.includes('christmasTreat');
+      const fromStory = storyFlags.some((f) => u === JSON.stringify({ flag: f }));
+      const ok = !r.unlock || fromMilestone.has(r.id) || fromStory || u.includes('business') || u.includes('christmasTreat');
       expect(ok, r.id).toBe(true);
     }
   });

@@ -3186,6 +3186,51 @@
         }
       ]
     },
+    "scr.neusa_tin_visit": {
+      "steps": [
+        { "dialogue": "dlg.neusa_tin_knock" },
+        { "npcSpawn": "npc.neusa", "map": "map.cafe_main", "at": [14, 10], "facing": "up" },
+        { "npcWalk": "npc.neusa", "to": [14, 8] },
+        { "playerWalk": [12, 8] },
+        { "playerFace": "right" },
+        { "npcFace": "npc.neusa", "facing": "left" },
+        { "dialogue": "dlg.neusa_tin_hello" },
+        { "dialogue": "dlg.neusa_antonio" },
+        { "emote": "player", "balloon": "heart", "ms": 800 },
+        { "npcWalk": "npc.neusa", "to": [14, 10] },
+        { "npcLeave": "npc.neusa" }
+      ]
+    },
+    "scr.neusa_lesson": {
+      "steps": [
+        { "dialogue": "dlg.neusa_lesson_knock" },
+        { "npcSpawn": "npc.neusa", "map": "map.cafe_main", "at": [14, 10], "facing": "up" },
+        { "npcWalk": "npc.neusa", "to": [14, 8] },
+        { "playerWalk": [12, 8] },
+        { "playerFace": "right" },
+        { "npcFace": "npc.neusa", "facing": "left" },
+        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1000 },
+        { "dialogue": "dlg.neusa_lesson" },
+        { "emote": "player", "balloon": "heart", "ms": 800 },
+        { "npcWalk": "npc.neusa", "to": [14, 10] },
+        { "npcLeave": "npc.neusa" }
+      ]
+    },
+    "scr.neusa_yard": {
+      "here": true,
+      "steps": [
+        { "npcSpawn": "npc.neusa", "map": "map.cafe_main", "at": [42, 9], "facing": "left" },
+        { "playerWalk": [37, 9] },
+        { "playerFace": "right" },
+        { "npcWalk": "npc.neusa", "to": [38, 9] },
+        { "npcFace": "npc.neusa", "facing": "left" },
+        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1000 },
+        { "dialogue": "dlg.neusa_yard" },
+        { "emote": "player", "balloon": "heart", "ms": 800 },
+        { "npcWalk": "npc.neusa", "to": [42, 9] },
+        { "npcLeave": "npc.neusa" }
+      ]
+    },
     "scr.jacque_fair_visit": {
       "here": true,
       "steps": [

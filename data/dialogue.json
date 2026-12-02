@@ -37,6 +37,54 @@
       {"speaker":"{player}","text":"Seja muito bem-vinda, Núbia!"},
       {"speaker":"Núbia","npc":"npc.nubia","text":"Obrigada. Agora posso vir tomar café com os gatos sem pressa de voltar."}
     ] },
+    "dlg.antonio_tin_found": { "lines": [
+      {"speaker":"{player}","text":"Uma lata de biscoitos, esquecida no canto do porão..."},
+      {"speaker":"{player}","text":"Tem receitas aqui dentro, escritas à mão. A letra é bem antiga."},
+      {"speaker":"{player}","text":"Será que a Dona Neusa sabe de quem é?"}
+    ] },
+    "dlg.neusa_tin_knock": { "lines": [
+      {"speaker":"","text":"Alguém bate na porta do café."}
+    ] },
+    "dlg.neusa_tin_hello": { "lines": [
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Bom dia, meu bem! Passei para ver os gatinhos. Faz dias que não te vejo na rua."},
+      {"speaker":"{player}","text":"Que bom que a senhora veio! Eu queria mesmo te mostrar uma coisa."}
+    ] },
+    "dlg.neusa_antonio": { "lines": [
+      {"speaker":"{player}","text":"Dona Neusa, achei esta lata no porão. Tem umas receitas antigas dentro."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Deixa eu ver, meu bem... Ai, meu Deus. Essa letra eu conheço."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"É do seu Antônio. Ele anotava tudo nesses papeizinhos, até o bolo do café da tarde."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Quando eu era mocinha, passava na padaria e ele sempre me dava um pãozinho quente, escondido da minha mãe."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"E dava resto de pão para os gatos do beco também. Eu brigava com ele! Dizia que ia encher a rua de gato."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Ele só ria. Dizia que bicho com fome não escolhe onde nasce."},
+      {"speaker":"{player}","text":"Então foi daí que veio a implicância da senhora com os gatos?"},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Foi sim. Bobagem de menina. Quando ele ficou velho e fechou a padaria, os gatos sumiram junto."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Olha só... está tudo aqui. Menos a receita do pão de domingo, que era a que ele mais fazia."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Mas essa eu sei de cor. Ou quase! Vi ele fazer tantas vezes..."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Domingo eu passo no café de manhã e te ensino. E guarda essa lata, viu? Ela é do café agora."}
+    ] },
+    "dlg.neusa_lesson_knock": { "lines": [
+      {"speaker":"","text":"Domingo de manhã. Alguém bate na porta do café."}
+    ] },
+    "dlg.neusa_lesson": { "lines": [
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Bom dia, meu bem! Trouxe meu avental. Vamos ao pão do seu Antônio?"},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Farinha, ovo, manteiga... e o segredo dele: uma colher de mel na massa. Fica douradinho e cheiroso."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Agora sova com carinho. Ele dizia que o pão sente quando a mão da gente está com pressa."},
+      {"speaker":"{player}","text":"Assim?"},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Isso! Igualzinho. Ai, parece que estou vendo ele aqui no balcão..."},
+      {"speaker":"","text":"A massa descansa, cresce e vai ao forno. O café inteiro fica com cheiro de domingo."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Sabe que ele ia gostar de ver isto aqui? Pão no forno e gato pela casa toda."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Deixei farinha, ovos, manteiga e mel para mais uma fornada. Agora essa receita é sua também."}
+    ] },
+    "dlg.neusa_yard": { "lines": [
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Oi, {player}! Entrei pelo portão do quintal, espero que não se importe."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Todo mundo na rua anda falando do pão de domingo. Do jeitinho que ele fazia..."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Sabe, nunca disse ao seu Antônio que ele tinha razão sobre os gatos. Achei que ainda dava tempo."},
+      {"speaker":"{player}","text":"Ele ia gostar de saber que a senhora mudou de ideia."},
+      {"speaker":"","text":"Um dos gatos do café vem se esfregar nas pernas da Dona Neusa."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Ah, olha você... Pode vir, pode. Agora a Dona Neusa também gosta de gato."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Trouxe uma coisa. É uma foto dele na porta da padaria, com os gatos do beco. Fica melhor aqui do que na minha gaveta."},
+      {"speaker":"Dona Neusa","npc":"npc.neusa","text":"Obrigada, meu bem. Por ter devolvido o pão dele para a rua."}
+    ] },
     "dlg.ced_meet": { "lines": [
       {"speaker":"Fernanda","npc":"npc.fernanda","text":"Bom dia, {player}! Chegou na hora."},
       {"speaker":"Fernanda","npc":"npc.fernanda","text":"A colônia daqui tem {ced:cats} gatos. Hoje a gente leva todos para a clínica."},

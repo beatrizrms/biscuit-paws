@@ -5,7 +5,7 @@ import { itemSize, packBoxes } from './parcels';
 import { barkOfDay, chatOfDay, walkOfDay, type WalkCat } from './neighborWalks';
 import { isOpenAt, nextOpening, weekdayOf, lunchEnd, lunchLength, lunchStart } from './schedule';
 import { type QuoteProblem, builderOnShift, builderSpot, cellKey, siteMarkers, finishJobIfDone, isolatedCells, jobDays, quoteBlocker, scheduleJob, surfaceCells, type RepairKind, type ConstructionJob } from './construction';
-import type { BusDestination, Condition, Content, Effect, ItemUse } from './content';
+import type { Beat, BusDestination, Condition, Content, Effect, ItemUse } from './content';
 import { seenFlag } from './cutscene';
 import { parseClock } from './time';
 import { mapLights } from './lights';
@@ -2158,7 +2158,7 @@ export class GameSession {
 
   /** Notícias do dia no "Vila Hoje". */
   news(): NewsItem[] {
-    return newsForDay(this.content.news, this.state.day, this.seasonDay().season);
+    return newsForDay(this.content.news, this.state.day, this.seasonDay().season, this.state.story.completedOn);
   }
 
   /**
@@ -2289,6 +2289,11 @@ export class GameSession {
       const p = this.content.jobPoints[BASEMENT_POINT];
       if (p && p.map === mapId) out.push(p);
     }
+    // Pontos da história (story.json: point): o "!" do marco ativo, até ela achar.
+    for (const id of this.storyPointsPending()) {
+      const p = this.content.jobPoints[id];
+      if (p && p.map === mapId) out.push(p);
+    }
     // Os festivais usam pontos de pedido sem ser um pedido (as etapas ficam em state.festivals).
     const fest = this.activeFestival();
     for (const id of fest ? pendingFestivalPoints(this.state.festivals, fest, this.state.day) : []) {
@@ -2364,6 +2369,7 @@ export class GameSession {
       this.advanceStory();
       return { ok: true };
     }
+    if (this.storyPointsPending().includes(pointId)) return this.findStoryPoint(pointId);
     if (this.content.business.openingPrep?.posters.includes(pointId)) return this.pastePoster(pointId);
     if (pointId.startsWith('pt.ced_')) return this.cedCampaign.interact(pointId) ? { ok: true } : { ok: false, reason: 'not_found' };
     const arrival = this.arrivals.interact(pointId);
@@ -3467,7 +3473,7 @@ export class GameSession {
   /** Quem passeia (ou fica num lugar e conversa) tem fala hoje (só olha: a dica do E). */
   neighborHasChat(npc: string): boolean {
     const def = this.chatDef(npc);
-    return !!def && (!!chatOfDay(def, this.state.day) || !!this.catNoteTip(npc));
+    return (!!def && (!!chatOfDay(def, this.state.day) || !!this.catNoteTip(npc))) || !!this.storyTalkBeat(npc);
   }
 
   /**
@@ -3495,6 +3501,44 @@ export class GameSession {
    * Conversou com um amigo (no passeio, na festa, com o Tião na obra): a primeira conversa do dia vale os pontos da
    * amizade (friendship.json: points.chat), uma vez por dia por pessoa. Devolve os pontos dados (0: já conversou hoje).
    */
+  /** Pontos da história ainda por achar: os dos marcos ativos (story.json: point). */
+  private storyPointsPending(): string[] {
+    const ctx = this.storyContext();
+    return activeBeats(this.content.story, this.state, ctx).flatMap((b) => (b.point && !this.state.flags[`found.${b.point}`] ? [b.point] : []));
+  }
+
+  /** O E no "!" da história: marca o achado, entrega o item do ponto (grande, com a fala do marco) e segue a história. */
+  private findStoryPoint(pointId: string): ActionResult {
+    this.state.flags[`found.${pointId}`] = true;
+    const gives = this.content.jobPoints[pointId]?.gives;
+    if (gives) {
+      const beat = this.content.story.beats.find((b) => b.point === pointId);
+      this.state.inventory[gives] = (this.state.inventory[gives] ?? 0) + 1;
+      this.bus.emit('item.received', { itemId: gives });
+      this.bus.emit('item.found', { itemId: gives, ...(beat?.foundDialogue ? { dialogueId: beat.foundDialogue } : {}) });
+    }
+    this.advanceStory();
+    return { ok: true };
+  }
+
+  /** A conversa da história com esta pessoa (story.json: talk), se houver uma esperando. */
+  private storyTalkBeat(npc: string): Beat | undefined {
+    return activeBeats(this.content.story, this.state, this.storyContext()).find((b) => b.talk?.npc === npc && !this.state.flags[`talked.${b.id}`]);
+  }
+
+  /**
+   * E na pessoa com uma conversa da história esperando: marca a conversa (flag `talked.<marco>`), conta como a
+   * conversa do dia e devolve a fala (dialogue.json). Sem conversa da história: null (segue a conversa do dia).
+   */
+  storyTalk(npc: string): string | null {
+    const beat = this.storyTalkBeat(npc);
+    if (!beat?.talk) return null;
+    this.state.flags[`talked.${beat.id}`] = true;
+    if (this.friendDef(npc)) this.noteFriendChat(npc);
+    this.advanceStory();
+    return beat.talk.dialogue;
+  }
+
   /** O "!" do porão: a ligação já foi, a porta ainda está escondida e não tem cliente no café. */
   private basementFindPending(): boolean {
     return (
@@ -4834,6 +4878,8 @@ export class GameSession {
       'streak.cats_cared': st.cats_cared.best,
       fairsHeld: this.state.festivals.held?.['fest.adoption_fair'] ?? 0,
       cedCampaigns: this.state.ced.pastCampaigns.length + (this.state.ced.campaign?.stage === 'done' ? 1 : 0),
+      // Histórias da vila terminadas: os marcos de fim de arco marcam a flag arc.<pessoa> (story.json).
+      storyArcs: Object.keys(this.state.flags).filter((k) => k.startsWith('arc.') && this.state.flags[k]).length,
     };
   }
 
@@ -6160,6 +6206,7 @@ export class GameSession {
       },
       festivalMounted: () => this.festivalMounted(),
       playerRoom: () => (this.state.location === this.content.map.id && this.playerCell ? roomAt(this.content.rooms, this.playerCell)?.id : undefined),
+      hearts: (npc) => hearts(this.state, this.content.relationships, PLAYER, npc),
     };
   }
 
@@ -6953,6 +7000,10 @@ export class GameSession {
     } else if ('giveItem' in effect) this.receiveItem(effect.giveItem);
     else if ('setFlag' in effect) this.state.flags[effect.setFlag] = true;
     else if ('addMoney' in effect) this.addMoney(effect.addMoney, 'story');
+    else if ('friendPoints' in effect) {
+      addPoints(this.state, this.content.relationships, PLAYER, effect.friendPoints, effect.points);
+      this.bus.emit('npc.chatted', { npc: effect.friendPoints, points: effect.points });
+    }
   }
 
   /**

@@ -334,7 +334,11 @@ export type Condition =
   /** Ela está no café, neste cômodo (data/rooms.json; ex.: as cenas de Natal só começam com ela no salão). */
   | { playerRoom: string }
   /** Ela está com um gato no colo agora. */
-  | { carryingCat: true };
+  | { carryingCat: true }
+  /** Corações com a pessoa (data/relationships.json). */
+  | { hearts: { npc: string; gte: number } }
+  /** Quantas vezes esta receita já foi servida a clientes (no jogo todo). */
+  | { servedRecipe: string; gte: number };
 
 export type Effect =
   | { dialogue: string }
@@ -359,7 +363,9 @@ export type Effect =
   /** Descobre um cômodo (com o momento dele: fala + destaque). Ex.: um vizinho conta. */
   | { discoverRoom: string }
   /** Inauguração: o bônus dos preparativos feitos (passos optional do marco): reputação e mais clientes no dia. */
-  | { openingBonus: true };
+  | { openingBonus: true }
+  /** Pontos de amizade com a pessoa (ex.: a conversa da lata de receitas vale mais que a do dia). */
+  | { friendPoints: string; points: number };
 
 export interface GoalStep {
   /** Texto que a jogadora vê: curto, começando pelo verbo. */
@@ -406,6 +412,18 @@ export interface Beat {
   /** Meta visível no diário enquanto o marco estiver ativo. */
   /** together: os passos não têm ordem (o balão mostra todos iguais). */
   goal?: { title: string; steps: GoalStep[]; together?: boolean };
+  /**
+   * Ponto da história (data/jobs.json): enquanto o marco está ativo, o "!" fica no mapa; o E marca a flag
+   * `found.<ponto>` e entrega o `gives` do ponto (com a fala `foundDialogue` do marco, se houver).
+   */
+  point?: string;
+  /** Fala do achado do ponto (mostrada depois do item grande). */
+  foundDialogue?: string;
+  /**
+   * Conversa da história: enquanto o marco está ativo, o E na pessoa (passeio ou lugar) diz esta fala no lugar da
+   * conversa do dia e marca a flag `talked.<marco>`.
+   */
+  talk?: { npc: string; dialogue: string };
   effects: Effect[];
 }
 
@@ -1022,6 +1040,12 @@ export function validateContent(raw: RawContent): string[] {
       if (!beatIds.has(c.beat)) err(`${where}: marco inexistente "${c.beat}"`);
     } else if ('carryingCat' in c) {
       if (c.carryingCat !== true) err(`${where}: carryingCat precisa ser true`);
+    } else if ('hearts' in c) {
+      if (!raw.npcs.npcs.some((n) => n.id === c.hearts.npc)) err(`${where}: hearts de um NPC inexistente "${c.hearts.npc}"`);
+      if (!(c.hearts.gte >= 1)) err(`${where}: hearts.gte precisa ser 1 ou mais`);
+    } else if ('servedRecipe' in c) {
+      if (!raw.recipes.recipes.some((r) => r.id === c.servedRecipe)) err(`${where}: receita inexistente "${c.servedRecipe}"`);
+      if (!(Number.isInteger(c.gte) && c.gte >= 1)) err(`${where}: servedRecipe precisa de gte inteiro >= 1`);
     } else if ('playerRoom' in c) {
       if (!raw.rooms.rooms.some((r) => r.id === c.playerRoom)) err(`${where}: cômodo inexistente "${c.playerRoom}"`);
     } else if ('santaGuest' in c) {
@@ -1282,6 +1306,12 @@ export function validateContent(raw: RawContent): string[] {
     for (const dep of beat.after ?? []) if (!beatIds.has(dep)) err(`${where}: "after" aponta para "${dep}", que não existe`);
     if (beat.when) checkCondition(where, beat.when);
     if (beat.start) checkCondition(where, beat.start);
+    if (beat.point !== undefined && !raw.jobs.points.some((p) => p.id === beat.point)) err(`${where}: ponto inexistente "${beat.point}"`);
+    if (beat.foundDialogue !== undefined && !dialogueIds.has(beat.foundDialogue)) err(`${where}: fala inexistente "${beat.foundDialogue}"`);
+    if (beat.talk) {
+      if (!raw.npcs.npcs.some((n) => n.id === beat.talk!.npc)) err(`${where}: talk com NPC inexistente "${beat.talk.npc}"`);
+      if (!dialogueIds.has(beat.talk.dialogue)) err(`${where}: talk com fala inexistente "${beat.talk.dialogue}"`);
+    }
     beat.goal?.steps.forEach((s) => {
       checkCondition(where, s.when);
       if (s.icon && !raw.icons.icons[s.icon]) err(`${where}: ícone inexistente "${s.icon}"`);
@@ -1298,12 +1328,15 @@ export function validateContent(raw: RawContent): string[] {
       if ('script' in effect && !scriptIds.has(effect.script)) err(`${where}: roteiro inexistente "${effect.script}"`);
       if ('shelterCat' in effect && !catIds.has(effect.shelterCat)) err(`${where}: gato inexistente "${effect.shelterCat}"`);
       if ('makeSick' in effect && !catIds.has(effect.makeSick)) err(`${where}: gato inexistente "${effect.makeSick}"`);
+      if ('friendPoints' in effect && !raw.npcs.npcs.some((n) => n.id === effect.friendPoints)) err(`${where}: friendPoints de um NPC inexistente "${effect.friendPoints}"`);
       // Gato de lembrança (a Tekinha) só existe nas memórias da protagonista: não é abrigado nem adoece.
       for (const id of ['shelterCat' in effect ? effect.shelterCat : null, 'makeSick' in effect ? effect.makeSick : null]) {
         if (id && raw.cats.cats.find((c) => c.id === id)?.memory) err(`${where}: "${id}" é um gato de lembrança e não pode ser abrigado nem adoecer`);
       }
     }
   }
+
+  for (const n of raw.news.items) if (n.afterBeat !== undefined && !beatIds.has(n.afterBeat)) err(`news: "${n.id}" com afterBeat inexistente "${n.afterBeat}"`);
 
   // Textos que a jogadora vê não podem ter notas de desenvolvimento (playerText, declarado no início).
   raw.items.items.forEach((i) => playerText(`item "${i.id}"`, i.name));

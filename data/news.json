@@ -16,6 +16,12 @@
       "text": "A antiga padaria da rua principal, fechada há anos, foi vendida. {g:A nova dona|O novo dono} não quis dizer o que vai abrir lá."
     },
     {
+      "id": "news.antonio_bread",
+      "afterBeat": "story.neusa_yard",
+      "headline": "O pão do seu Antônio volta à rua",
+      "text": "Quem passa pela antiga padaria já sente de novo o cheiro do pão de domingo. A receita, guardada por anos, voltou ao forno pelas mãos da Dona Neusa, no café dos gatos."
+    },
+    {
       "id": "news.market_help",
       "day": 3,
       "headline": "Mercado da Vila procura ajudantes",

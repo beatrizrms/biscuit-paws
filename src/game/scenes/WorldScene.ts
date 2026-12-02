@@ -621,6 +621,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     for (const ev of ['arrival.started', 'arrival.step', 'arrival.finished', 'job.accepted', 'job.progress', 'job.completed', 'festival.started', 'festival.scheduled', 'festival.progress', 'festival.finished', 'festival.missed', 'opening.poster', 'room.discovered'] as const) this.session.bus.on(ev, () => this.refreshJobPoints(true));
     // O "!" do porão aparece quando o último cliente sai (e some se alguém entra): só os marcadores, sem redesenhar o mapa.
     for (const ev of ['customer.left', 'customer.arrived'] as const) this.session.bus.on(ev, () => this.refreshJobPoints());
+    // O "!" da história (story.json: point): aparece e some com os marcos.
+    this.session.bus.on('story.beat_completed', () => this.refreshJobPoints());
     for (const ev of ['ced.capture_started', 'ced.trap_set', 'ced.cat_scared', 'ced.cat_back', 'ced.cat_inside', 'ced.cat_caught', 'ced.capture_ended', 'ced.cat_kept', 'ced.release_others', 'ced.cat_released', 'ced.campaign_done', 'ced.cat_adopted'] as const) this.session.bus.on(ev, () => this.refreshJobPoints());
     this.session.bus.on('day.ended', (summary) => (this.lastDay = summary));
     // Correio: o furgão chega se ela estiver na rua; senão, só o aviso.
@@ -3084,8 +3086,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private tryNeighborChat(target?: Cell): boolean {
     const guest = this.walkerNear(target);
     const before = guest ? this.session.state.relationships[`player|${guest[0]}`] ?? 0 : 0;
-    const line = guest && this.session.neighborChat(guest[0]);
-    if (!guest || !line) return false;
+    // Uma conversa da história esperando (story.json: talk): no lugar da fala do dia.
+    const story = guest && this.session.storyTalk(guest[0]);
+    const line = guest && (story ? '' : this.session.neighborChat(guest[0]));
+    if (!guest || (!story && !line)) return false;
     // A primeira conversa do dia vale corações: o "+♥" em cima dele.
     const gained = (this.session.state.relationships[`player|${guest[0]}`] ?? 0) - before;
     if (gained > 0) this.floatHearts(guest[1].x, guest[1].y - guest[1].displayHeight, gained);
@@ -3097,10 +3101,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const [dx, dy] = [this.player.x - npc.x, this.player.y - npc.y];
     npc.face(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down');
     // Convidou hoje (preparativos da inauguração): no lugar da conversa de sempre, o convite, a resposta e a pista.
-    const invite = this.session.inviteTalk(guest[0]);
-    const say = invite
-      ? this.ui.playerSay(fillNames(this.session, invite.ask)).then(() => this.ui.npcSay(guest[0], fillNames(this.session, invite.yes)))
-      : this.ui.npcSay(guest[0], fillNames(this.session, line));
+    const invite = story ? null : this.session.inviteTalk(guest[0]);
+    const say = story
+      ? this.ui.say((this.session.content.dialogue.dialogues[story]?.lines ?? []).map((l) => ({ speaker: l.speaker, text: l.text, ...(l.npc ? { npc: l.npc } : {}) })))
+      : invite
+        ? this.ui.playerSay(fillNames(this.session, invite.ask)).then(() => this.ui.npcSay(guest[0], fillNames(this.session, invite.yes)))
+        : this.ui.npcSay(guest[0], fillNames(this.session, line || ''));
     void say.then(async () => {
       if (invite?.hint) await this.ui.npcSay(guest[0], fillNames(this.session, invite.hint));
       await this.friendRewardTalk(guest[0]);

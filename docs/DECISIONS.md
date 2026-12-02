@@ -1404,3 +1404,23 @@ Consequência:
 - `minigames.json: fair_setup.difficulties`: `cats` 8 nas três dificuldades (leva todos os gatos aptos, até 8); peças: 3 cercadinhos (2 gatos cada) e 2 caixas (3 no fácil), 2 mesas de petiscos (1 no difícil). Com menos gatos aptos, a regra "gatos acomodados" conta só os que existem.
 - A lista de gatos da montagem encolhe as linhas quando não cabem (com 9 ou mais, só o nome, com ✓ quando acomodado).
 - Mesa do Match na feira em rodadas de até 4 gatos (`pairs` da dificuldade), de tamanhos parecidos (8 = 4 + 4, 5 = 3 + 2): `splitRounds` em `src/core/adoption.ts`. Cada rodada tem as famílias a mais da montagem; quem já levou um gato não volta na mesma feira. A barra de cima mostra "Rodada 1 de 2"; o resultado final lista todos os pares, e a nota (perfeito, conseguiu) conta todas as rodadas.
+
+## 317. Arco da Dona Neusa: o pão do seu Antônio (dez/2026)
+
+Motivo: item C1 de `docs/PLANO_MECANICAS.md`. A Dona Neusa lembrava do seu Antônio e da padaria, mas a história dela não tinha começo, meio e fim. Esqueleto aprovado por ela (`docs/ROTEIRO_C1.md`); as falas são minhas, para ela revisar.
+
+Consequência:
+- Quatro momentos em `story.json`:
+  1. `story.antonio_tin`: 3 dias depois do porão pronto, um "!" no canto do porão (`pt.antonio_tin`). O E dá a lata de receitas (`item.antonio_recipe_tin`).
+  2. `story.neusa_tin`: a meta "Mostre a lata para a Dona Neusa". A conversa com ela no passeio conta do seu Antônio e dos gatos do beco (+30 de amizade). Para nada travar, depois de 4 dias sem o encontro ela bate no café (`story.neusa_tin_visit`).
+  3. `story.neusa_lesson`: no primeiro domingo depois, de manhã (7h às 11h) e com ela no café, a aula. Ela ensina `recipe.antonio_bread` (farinha, ovos, manteiga e mel; 16 moedas) e deixa os ingredientes de uma fornada. Sem ela no café, fica para o domingo seguinte.
+  4. `story.neusa_yard`: começa com o quintal pronto e 4 corações com ela. Depois de 10 pães do seu Antônio vendidos, ela entra pelo portão do quintal e se despede do passado. A flag `arc.neusa` dá a conquista "Pão de domingo" (trilha nova Histórias da vila), que traz a foto do seu Antônio (`item.antonio_photo`), e no dia seguinte sai a manchete `news.antonio_bread`.
+- Peças novas do motor, para os próximos arcos:
+  - marco com `point` (o "!" do marco ativo, flag `found.<ponto>`, fala `foundDialogue`);
+  - marco com `talk` (a conversa da história no lugar da fala do dia, flag `talked.<marco>`);
+  - condições `hearts` e `servedRecipe`;
+  - efeito `friendPoints`;
+  - `news.afterBeat` (manchete no dia seguinte ao marco);
+  - estatística `storyArcs` (flags `arc.*`).
+- Save: `stats.totals.recipes` conta as receitas servidas a partir de agora, sem mudar a versão. Saves antigos começam do zero.
+- Arte ainda pendente (`PLACEHOLDER(arte)`): a lata usa o ícone da lata de chá, a foto usa o quadro de gatinho e o pão usa o ícone do pão.
