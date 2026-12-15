@@ -37,7 +37,7 @@ function findSets(dir, depth, acc) {
   try { kids = fs.readdirSync(dir); } catch { return acc; }
   if (layerDirs(dir).length) acc.push(relOf(dir));
   for (const k of kids) {
-    if (k.startsWith('_historico')) continue;
+    if (k.startsWith('_')) continue; // _historico, _pedidos, _arquivo: fora da lista
     const p = path.join(dir, k);
     // nao desce em pastas que ja sao camadas (tem animations/) nem em items/
     if (isDir(p) && k !== 'animations' && k !== 'rotations' && k !== 'items' && !isDir(path.join(p, 'animations'))) findSets(p, depth + 1, acc);
@@ -77,6 +77,14 @@ const server = http.createServer((req, res) => {
     }
     if (url.pathname === '/api/sets') return send(res, 200, findSets(ROOT, 0, []));
     if (url.pathname === '/api/set') return send(res, 200, setInfo(url.searchParams.get('p')));
+    // a versao mais antiga guardada de um arquivo (antes de qualquer edicao pelo editor)
+    if (url.pathname === '/original') {
+      const rel = path.relative(ROOT, safe(url.searchParams.get('p')));
+      const hist = path.join(ROOT, '_historico');
+      const stamps = fs.existsSync(hist) ? fs.readdirSync(hist).sort() : [];
+      for (const st of stamps) { const f = path.join(hist, st, rel); if (fs.existsSync(f)) return send(res, 200, fs.readFileSync(f), 'image/png'); }
+      return send(res, 404, { erro: 'sem versao anterior' });
+    }
     if (url.pathname === '/file') {
       const p = safe(url.searchParams.get('p'));
       if (!fs.existsSync(p)) return send(res, 404, { erro: 'nao existe' });
@@ -89,12 +97,13 @@ const server = http.createServer((req, res) => {
         try {
           const { files, set } = JSON.parse(body); // files: [{p, png(base64)}]
           const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-          const histBase = path.join(safe(set), '_historico', stamp);
+          // o arquivo e gravado no lugar; a versao anterior vai para uma pasta unica, fora dos personagens
+          const histBase = path.join(ROOT, '_historico', stamp);
           for (const f of files) {
             const abs = safe(f.p);
             if (!abs.endsWith('.png')) throw new Error('so PNG');
             if (fs.existsSync(abs)) {
-              const bak = path.join(histBase, path.relative(safe(set), abs));
+              const bak = path.join(histBase, path.relative(ROOT, abs));
               fs.mkdirSync(path.dirname(bak), { recursive: true });
               fs.copyFileSync(abs, bak);
             }

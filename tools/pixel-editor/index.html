@@ -49,8 +49,6 @@
 <aside>
   <h3>Conjunto</h3>
   <div id="setPick" class="pick"></div>
-  <div class="row" style="margin-top:5px"><span class="mut">Comparar com (segure <kbd>C</kbd>):</span></div>
-  <div id="cmpPick" class="pick"></div>
 
   <h3>Animação</h3>
   <select id="animSel"></select>
@@ -70,6 +68,7 @@
     <button data-t="erase" title="Borracha (E)">🩹 borracha</button>
     <button data-t="fill" title="Balde (G)">🪣 balde</button>
     <button data-t="pick" title="Conta-gotas (I, ou Alt+clique)">💧 conta-gotas</button>
+    <button data-t="sel" title="Selecionar (M): arraste um retângulo; Ctrl+C copia, Ctrl+X recorta, Ctrl+V cola">⬚ selecionar</button>
   </div>
   <div class="row">
     <input type="color" id="color" class="sw" value="#4a5a78">
@@ -119,7 +118,9 @@
     roda do mouse = zoom · <kbd>Espaço</kbd>+arrastar = mover<br>
     <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade<br>
     <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> salva<br>
-    Salvar guarda o arquivo anterior em <code>_historico/</code> dentro do conjunto.
+    <kbd>M</kbd> seleção · <kbd>Ctrl+C</kbd> copia · <kbd>Ctrl+X</kbd> recorta · <kbd>Ctrl+V</kbd> cola na camada selecionada<br>
+    colado: arraste ou setas (<kbd>Shift</kbd> = 8 px) · <kbd>Enter</kbd> fixa · <kbd>Esc</kbd> desiste · <kbd>Delete</kbd> apaga a seleção<br>
+    Salvar grava no próprio arquivo; a versão anterior fica em <code>assets/_pixellab/_historico/</code>.
   </div>
 </aside>
 
@@ -142,12 +143,12 @@ const S = {
 
 // ---------- carregamento ----------
 async function j(url) { const r = await fetch(url); if (!r.ok) throw new Error(await r.text()); return r.json(); }
-function loadImageData(p) {
+function loadImageData(p, route) {
   return new Promise((ok) => {
     const im = new Image();
     im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, im.width, im.height)); };
     im.onerror = () => ok(null);
-    im.src = '/file?p=' + encodeURIComponent(p) + '&t=' + Date.now();
+    im.src = '/' + (route || 'file') + '?p=' + encodeURIComponent(p) + '&t=' + Date.now();
   });
 }
 function layerRank(name) { const n = name.toLowerCase(); for (let i = 0; i < SLOT_ORDER.length; i++) if (n.startsWith(SLOT_ORDER[i])) return i; return 3.5; }
@@ -170,16 +171,12 @@ async function initSets() {
   S.sets = (await j('/api/sets')).sort();
   const saved = localStorage.getItem('pe.set');
   const pref = S.sets.find(s => s === saved) || S.sets.find(s => s.endsWith('/limpo')) || S.sets[0];
-  const savedCmp = localStorage.getItem('pe.cmp');
-  const cmpV = S.sets.includes(savedCmp) ? savedCmp : (S.sets.find(s => s === pref.replace(/\/limpo$/, '/atual')) || '');
   setPicker = treePicker($('setPick'), pref, false, (v) => openSet(v));
-  cmpPicker = treePicker($('cmpPick'), cmpV, true, async (v) => { await openCmp(v); openFrame(); });
-  await openCmp(cmpV);
   await openSet(pref);
 }
 
 // combos em cascata: um por nível de pasta
-let setPicker, cmpPicker;
+let setPicker;
 function treePicker(box, value, allowNone, onPick) {
   const SELF = '\u0000';
   let cur = value || '';
@@ -233,7 +230,6 @@ async function openSet(p) {
   pickDir(localStorage.getItem('pe.dir') || 'south');
   await openFrame(true);
 }
-async function openCmp(p) { localStorage.setItem('pe.cmp', p); S.cmp = p; S.cmpInfo = p ? await j('/api/set?p=' + encodeURIComponent(p)) : null; }
 
 function dirsForAnim() { const d = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a) Object.keys(l.anims[a]).forEach(x => d.add(x)); }); return d; }
 function pickDir(want) {
@@ -253,18 +249,18 @@ let onionCur = [];
 async function loadFrameLayers(anim, dir, fr) { const out = []; for (const l of S.layers) out.push({ layer: l, e: await getLayerImg(l, anim, dir, fr) }); return out; }
 
 async function openFrame(fit) {
+  if (S.float) commitFloat();
   localStorage.setItem('pe.anim', S.anim); localStorage.setItem('pe.dir', S.dir);
   const fr = S.frames[S.frame];
   $('fLbl').textContent = `${S.frame + 1} / ${S.frames.length}`;
   cur = await loadFrameLayers(S.anim, S.dir, fr);
   const any = cur.find(c => c.e.img); if (any) { S.W = any.e.img.width; S.H = any.e.img.height; }
   onionCur = S.frames.length > 1 ? await loadFrameLayers(S.anim, S.dir, S.frames[(S.frame - 1 + S.frames.length) % S.frames.length]) : [];
-  cmpCur = [];
-  if (S.cmpInfo) {
-    for (const l of S.cmpInfo.layers.slice().sort((a, b) => layerRank(a.name) - layerRank(b.name))) {
-      const twin = S.layers.find(x => x.name === l.name || (x.name.startsWith('bare') && l.name.startsWith('bare')));
-      cmpCur.push({ layer: l, twin, e: await getLayerImg(l, S.anim, S.dir, fr, true) });
-    }
+  cmpCur = []; // C: o mesmo quadro como era antes das edicoes (versao mais antiga do _historico; sem ela, o atual)
+  for (const c of cur) {
+    let img = null;
+    if (c.e.path) { const k = 'CMP:' + c.e.path; if (!S.cache.has(k)) S.cache.set(k, { img: await loadImageData(c.e.path, 'original') }); img = S.cache.get(k).img; }
+    cmpCur.push({ layer: c.layer, twin: c.layer, e: img ? { img } : c.e, orig: !!img });
   }
   renderLayers(); renderPalette(); if (fit) fitView(); draw(); updatePath(); preview.reset();
 }
@@ -278,8 +274,9 @@ function composite(list, useTwinVis) {
   for (const c of list) {
     const visKey = useTwinVis ? (c.twin ? c.twin.path : null) : c.layer.path;
     if (visKey && S.vis[visKey] === false) continue;
-    const d = c.e.img; if (!d) continue;
-    for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] >= 128) { out.data[i] = d.data[i]; out.data[i+1] = d.data[i+1]; out.data[i+2] = d.data[i+2]; out.data[i+3] = 255; }
+    const d = c.e.img;
+    if (d) for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] >= 128) { out.data[i] = d.data[i]; out.data[i+1] = d.data[i+1]; out.data[i+2] = d.data[i+2]; out.data[i+3] = 255; }
+    if (S.float && list === cur && c.layer.path === S.active) stampFloat(out);
   }
   return out;
 }
@@ -298,7 +295,7 @@ function draw() {
   bgFill();
   const showCmp = S.comparing && cmpCur.length;
   $('banner').style.display = showCmp ? 'block' : 'none';
-  $('banner').textContent = 'ORIGINAL: ' + S.cmp;
+  $('banner').textContent = cmpCur.some(c => c.orig) ? 'ANTES DAS EDIÇÕES' : 'ESTE QUADRO NÃO FOI EDITADO';
   if (S.onion && !showCmp && onionCur.length) { cctx.putImageData(composite(onionCur), 0, 0); ctx.globalAlpha = 0.3; ctx.drawImage(comp, S.ox, S.oy, S.W * S.zoom, S.H * S.zoom); ctx.globalAlpha = 1; }
   const img = showCmp ? composite(cmpCur, true) : composite(cur);
   comp.width = S.W; comp.height = S.H; cctx.putImageData(img, 0, 0);
@@ -312,6 +309,8 @@ function draw() {
     ctx.stroke();
   }
   if (S.area) { ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.strokeRect(S.ox + S.area.x * S.zoom, S.oy + S.area.y * S.zoom, S.area.w * S.zoom, S.area.h * S.zoom); ctx.restore(); }
+  const sr = S.float || S.sel;
+  if (sr) { ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = S.float ? '#ff7ad9' : '#4dd2ff'; ctx.strokeRect(S.ox + sr.x * S.zoom, S.oy + sr.y * S.zoom, sr.w * S.zoom, sr.h * S.zoom); ctx.restore(); }
   if (hover) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(S.ox + hover.x * S.zoom + .5, S.oy + hover.y * S.zoom + .5, S.zoom - 1, S.zoom - 1); }
   renderSaveInfo();
 }
@@ -356,7 +355,7 @@ function renderPalette() {
   $('palette').querySelectorAll('div').forEach(el => el.onclick = () => { const k = +el.dataset.k; setColor([(k >> 16) & 255, (k >> 8) & 255, k & 255, 255]); if (S.tool === 'erase' || S.tool === 'pick') setTool('pen'); });
 }
 function setColor(c) { S.color = c; $('color').value = hex(c); $('hex').textContent = hex(c); renderPalette(); }
-function setTool(t) { S.tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function setTool(t) { if (t !== 'sel' && S.float) commitFloat(); S.tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
 function updatePath() { const e = activeEntry(); $('path').textContent = e && e.e.path ? e.e.path : '(camada sem este quadro)'; }
 function dirtyCount() { let n = 0; for (const [k, e] of S.cache) if (e.dirty && !k.startsWith('CMP:')) n++; return n; }
 function renderSaveInfo() { const n = dirtyCount(); $('saveInfo').textContent = n ? `${n} arquivo(s) com mudança não salva` : 'tudo salvo'; $('save').classList.toggle('on', n > 0); }
@@ -388,6 +387,65 @@ function floodFill(img, x, y, col) {
   const st = [[x, y]]; const seen = new Uint8Array(W * H);
   while (st.length) { const [cx, cy] = st.pop(); if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue; const k = cy * W + cx; if (seen[k]) continue; seen[k] = 1; const i = k * 4; if (!same(i)) continue; d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; st.push([cx+1, cy], [cx-1, cy], [cx, cy+1], [cx, cy-1]); }
 }
+// ---------- seleção, copiar, recortar, colar ----------
+// S.sel = retângulo selecionado; S.clip = pixels copiados (servem para qualquer quadro e camada);
+// S.float = pixels colados ainda soltos, desenhados por cima da camada selecionada até fixar (Enter, outra ferramenta, outro quadro).
+let selStart = null, floatDrag = null;
+function stampFloat(out) {
+  const f = S.float;
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    const X = f.x + x, Y = f.y + y; if (X < 0 || Y < 0 || X >= S.W || Y >= S.H) continue;
+    const i = (y * f.w + x) * 4; if (f.data[i + 3] < 128) continue;
+    const o = (Y * S.W + X) * 4; out.data[o] = f.data[i]; out.data[o+1] = f.data[i+1]; out.data[o+2] = f.data[i+2]; out.data[o+3] = 255;
+  }
+}
+function selPixels(img, r) {
+  const data = new Uint8ClampedArray(r.w * r.h * 4);
+  if (img) for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const s = ((r.y + y) * S.W + r.x + x) * 4, t = (y * r.w + x) * 4; for (let k = 0; k < 4; k++) data[t + k] = img.data[s + k]; }
+  return data;
+}
+function clearRect(e, r) { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const o = (y * S.W + x) * 4; e.img.data[o] = e.img.data[o+1] = e.img.data[o+2] = e.img.data[o+3] = 0; } e.dirty = true; }
+function editable() {
+  const c = activeEntry(); if (!c) { flash('Escolha uma camada'); return null; }
+  if (!S.vis[c.layer.path]) { flash('A camada selecionada está escondida'); return null; }
+  return c;
+}
+function doCopy(cut) {
+  if (S.float) { S.clip = { x: S.float.x, y: S.float.y, w: S.float.w, h: S.float.h, data: new Uint8ClampedArray(S.float.data) }; if (cut) { S.float = null; draw(); } flash(cut ? 'Recortado' : 'Copiado'); return; }
+  if (!S.sel) { flash('Selecione uma área antes (M)'); return; }
+  const c = activeEntry(); if (!c) { flash('Escolha uma camada'); return; }
+  S.clip = { ...S.sel, data: selPixels(c.e.img, S.sel) };
+  if (cut) { const c2 = editable(); if (!c2 || !c2.e.img) return; pushUndo(c2.e); clearRect(c2.e, S.sel); renderLayers(); renderPalette(); preview.reset(); }
+  draw(); flash(cut ? `Recortado ${S.sel.w}×${S.sel.h}` : `Copiado ${S.sel.w}×${S.sel.h}`);
+}
+function doPaste() {
+  if (!S.clip) { flash('Nada copiado ainda'); return; }
+  if (!editable()) return;
+  commitFloat();
+  S.float = { x: S.clip.x, y: S.clip.y, w: S.clip.w, h: S.clip.h, data: new Uint8ClampedArray(S.clip.data) };
+  S.sel = null; setTool('sel'); draw();
+  flash('Colado: arraste ou use as setas; Enter fixa, Esc desiste');
+}
+function commitFloat() {
+  if (!S.float) return; const f = S.float; S.float = null;
+  const c = editable(); if (!c) { draw(); return; }
+  const e = ensureImg(c); pushUndo(e);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    const X = f.x + x, Y = f.y + y; if (X < 0 || Y < 0 || X >= S.W || Y >= S.H) continue;
+    const i = (y * f.w + x) * 4; if (f.data[i + 3] < 128) continue;
+    const o = (Y * S.W + X) * 4; for (let k = 0; k < 4; k++) e.img.data[o + k] = f.data[i + k];
+  }
+  e.dirty = true; S.sel = { x: Math.max(0, f.x), y: Math.max(0, f.y), w: Math.min(f.w, S.W - Math.max(0, f.x)), h: Math.min(f.h, S.H - Math.max(0, f.y)) };
+  if (S.sel.w <= 0 || S.sel.h <= 0) S.sel = null;
+  draw(); renderLayers(); renderPalette(); preview.reset();
+}
+function deleteSel() {
+  if (S.float) { S.float = null; draw(); return; }
+  if (!S.sel) return; const c = editable(); if (!c || !c.e.img) return;
+  pushUndo(c.e); clearRect(c.e, S.sel); draw(); renderLayers(); renderPalette(); preview.reset();
+}
+function inRect(p, r) { return r && p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h; }
+
 let lastP = null;
 function line(a, b, ev) { let x0 = a.x, y0 = a.y; const dx = Math.abs(b.x - x0), dy = -Math.abs(b.y - y0), sx = x0 < b.x ? 1 : -1, sy = y0 < b.y ? 1 : -1; let err = dx + dy; for (;;) { applyAt({ x: x0, y: y0 }, ev); if (x0 === b.x && y0 === b.y) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } } }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -395,17 +453,25 @@ cv.addEventListener('mousedown', (ev) => {
   if (spaceDown || ev.button === 1) { panning = true; panStart = { x: ev.clientX - S.ox, y: ev.clientY - S.oy }; return; }
   const p = toPx(ev); if (!p) return;
   if (S.areaMode) { areaStart = p; S.area = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return; }
+  if (S.tool === 'sel' && ev.button === 0 && !ev.altKey) {
+    if (S.float && inRect(p, S.float)) { floatDrag = { dx: p.x - S.float.x, dy: p.y - S.float.y }; return; }
+    commitFloat(); selStart = p; S.sel = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return;
+  }
+  if (S.float) commitFloat();
   painting = true; strokeSaved = false; lastP = p; applyAt(p, ev); draw();
 });
 window.addEventListener('mousemove', (ev) => {
   if (panning) { S.ox = ev.clientX - panStart.x; S.oy = ev.clientY - panStart.y; draw(); return; }
   const p = toPx(ev); const changed = JSON.stringify(p) !== JSON.stringify(hover); hover = p;
+  if (floatDrag) { const q = toPxFree(ev); S.float.x = q.x - floatDrag.dx; S.float.y = q.y - floatDrag.dy; draw(); return; }
+  if (selStart && p) { S.sel = { x: Math.min(selStart.x, p.x), y: Math.min(selStart.y, p.y), w: Math.abs(p.x - selStart.x) + 1, h: Math.abs(p.y - selStart.y) + 1 }; draw(); return; }
   if (areaStart && p) { S.area = { x: Math.min(areaStart.x, p.x), y: Math.min(areaStart.y, p.y), w: Math.abs(p.x - areaStart.x) + 1, h: Math.abs(p.y - areaStart.y) + 1 }; draw(); return; }
   if (p) { const c = topColorAt(p); $('status').textContent = `x ${p.x}  y ${p.y}  ${c ? hex(c) : 'transparente'}  ·  zoom ${S.zoom}x`; }
   if (painting && p && (S.tool === 'pen' || S.tool === 'erase' || ev.buttons === 2) && !ev.altKey) { line(lastP || p, p, ev); lastP = p; draw(); }
   else if (changed) draw();
 });
-window.addEventListener('mouseup', () => { if (areaStart) { areaStart = null; S.areaMode = false; $('areaBtn').classList.remove('on'); renderArea(); } if (painting) { painting = false; renderLayers(); renderPalette(); preview.reset(); } panning = false; });
+function toPxFree(ev) { const r = cv.getBoundingClientRect(); return { x: Math.floor((ev.clientX - r.left - S.ox) / S.zoom), y: Math.floor((ev.clientY - r.top - S.oy) / S.zoom) }; }
+window.addEventListener('mouseup', () => { floatDrag = null; selStart = null; if (areaStart) { areaStart = null; S.areaMode = false; $('areaBtn').classList.remove('on'); renderArea(); } if (painting) { painting = false; renderLayers(); renderPalette(); preview.reset(); } panning = false; });
 cv.addEventListener('wheel', (ev) => {
   ev.preventDefault(); const r = cv.getBoundingClientRect(); const mx = ev.clientX - r.left, my = ev.clientY - r.top;
   const nz = Math.max(1, Math.min(64, S.zoom + (ev.deltaY < 0 ? (S.zoom >= 8 ? 2 : 1) : (S.zoom > 8 ? -2 : -1))));
@@ -413,6 +479,7 @@ cv.addEventListener('wheel', (ev) => {
 }, { passive: false });
 
 function doUndo(redo) {
+  if (S.float) { S.float = null; draw(); return; }
   const k = frameKey(); const from = (redo ? S.redo : S.undo).get(k); if (!from || !from.length) return;
   const st = from.pop(); const to = (redo ? S.undo : S.redo); if (!to.has(k)) to.set(k, []);
   to.get(k).push({ entry: st.entry, data: new Uint8ClampedArray(st.entry.img.data) });
@@ -420,6 +487,7 @@ function doUndo(redo) {
 }
 
 async function saveAll() {
+  if (S.float) commitFloat();
   const files = [];
   const c = document.createElement('canvas'), x = c.getContext('2d');
   for (const [k, e] of S.cache) {
@@ -481,6 +549,15 @@ window.addEventListener('keydown', (ev) => {
   if ((ev.ctrlKey || ev.metaKey) && k === 's') { ev.preventDefault(); saveAll(); return; }
   if ((ev.ctrlKey || ev.metaKey) && k === 'z') { ev.preventDefault(); doUndo(ev.shiftKey); return; }
   if ((ev.ctrlKey || ev.metaKey) && k === 'y') { ev.preventDefault(); doUndo(true); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'c') { ev.preventDefault(); doCopy(false); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'x') { ev.preventDefault(); doCopy(true); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'v') { ev.preventDefault(); doPaste(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'a') { ev.preventDefault(); if (S.float) commitFloat(); S.sel = { x: 0, y: 0, w: S.W, h: S.H }; setTool('sel'); draw(); return; }
+  if (ev.ctrlKey || ev.metaKey) return;
+  if (k === 'delete' || k === 'backspace') { ev.preventDefault(); deleteSel(); return; }
+  if (k === 'escape') { if (S.float) S.float = null; else S.sel = null; draw(); return; }
+  if (k === 'enter' && S.float) { commitFloat(); return; }
+  if (S.float && k.startsWith('arrow')) { ev.preventDefault(); const st = ev.shiftKey ? 8 : 1; if (k === 'arrowleft') S.float.x -= st; else if (k === 'arrowright') S.float.x += st; else if (k === 'arrowup') S.float.y -= st; else S.float.y += st; draw(); return; }
   if (k === ' ') { spaceDown = true; cv.style.cursor = 'grab'; ev.preventDefault(); return; }
   if (k === 'c' && !S.comparing) { S.comparing = true; draw(); return; }
   if (k === 'arrowright') { $('fNext').click(); ev.preventDefault(); }
@@ -489,7 +566,7 @@ window.addEventListener('keydown', (ev) => {
     ev.preventDefault(); const ds = [...dirsForAnim()]; const order = ['south','south-east','east','north-east','north','north-west','west','south-west'].filter(d => ds.includes(d));
     const n = (order.indexOf(S.dir) + (k === 'arrowup' ? 1 : -1) + order.length) % order.length; pickDir(order[n]); openFrame();
   }
-  else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick');
+  else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick'); else if (k === 'm') setTool('sel');
   else if (k === 's') $('solo').click();
   else if (k === 'o') $('onion').click(); else if (k === 'h') $('grid').click(); else if (k === '0') $('fit').click();
 });
