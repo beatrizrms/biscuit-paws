@@ -45,9 +45,12 @@
   .ped .st.pendente { color:var(--warn); } .ped .st.fazendo { color:#7fb6ff; } .ped .st.feito { color:var(--acc); } .ped .st.erro { color:#ff7b7b; }
   .ped .resp { margin-top:4px; white-space:pre-wrap; }
   .ped .ctx { color:var(--mut); }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%, 12px); background:#1d2533; color:#fff; border:1px solid #3a475e; border-radius:8px; padding:8px 16px; font-size:14px; box-shadow:0 4px 16px #0008; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; z-index:50; }
+  #toast.on { opacity:1; transform:translate(-50%, 0); }
 </style>
 </head>
 <body>
+<div id="toast"></div>
 <aside>
   <h3>Conjunto</h3>
   <div id="setPick" class="pick"></div>
@@ -461,20 +464,26 @@ function editable() {
   return c;
 }
 function doCopy(cut) {
-  if (S.float) { S.clip = { x: S.float.x, y: S.float.y, w: S.float.w, h: S.float.h, data: new Uint8ClampedArray(S.float.data) }; if (cut) { S.float = null; draw(); } flash(cut ? 'Recortado' : 'Copiado'); return; }
-  if (!S.sel) { flash('Selecione uma área antes (M)'); return; }
+  if (S.float) { S.clip = { x: S.float.x, y: S.float.y, w: S.float.w, h: S.float.h, data: new Uint8ClampedArray(S.float.data) }; if (cut) { S.float = null; draw(); } flash(cut ? 'Recortado' : 'Copiado'); toast(cut ? '✂️ Recortado' : '📋 Copiado'); return; }
+  if (!S.sel) { flash('Selecione uma área antes (M)'); toast('Selecione uma área antes (M)'); return; }
   const c = activeEntry(); if (!c) { flash('Escolha uma camada'); return; }
-  S.clip = { ...S.sel, data: selPixels(c.e.img, S.sel) };
+  S.clip = { ...S.sel, data: selPixels(c.e.img, S.sel), from: frameKey() + '|' + S.active };
   if (cut) { const c2 = editable(); if (!c2 || !c2.e.img) return; pushUndo(c2.e); clearRect(c2.e, S.sel); renderLayers(); renderPalette(); preview.reset(); }
   draw(); flash(cut ? `Recortado ${S.sel.w}×${S.sel.h}` : `Copiado ${S.sel.w}×${S.sel.h}`);
+  toast(`${cut ? '✂️ Recortado' : '📋 Copiado'} ${S.sel.w}×${S.sel.h} da camada ${niceName(c.layer.name)}`);
 }
 function doPaste() {
-  if (!S.clip) { flash('Nada copiado ainda'); return; }
+  if (!S.clip) { flash('Nada copiado ainda'); toast('Nada copiado ainda'); return; }
   if (!editable()) return;
   commitFloat();
-  S.float = { x: S.clip.x, y: S.clip.y, w: S.clip.w, h: S.clip.h, data: new Uint8ClampedArray(S.clip.data) };
+  // Em outro quadro ou camada, cola no mesmo lugar de onde copiou (o boneco fica alinhado).
+  // No mesmo quadro e camada, cola centrado no mouse (se ele estiver sobre o desenho), senão cairia em cima do original.
+  const same = S.clip.from === frameKey() + '|' + S.active;
+  const at = same && hover ? { x: hover.x - Math.floor(S.clip.w / 2), y: hover.y - Math.floor(S.clip.h / 2) } : { x: S.clip.x, y: S.clip.y };
+  S.float = { x: at.x, y: at.y, w: S.clip.w, h: S.clip.h, data: new Uint8ClampedArray(S.clip.data) };
   S.sel = null; setTool('sel'); draw();
-  flash('Colado: arraste ou use as setas; Enter fixa, Esc desiste');
+  flash('Colado (borda rosa): arraste ou use as setas; Enter fixa, Esc desiste');
+  toast('📌 Colado: arraste ou use as setas; Enter fixa, Esc desiste');
 }
 function commitFloat() {
   if (!S.float) return; const f = S.float; S.float = null;
@@ -552,6 +561,8 @@ async function saveAll() {
   files.forEach(f => f.e.dirty = false);
   flash(`Salvo (${files.length}). Anterior em ${res.historico}`); renderLayers(); draw();
 }
+// toast: aviso curto no meio de baixo da tela (copiar, colar...)
+let toastT; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 1800); }
 let flashT; function flash(t) { $('saveInfo').textContent = t; clearTimeout(flashT); flashT = setTimeout(renderSaveInfo, 3500); }
 
 // ---------- prévia animada ----------
