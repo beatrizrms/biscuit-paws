@@ -595,7 +595,10 @@ document.querySelectorAll('#tools button').forEach(b => b.onclick = () => setToo
 window.addEventListener('resize', draw);
 window.addEventListener('beforeunload', (e) => { if (dirtyCount()) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('keydown', (ev) => {
-  if (ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
+  // Só campos de digitar seguram os atalhos; caixinhas (simétrica, olho das camadas) e a cor não podem roubar o Ctrl+C/V.
+  const t = ev.target, typing = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'color', 'range', 'button'].includes(t.type));
+  if (typing || (t.tagName === 'SELECT' && !(ev.ctrlKey || ev.metaKey))) return;
+  if (t.tagName === 'INPUT' || t.tagName === 'SELECT') t.blur();
   const k = ev.key.toLowerCase();
   if ((ev.ctrlKey || ev.metaKey) && k === 's') { ev.preventDefault(); saveAll(); return; }
   if ((ev.ctrlKey || ev.metaKey) && k === 'z') { ev.preventDefault(); doUndo(ev.shiftKey); return; }
