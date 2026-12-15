@@ -7,7 +7,7 @@ Editor local para retocar a arte baixada do PixelLab, com camadas separadas (bas
 - Salvar grava no próprio arquivo; a versão anterior vai para `assets/_pixellab/_historico/<data>/<caminho>` (uma pasta só, fora dos personagens). Pastas começando com `_` não aparecem no editor.
 - Seleção (M): Ctrl+C copia, Ctrl+X recorta e Ctrl+V cola na camada selecionada (serve entre quadros e camadas). O colado fica solto até Enter.
 - Segurar C mostra o quadro como era antes das edições (a versão mais antiga em `_historico`).
-- Lados espelhados (decisão 320): a caixa "simétrica" (embaixo das direções) marca a animação; marcada, o jogo usa o →, o ↗ e o ↘ espelhados no lugar do ←, do ↖ e do ↙ e só os lados direitos precisam de limpeza (os botões ←, ↖ e ↙ ficam tracejados, com aviso). Desmarque quando a peça não for simétrica: o jogo volta a usar o ←, o ↖ e o ↙ de verdade. A marca fica em `<conjunto>/espelho.json`.
+- Lados espelhados (decisão 320): a caixa "simétrica" (embaixo das direções) marca a animação; marcada, o jogo usa o →, o ↗ e o ↘ espelhados no lugar do ←, do ↖ e do ↙ e só os lados direitos precisam de limpeza (os botões ←, ↖ e ↙ ficam tracejados e mostram o lado direito virado, como o jogo usa; ali não dá para pintar). Desmarque quando a peça não for simétrica: o jogo volta a usar o ←, o ↖ e o ↙ de verdade. A marca fica em `<conjunto>/espelho.json`.
 - "Pedir ao Claude": cada pedido vira um JSON em `assets/_pixellab/_pedidos/`.
   - `espera-pedido.cjs` fica de vigia e sai quando chega um pedido pendente.
   - `responde.cjs <id> <fazendo|feito|erro> "<resposta>" [arquivos]` atualiza o pedido.

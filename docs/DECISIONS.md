@@ -1453,4 +1453,4 @@ Consequência:
   - A protagonista começa com tudo simétrico.
   - É por animação inteira, e não por camada, porque corpo, roupa e cabelo precisam ter a mesma pose.
 - `npm run mannequin` lê essa marca (`mirrorOf` em `scripts/import-mannequin.ts`). As pastas `west` do PixelLab ficam no disco para quando a animação for desmarcada.
-- No editor de pixels, a caixa "simétrica" embaixo das direções liga e desliga a marca. Nas animações simétricas, os botões ←, ↖ e ↙ ficam tracejados e mostram o aviso de que o jogo usa o lado direito espelhado.
+- No editor de pixels, a caixa "simétrica" embaixo das direções liga e desliga a marca. Nas animações simétricas, os botões ←, ↖ e ↙ ficam tracejados e mostram o lado direito virado (só para ver; a edição fica bloqueada ali).

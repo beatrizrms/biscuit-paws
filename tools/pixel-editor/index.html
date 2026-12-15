@@ -171,10 +171,25 @@ function framePath(layer, anim, dir, fr) { return `${layer.path}/animations/${an
 function hasFrame(layer, anim, dir, fr) { return !!(layer.anims[anim] && layer.anims[anim][dir] && layer.anims[anim][dir].includes(fr)); }
 function animMatch(layer, anim) { if (layer.anims[anim]) return anim; const base = anim.split('-')[0]; return Object.keys(layer.anims).find(a => a.split('-')[0] === base); }
 
+function flipImage(img) {
+  const out = new ImageData(img.width, img.height);
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+    const a = (y * img.width + x) * 4, b = (y * img.width + (img.width - 1 - x)) * 4;
+    for (let k = 0; k < 4; k++) out.data[b + k] = img.data[a + k];
+  }
+  return out;
+}
 async function getLayerImg(layer, anim, dir, fr, cmp) {
-  const key = (cmp ? 'CMP:' : '') + `${anim}/${dir}/${fr}|${layer.path}`;
+  const key = (cmp ? 'CMP:' : '') + (mirrorOf(dir) ? 'MIR:' : '') + `${anim}/${dir}/${fr}|${layer.path}`;
   if (S.cache.has(key)) return S.cache.get(key);
   const a = animMatch(layer, anim);
+  const src = mirrorOf(dir);
+  if (src) { // lado espelhado: mostra o lado direito virado, como o jogo usa (só leitura)
+    const base = await getLayerImg(layer, anim, src, fr, cmp);
+    const e = { img: base.img && flipImage(base.img), dirty: false, layer, path: null, mirror: true };
+    S.cache.set(key, e);
+    return e;
+  }
   let img = null;
   if (a && hasFrame(layer, a, dir, fr)) img = await loadImageData(framePath(layer, a, dir, fr));
   const e = { img, dirty: false, layer, path: a ? framePath(layer, a, dir, fr) : null };
@@ -250,7 +265,8 @@ function dirsForAnim() { const d = new Set(); S.layers.forEach(l => { const a = 
 function pickDir(want) {
   const ds = dirsForAnim();
   S.dir = ds.has(want) ? want : (ds.has('south') ? 'south' : [...ds][0]);
-  const fr = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a && l.anims[a][S.dir]) l.anims[a][S.dir].forEach(f => fr.add(f)); });
+  const fdir = mirrorOf(S.dir) || S.dir;
+  const fr = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a && l.anims[a][fdir]) l.anims[a][fdir].forEach(f => fr.add(f)); });
   S.frames = [...fr].sort();
   if (S.frame >= S.frames.length) S.frame = 0;
   $('dirs').innerHTML = DIR_ORDER.map(d => d ? `<button data-d="${d}" class="${d === S.dir ? 'on' : ''} ${mirrorOf(d) ? 'mir' : ''}" ${mirrorOf(d) ? `title="espelho do ${DIR_LBL[mirrorOf(d)]}: não precisa limpar"` : ''} ${ds.has(d) ? '' : 'disabled style="opacity:.3"'}>${DIR_LBL[d]}</button>` : '<span></span>').join('');
@@ -258,7 +274,7 @@ function pickDir(want) {
   $('symChk').checked = isSym();
   const m = mirrorOf(S.dir);
   $('mirrorNote').style.display = m ? 'block' : 'none';
-  $('mirrorNote').textContent = m ? `O jogo usa o ${DIR_LBL[m]} espelhado neste lado: limpe só o ${DIR_LBL[m]}` : '';
+  $('mirrorNote').textContent = m ? `Este lado é o ${DIR_LBL[m]} espelhado (como o jogo usa): edite o ${DIR_LBL[m]}` : '';
 }
 
 const frameKey = () => `${S.anim}/${S.dir}/${S.frames[S.frame]}`;
@@ -389,6 +405,7 @@ function topColorAt(p) { for (let i = cur.length - 1; i >= 0; i--) { const c = c
 function applyAt(p, ev) {
   const tool = ev.altKey ? 'pick' : (ev.buttons === 2 ? 'erase' : S.tool);
   if (tool === 'pick') { const c = topColorAt(p); if (c) setColor(c); return; }
+  if (mirrorBlocked()) return;
   const c = activeEntry(); if (!c) return;
   if (!S.vis[c.layer.path]) { flash('A camada que você está editando está escondida'); return; }
   const e = ensureImg(c);
@@ -424,7 +441,12 @@ function selPixels(img, r) {
   return data;
 }
 function clearRect(e, r) { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const o = (y * S.W + x) * 4; e.img.data[o] = e.img.data[o+1] = e.img.data[o+2] = e.img.data[o+3] = 0; } e.dirty = true; }
+function mirrorBlocked() {
+  const m = mirrorOf(S.dir); if (!m) return false;
+  flash(`Este lado é o ${DIR_LBL[m]} espelhado: edite o ${DIR_LBL[m]}`); return true;
+}
 function editable() {
+  if (mirrorBlocked()) return null;
   const c = activeEntry(); if (!c) { flash('Escolha uma camada'); return null; }
   if (!S.vis[c.layer.path]) { flash('A camada selecionada está escondida'); return null; }
   return c;
