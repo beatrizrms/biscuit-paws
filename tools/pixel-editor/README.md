@@ -6,6 +6,7 @@ Editor local para retocar a arte baixada do PixelLab, com camadas separadas (bas
 - Lê e grava só dentro de `assets/_pixellab/` (fora do Git).
 - Salvar grava no próprio arquivo; a versão anterior vai para `assets/_pixellab/_historico/<data>/<caminho>` (uma pasta só, fora dos personagens). Pastas começando com `_` não aparecem no editor.
 - Seleção (M): Ctrl+C copia, Ctrl+X recorta e Ctrl+V cola na camada selecionada (serve entre quadros e camadas). O colado fica solto até Enter.
+- Borracha (E): apaga só da camada selecionada; com Ctrl apertado, apaga de todas as camadas visíveis de uma vez (Ctrl+Z desfaz tudo junto).
 - Segurar C mostra o quadro como era antes das edições (a versão mais antiga em `_historico`).
 - Lados espelhados (decisão 320): a caixa "simétrica" (embaixo das direções) marca a animação; marcada, o jogo usa o →, o ↗ e o ↘ espelhados no lugar do ←, do ↖ e do ↙ e só os lados direitos precisam de limpeza (os botões ←, ↖ e ↙ ficam tracejados e mostram o lado direito virado, como o jogo usa; ali não dá para pintar). Desmarque quando a peça não for simétrica: o jogo volta a usar o ←, o ↖ e o ↙ de verdade. A marca fica em `<conjunto>/espelho.json`.
 - "Pedir ao Claude": cada pedido vira um JSON em `assets/_pixellab/_pedidos/`.
