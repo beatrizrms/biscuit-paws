@@ -25,7 +25,7 @@ npm run art         # gera os tiles "velhos" a partir da folha do pacote (roda s
 npm run art:placeholders  # arte provisória desenhada por código (caixa de areia, cocô); roda sozinho no dev
 npm run check       # tipos + validação de todo o conteúdo (mapas, itens, história, falas)
 npm run vet         # importa a clínica (Fernanda e interior) de assets/_originais_pacotes para public/assets
-npm run mannequin   # monta as peças da personagem (manequim, roupas e cabelos do PixelLab, 64 px) em public/assets/characters/player_mannequin
+npm run mannequin   # monta as folhas da protagonista v2 (assets/_pixellab/personagens/protagonista_v2/feminina: corpo, roupa e cabelo em camadas, 64 px) em public/assets/characters/player_mannequin
 npm run npcs        # monta as folhas dos NPCs na arte nova (Gabi, Corretora, Dona Neusa, Jacque, Entregadora, Fernanda só com a caminhada, a atendente do mercado só de costas, o Joca e os 10 clientes com caminhada e sentado) em public/assets/characters/npcs/v64
 npm run hands       # mede onde ficam as mãos da personagem em cada quadro das poses de segurar, por roupa (data/hand_anchors.json); rodar de novo depois de npm run mannequin
 npm run lineup      # todos os personagens lado a lado, alinhados pelos pés, para conferir a proporção da cabeça (assets/_lineup/lineup.png)
@@ -158,7 +158,7 @@ O formato está em `docs/DATA_CONTRACTS.md`. Rode `npm run check`: ele acusa ref
 ### Ajustar a personagem
 `data/player.json`: velocidade, quadros por segundo e tamanho da caixa dos pés.
 
-**A personagem** é o manequim do PixelLab (arte em 64 px) com roupa e cabelo em camadas (decisões 077, 083 e 087). No Novo jogo, "Sua personagem" escolhe nome, pronome, pele (clara, morena, parda, negra), penteado (longo, chanel, coque, rabo de cavalo, cacheado, afro, curto, afro curto, social, topete ou sem cabelo), cor do cabelo e roupa (moletom, camiseta, camisa de gola, vestido, blazer, casaco de inverno). As roupas ficam nas cores do desenho; pele e cabelo mudam de cor por código. Todas as peças andam e fazem as poses (bandeja, colo, ação); bandeja, gato e vassoura são desenhados pelo jogo, presos ao ponto das mãos de cada quadro (`data/hand_anchors.json`, de `npm run hands`). As peças saem de `npm run mannequin`. O padrão visual de tudo o que entra no jogo está em `docs/GUIA_DE_ESTILO.md`. Parada em pé, ela respira (o corpo sobe 1 pixel e volta), assim como os NPCs; a câmera a segue com um leve atraso. Os NPCs andam em linha reta, também na diagonal, quando o caminho deixa (decisão 275).
+**A personagem** é a protagonista v2 do PixelLab (arte em 64 px, quadro 112 x 128 como os NPCs) com corpo, roupa e cabelo em camadas (decisões 077, 083, 087 e 319). No Novo jogo, "Sua personagem" escolhe nome, pronome, pele (clara, morena, parda, negra), penteado (tranças ou sem cabelo), cor do cabelo e roupa (moletom); mais roupas, cabelos e a base masculina ainda vão ser gerados. As roupas ficam nas cores do desenho; pele e cabelo mudam de cor por código. Todas as peças andam e fazem as poses (bandeja, colo, ação); bandeja, gato e vassoura são desenhados pelo jogo, presos ao ponto das mãos de cada quadro (`data/hand_anchors.json`, de `npm run hands`). As peças saem de `npm run mannequin`. O padrão visual de tudo o que entra no jogo está em `docs/GUIA_DE_ESTILO.md`. Parada em pé, ela respira (o corpo sobe 1 pixel e volta), assim como os NPCs; a câmera a segue com um leve atraso. Os NPCs andam em linha reta, também na diagonal, quando o caminho deixa (decisão 275).
 
 ## Como o código está organizado
 

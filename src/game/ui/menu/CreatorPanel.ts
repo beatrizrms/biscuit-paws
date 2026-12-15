@@ -116,9 +116,9 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
     changed();
   };
 
-  // Prévia andando (4 passos, 8 por segundo).
+  // Prévia andando (os quadros da caminhada, 8 por segundo).
   const timer = window.setInterval(() => {
-    column = (column + 1) % C.sheet.columns;
+    column = (column + 1) % (M.frames.walk ?? C.sheet.columns);
     drawFrame();
   }, 125);
 

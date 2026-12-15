@@ -5,7 +5,7 @@ import { ySortDepth } from '../../core/map';
 import type { Pose } from '../../core/appearance';
 import { content } from '../content';
 import { breathPhase, breathScale } from '../breathing';
-import { allPoseTextures, handOffset, PLAYER_IDLE_TEXTURE, PLAYER_TEXTURE, playerFrame, poseTexture } from '../playerLook';
+import { allPoseTextures, handOffset, PLAYER_COLUMNS, PLAYER_IDLE_TEXTURE, PLAYER_TEXTURE, playerFrame, playerFrameCount, poseTexture } from '../playerLook';
 
 const DIRECTIONS = playerJson.directions as Direction[];
 const C = content.character;
@@ -55,10 +55,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       DIRECTIONS.forEach((dir, row) => {
         const key = `${texture}-${dir}`;
         if (scene.anims.exists(key)) return;
-        const first = row * playerJson.walkFrames;
+        const first = row * PLAYER_COLUMNS;
         scene.anims.create({
           key,
-          frames: scene.anims.generateFrameNumbers(texture, { start: first, end: first + playerJson.walkFrames - 1 }),
+          frames: scene.anims.generateFrameNumbers(texture, { start: first, end: first + playerFrameCount(texture) - 1 }),
           frameRate: fps,
           repeat: -1,
         });
@@ -112,7 +112,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(0, 0);
     this.anims.stop();
     this.sitting = true;
-    this.setTexture(key, DIRECTIONS.indexOf(direction) * playerJson.walkFrames);
+    this.setTexture(key, DIRECTIONS.indexOf(direction) * PLAYER_COLUMNS);
     return true;
   }
 
@@ -159,11 +159,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.anims.stop();
     // Sentada: fica no quadro da pose (virar só troca a direção).
     if (this.sitting) {
-      this.setTexture(poseTexture('sit'), DIRECTIONS.indexOf(this.facing) * playerJson.walkFrames);
+      this.setTexture(poseTexture('sit'), DIRECTIONS.indexOf(this.facing) * PLAYER_COLUMNS);
       return;
     }
     // Andando normal e com a folha parada (manequim): em pé, pernas juntas. Nas poses (bandeja, gato), o 1º quadro delas.
     const still = this.look === PLAYER_TEXTURE && this.scene.textures.exists(PLAYER_IDLE_TEXTURE) ? PLAYER_IDLE_TEXTURE : this.look;
-    this.setTexture(still, DIRECTIONS.indexOf(this.facing) * playerJson.walkFrames);
+    this.setTexture(still, DIRECTIONS.indexOf(this.facing) * PLAYER_COLUMNS);
   }
 }

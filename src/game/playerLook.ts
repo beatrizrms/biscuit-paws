@@ -21,6 +21,15 @@ export function allPoseTextures(): { key: string; pose: Pose }[] {
   return POSES.map((pose) => ({ key: poseTexture(pose), pose }));
 }
 
+/** Quantos quadros a textura anima (caminhada, parada ou a animação da pose); cada linha tem sheet.columns colunas. */
+export function playerFrameCount(key: string): number {
+  const pose = POSES.find((p) => poseTexture(p) === key);
+  const anim = key === PLAYER_IDLE_TEXTURE ? 'idle' : pose ? M.poseAnim[pose] : 'walk';
+  return M.frames[anim] ?? C.sheet.columns;
+}
+/** Colunas da folha (o passo de uma linha para a outra). */
+export const PLAYER_COLUMNS = C.sheet.columns;
+
 /** Tamanho do quadro e escala do desenho da jogadora (a arte tem `resolution` pixels por pixel do jogo). */
 export function playerFrame(): { width: number; height: number; resolution: number } {
   return { width: M.frameWidth, height: M.frameHeight, resolution: M.resolution };

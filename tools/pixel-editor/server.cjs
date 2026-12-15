@@ -61,7 +61,14 @@ function setInfo(setRel) {
     }
     return { path: relOf(abs), name: path.basename(abs), anims };
   });
-  return { set: setRel, layers };
+  return { set: setRel, layers, espelho: readEspelho(setAbs) };
+}
+
+// Lados espelhados (decisão 320): <conjunto>/espelho.json = { padrao, excecoes: { <animação>: bool } }.
+// true = o jogo usa o leste/nordeste/sudeste espelhado no oeste/noroeste/sudoeste. Sem o arquivo, nada é espelhado.
+function readEspelho(setAbs) {
+  const f = path.join(setAbs, 'espelho.json');
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { padrao: false, excecoes: {} };
 }
 
 function send(res, code, body, type) {
@@ -89,6 +96,22 @@ const server = http.createServer((req, res) => {
       const p = safe(url.searchParams.get('p'));
       if (!fs.existsSync(p)) return send(res, 404, { erro: 'nao existe' });
       return send(res, 200, fs.readFileSync(p), 'image/png');
+    }
+    if (url.pathname === '/api/espelho' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        try {
+          const { set, anim, simetrico } = JSON.parse(body);
+          const setAbs = safe(set);
+          const e = readEspelho(setAbs);
+          e.excecoes = e.excecoes || {};
+          if (simetrico === e.padrao) delete e.excecoes[anim]; else e.excecoes[anim] = simetrico;
+          fs.writeFileSync(path.join(setAbs, 'espelho.json'), JSON.stringify(e, null, 2) + '\n');
+          send(res, 200, e);
+        } catch (err) { send(res, 400, { error: String(err.message || err) }); }
+      });
+      return;
     }
     if (url.pathname === '/api/save' && req.method === 'POST') {
       let body = '';

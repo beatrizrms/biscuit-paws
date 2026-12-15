@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "_comment": "Personagem principal (decisões 077, 083 e 087): o manequim do PixelLab (64 px por tile) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
+  "_comment": "Personagem principal (decisões 077, 083 e 087): a protagonista v2 do PixelLab (64 px por tile, decisão 319) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
   "sheet": {
-    "columns": 4,
+    "columns": 9,
     "rows": [
       "down",
       "left",
@@ -11,10 +11,10 @@
     ]
   },
   "mannequin": {
-    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; 4 colunas, linhas baixo, esquerda, direita, cima. outfits e hair: ID do criador (top / hairStyle) -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. poseAnim: animação de cada pose do jogo. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
+    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas baixo, esquerda, direita, cima; uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
     "basePath": "assets/characters/player_mannequin",
     "resolution": 2,
-    "frameWidth": 80,
+    "frameWidth": 112,
     "frameHeight": 128,
     "anims": [
       "walk",
@@ -24,6 +24,14 @@
       "work",
       "sit"
     ],
+    "frames": {
+      "walk": 6,
+      "idle": 9,
+      "tray": 8,
+      "carry": 8,
+      "work": 8,
+      "sit": 1
+    },
     "poseAnim": {
       "tray": "tray",
       "cat": "carry",
@@ -35,28 +43,14 @@
       "sit": "sit"
     },
     "outfits": {
-      "hoodie": true,
-      "dress": true,
-      "collar_shirt": true,
-      "tshirt": true,
-      "blazer": true,
-      "winter_coat": true
+      "hoodie": true
     },
     "hair": {
-      "long": true,
-      "short": true,
-      "bob": true,
-      "bun": true,
-      "ponytail": true,
-      "afro": true,
-      "curly": true,
-      "short_afro": true,
-      "side_part": true,
-      "quiff": true
+      "braids": true
     },
     "fallback": {
       "outfit": "hoodie",
-      "hair": "long"
+      "hair": "braids"
     },
     "ramps": {
       "skin": {
@@ -532,7 +526,7 @@
   "default": {
     "skin": "light",
     "eyes": "brown",
-    "hairStyle": "long",
+    "hairStyle": "braids",
     "hairColor": "brown",
     "top": "hoodie",
     "topColor": "red",
@@ -547,7 +541,7 @@
     {
       "skin": "light",
       "eyes": "brown",
-      "hairStyle": "long",
+      "hairStyle": "braids",
       "hairColor": "brown",
       "top": "hoodie",
       "topColor": "red",
@@ -561,9 +555,9 @@
     {
       "skin": "dark",
       "eyes": "brown",
-      "hairStyle": "afro",
+      "hairStyle": "braids",
       "hairColor": "black",
-      "top": "dress",
+      "top": "hoodie",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -575,9 +569,9 @@
     {
       "skin": "tan",
       "eyes": "brown",
-      "hairStyle": "side_part",
+      "hairStyle": "braids",
       "hairColor": "dark_brown",
-      "top": "collar_shirt",
+      "top": "hoodie",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -589,9 +583,9 @@
     {
       "skin": "brown",
       "eyes": "brown",
-      "hairStyle": "bun",
+      "hairStyle": "braids",
       "hairColor": "red",
-      "top": "blazer",
+      "top": "hoodie",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -603,9 +597,9 @@
     {
       "skin": "light",
       "eyes": "brown",
-      "hairStyle": "quiff",
+      "hairStyle": "braids",
       "hairColor": "blond",
-      "top": "tshirt",
+      "top": "hoodie",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -617,9 +611,9 @@
     {
       "skin": "dark",
       "eyes": "brown",
-      "hairStyle": "curly",
+      "hairStyle": "braids",
       "hairColor": "dark_brown",
-      "top": "winter_coat",
+      "top": "hoodie",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",

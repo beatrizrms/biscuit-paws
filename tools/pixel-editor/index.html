@@ -28,6 +28,8 @@
   #palette div.sel { outline:2px solid #fff; }
   main { position:relative; overflow:hidden; background:#15161a; }
   #cv { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; cursor:crosshair; }
+  #mirrorNote { position:absolute; left:50%; top:8px; transform:translateX(-50%); background:#b5651dee; color:#fff; font-size:12px; padding:4px 10px; border-radius:4px; pointer-events:none; display:none; white-space:nowrap; }
+  .dirs button.mir { border-style:dashed; opacity:.55; }
   #status { position:absolute; left:8px; bottom:6px; color:var(--mut); font-size:12px; background:#000a; padding:3px 7px; border-radius:4px; pointer-events:none; }
   #banner { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:var(--warn); color:#222; padding:3px 10px; border-radius:4px; font-weight:600; display:none; }
   #prev { width:100%; image-rendering:pixelated; background:#73c476; border-radius:6px; }
@@ -54,6 +56,7 @@
   <select id="animSel"></select>
   <h3>Direção <span class="mut">(<kbd>↑</kbd><kbd>↓</kbd>)</span></h3>
   <div class="dirs" id="dirs"></div>
+  <label class="mut" style="display:block;margin-top:4px" title="Marcado: o jogo usa o →, o ↗ e o ↘ espelhados no lugar do ←, do ↖ e do ↙ (limpe só os lados direitos). Desmarque quando a peça não for simétrica (bolso de um lado, franja de lado...)."><input type="checkbox" id="symChk"> simétrica (← = → espelhado)</label>
   <h3>Quadro <span class="mut">(<kbd>←</kbd><kbd>→</kbd>)</span></h3>
   <div class="row"><button id="fPrev">◀</button><span id="fLbl" style="min-width:60px;text-align:center"></span><button id="fNext">▶</button><button id="onion" title="Mostrar quadro anterior por baixo (O)">casca</button></div>
 
@@ -93,6 +96,7 @@
   <canvas id="cv"></canvas>
   <div id="banner">COMPARANDO</div>
   <div id="status"></div>
+  <div id="mirrorNote"></div>
 </main>
 
 <aside class="right">
@@ -127,6 +131,17 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const DIR_ORDER = ['north-west','north','north-east','west','','east','south-west','south','south-east'];
+// Lados espelhados (decisão 320): nas animações marcadas como simétricas, o jogo usa o leste, o nordeste e o sudeste
+// espelhados no oeste, no noroeste e no sudoeste; só os lados direitos precisam de limpeza. A marca fica em <conjunto>/espelho.json.
+const MIRROR_SRC = {'west':'east','north-west':'north-east','south-west':'south-east'};
+const animBase = () => (S.anim || '').split('-')[0];
+function isSym() { const e = (S.info && S.info.espelho) || { padrao: false, excecoes: {} }; const x = (e.excecoes || {})[animBase()]; return x === undefined ? !!e.padrao : x; }
+const mirrorOf = (d) => isSym() ? MIRROR_SRC[d] : undefined;
+async function setSym(on) {
+  const r = await fetch('/api/espelho', { method: 'POST', body: JSON.stringify({ set: S.set, anim: animBase(), simetrico: on }) });
+  if (r.ok) S.info.espelho = await r.json();
+  pickDir(S.dir);
+}
 const DIR_LBL = {'north-west':'↖','north':'↑','north-east':'↗','west':'←','east':'→','south-west':'↙','south':'↓','south-east':'↘'};
 const SLOT_ORDER = ['bare','bottoms','shoes','top','hair','held'];
 
@@ -238,8 +253,12 @@ function pickDir(want) {
   const fr = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a && l.anims[a][S.dir]) l.anims[a][S.dir].forEach(f => fr.add(f)); });
   S.frames = [...fr].sort();
   if (S.frame >= S.frames.length) S.frame = 0;
-  $('dirs').innerHTML = DIR_ORDER.map(d => d ? `<button data-d="${d}" class="${d === S.dir ? 'on' : ''}" ${ds.has(d) ? '' : 'disabled style="opacity:.3"'}>${DIR_LBL[d]}</button>` : '<span></span>').join('');
+  $('dirs').innerHTML = DIR_ORDER.map(d => d ? `<button data-d="${d}" class="${d === S.dir ? 'on' : ''} ${mirrorOf(d) ? 'mir' : ''}" ${mirrorOf(d) ? `title="espelho do ${DIR_LBL[mirrorOf(d)]}: não precisa limpar"` : ''} ${ds.has(d) ? '' : 'disabled style="opacity:.3"'}>${DIR_LBL[d]}</button>` : '<span></span>').join('');
   $('dirs').querySelectorAll('button').forEach(b => b.onclick = () => { pickDir(b.dataset.d); openFrame(); });
+  $('symChk').checked = isSym();
+  const m = mirrorOf(S.dir);
+  $('mirrorNote').style.display = m ? 'block' : 'none';
+  $('mirrorNote').textContent = m ? `O jogo usa o ${DIR_LBL[m]} espelhado neste lado: limpe só o ${DIR_LBL[m]}` : '';
 }
 
 const frameKey = () => `${S.anim}/${S.dir}/${S.frames[S.frame]}`;
@@ -525,6 +544,7 @@ const preview = (() => {
 
 // ---------- eventos ----------
 $('animSel').onchange = (e) => { S.anim = e.target.value; S.frame = 0; pickDir(S.dir); openFrame(true); };
+$('symChk').onchange = (e) => { setSym(e.target.checked).then(() => openFrame()); };
 $('fPrev').onclick = () => { S.frame = (S.frame - 1 + S.frames.length) % S.frames.length; openFrame(); };
 $('fNext').onclick = () => { S.frame = (S.frame + 1) % S.frames.length; openFrame(); };
 $('onion').onclick = () => { S.onion = !S.onion; $('onion').classList.toggle('on', S.onion); draw(); };

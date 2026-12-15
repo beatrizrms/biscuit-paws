@@ -83,9 +83,7 @@ for (const [outfit, full] of Object.entries(m.outfits)) {
     const mask = PNG.sync.read(readFileSync(`public/${m.basePath}/outfit_${outfit}_${anim}_mask.png`));
     const rows = {} as Record<Dir, (Point | null)[]>;
     DIRS.forEach((dir, row) => {
-      // Na ação, as linhas de lado são a pose de frente: as duas mãos juntas no cabo.
-      const as: Dir = anim === 'work' && dir !== 'up' ? 'down' : dir;
-      rows[dir] = Array.from({ length: columns }, (_, col) => hands(mask, col, row, as, anim === 'carry' ? 30 : 45));
+      rows[dir] = Array.from({ length: m.frames[anim] ?? columns }, (_, col) => hands(mask, col, row, dir, anim === 'carry' ? 30 : 45));
     });
     // De costas no colo e na ação as mãos ficam escondidas: o mesmo ponto de frente.
     if (anim !== 'tray') rows.up = [...rows.down];
@@ -103,7 +101,7 @@ for (const [outfit, full] of Object.entries(m.outfits)) {
 }
 
 const file = {
-  _comment: 'Gerado por npm run hands (scripts/measure-hands.ts); não editar à mão. Onde ficam as mãos da protagonista em cada quadro das poses que seguram algo, por roupa, animação e direção (4 quadros cada), em pixels da arte a partir do meio dos pés (resolution pixels da arte por pixel do jogo). O item na mão (bandeja, louça, gato, vassoura) vai preso a este ponto.',
+  _comment: 'Gerado por npm run hands (scripts/measure-hands.ts); não editar à mão. Onde ficam as mãos da protagonista em cada quadro das poses que seguram algo, por roupa, animação e direção (um ponto por quadro), em pixels da arte a partir do meio dos pés (resolution pixels da arte por pixel do jogo). O item na mão (bandeja, louça, gato, vassoura) vai preso a este ponto.',
   resolution: m.resolution,
   outfits,
 };

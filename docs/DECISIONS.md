@@ -1424,3 +1424,33 @@ Consequência:
   - estatística `storyArcs` (flags `arc.*`).
 - Save: `stats.totals.recipes` conta as receitas servidas a partir de agora, sem mudar a versão. Saves antigos começam do zero.
 - Arte ainda pendente (`PLACEHOLDER(arte)`): a lata usa o ícone da lata de chá, a foto usa o quadro de gatinho e o pão usa o ícone do pão.
+
+## 319. Protagonista v2 no jogo (dez/2026)
+- A protagonista do jogo passa a ser a v2 do PixelLab (`assets/_pixellab/personagens/protagonista_v2/feminina`, o download do guarda-roupa com as edições dela no editor de pixels). `npm run mannequin` foi reescrito para montar as folhas a partir das camadas separadas:
+  - **roupa** = corpo + a peça por cima;
+  - **máscara da pele** = o corpo que a roupa não cobre, sem contorno nem olhos. As camadas dizem o que é corpo, então a máscara não depende mais de adivinhar pela cor.
+- O quadro passa a ter 112 x 128, igual ao dos NPCs; a altura da figura fica a mesma de antes.
+- Cada animação usa os próprios quadros (`mannequin.frames`):
+  - andar 6, parada 9, bandeja e colo 8 (o colo usa a bandeja);
+  - ação 8, agora com os lados de verdade;
+  - sentada 1.
+
+  A folha tem `sheet.columns` = 9, e as colunas que sobram ficam vazias.
+- A sentada da v2 não tem a camada do cabelo. O script encaixa o cabelo da parada pelo topo da cabeça.
+- O criador oferece só o que existe na v2: roupa Moletom (`hoodie`) e cabelo Tranças (`braids`), com pele e cor do cabelo por código. Os outros IDs continuam nos dados para os saves antigos, que caem na reserva (moletom + tranças). Os exemplos do criador mudam só pele e cor do cabelo.
+- `data/hand_anchors.json` foi medido de novo.
+- O manequim antigo e as folhas antigas foram guardados fora do projeto (backup dela em Documentos).
+- Falta: a base masculina, mais roupas e cabelos, e a vassoura (o varrer usa a ação).
+
+## 320. Lados espelhados: só os lados direitos são limpos (dez/2026)
+- Os lados esquerdos das personagens são o espelho dos direitos:
+  - oeste = leste espelhado;
+  - noroeste = nordeste espelhado;
+  - sudoeste = sudeste espelhado.
+- Só o leste, o nordeste e o sudeste são desenhados e limpos no editor. Assim cada correção vale para os dois lados e ninguém limpa a mesma pose duas vezes.
+- A marca é por animação: simétrica (espelha) ou não simétrica (usa o oeste de verdade), para peças com bolso, franja ou detalhe de um lado só.
+  - Fica em `<conjunto>/espelho.json` (`padrao` + `excecoes` por animação). Sem o arquivo, nada é espelhado.
+  - A protagonista começa com tudo simétrico.
+  - É por animação inteira, e não por camada, porque corpo, roupa e cabelo precisam ter a mesma pose.
+- `npm run mannequin` lê essa marca (`mirrorOf` em `scripts/import-mannequin.ts`). As pastas `west` do PixelLab ficam no disco para quando a animação for desmarcada.
+- No editor de pixels, a caixa "simétrica" embaixo das direções liga e desliga a marca. Nas animações simétricas, os botões ←, ↖ e ↙ ficam tracejados e mostram o aviso de que o jogo usa o lado direito espelhado.

@@ -64,6 +64,8 @@ export interface MannequinData {
   frameHeight: number;
   /** Animações de cada peça completa (outfit_<id>_<anim>.png...). */
   anims: string[];
+  /** Quantos quadros cada animação usa (cada linha da folha tem sheet.columns colunas; as que sobram ficam vazias). */
+  frames: Record<string, number>;
   /** Animação de cada pose do jogo. */
   poseAnim: Record<Pose, string>;
   /** ID da roupa (top do criador) -> tem todas as animações (true) ou só a prévia de frente (false). */
@@ -247,6 +249,10 @@ export function validateCharacter(data: CharacterData): string[] {
   if (m.frameWidth % m.resolution !== 0 || m.frameHeight % m.resolution !== 0) errors.push('character: mannequin: quadro precisa ser múltiplo de resolution');
   for (const pose of POSES) if (!m.anims.includes(m.poseAnim[pose])) errors.push(`character: mannequin: pose "${pose}" sem animação em anims`);
   if (!m.anims.includes('walk') || !m.anims.includes('idle')) errors.push('character: mannequin.anims precisa de walk e idle');
+  for (const anim of m.anims) {
+    const n = m.frames?.[anim];
+    if (!Number.isInteger(n) || n! < 1 || n! > data.sheet.columns) errors.push(`character: mannequin.frames.${anim} "${n}" (inteiro de 1 a sheet.columns)`);
+  }
   for (const id of Object.keys(m.outfits)) if (!option(data, 'top', id)) errors.push(`character: mannequin: roupa "${id}" não existe em top.styles`);
   for (const id of Object.keys(m.hair)) if (!option(data, 'hairStyle', id)) errors.push(`character: mannequin: cabelo "${id}" não existe em hair.styles`);
   if (!m.outfits[m.fallback.outfit]) errors.push(`character: mannequin: roupa de reserva "${m.fallback.outfit}" precisa ter todas as animações`);
