@@ -679,13 +679,13 @@ function sobrasDoQuadro(list, k) {
 function desenhaSobras() {
   const r = sobrasDoQuadro(cur, frameKey());
   if (!r) { $('sobInfo').textContent = baseLayer() ? 'Pele: este quadro não tem roupa para comparar com a base.' : 'Pele: este conjunto não tem camada base.'; return; }
-  const z = S.zoom; let manchas = 0;
+  const z = S.zoom, mk = temMascara() ? S.mask : null; let manchas = 0, foraMk = 0;
   for (const c of r.comps) {
     const fixSet = new Set(sobraPixels(c, r.troca.has(c.key)).map(p => p.join(',')));
     if (fixSet.size) manchas++;
-    for (const [x, y] of c.px) { ctx.fillStyle = fixSet.has(x + ',' + y) ? 'rgba(255,0,255,0.9)' : 'rgba(255,225,77,0.35)'; ctx.fillRect(S.ox + x * z, S.oy + y * z, z, z); }
+    for (const [x, y] of c.px) { const fx = fixSet.has(x + ',' + y), fora = fx && mk && !mk[y * r.W + x]; if (fora) foraMk++; ctx.fillStyle = fx ? (fora ? 'rgba(255,0,255,0.3)' : 'rgba(255,0,255,0.9)') : 'rgba(255,225,77,0.35)'; ctx.fillRect(S.ox + x * z, S.oy + y * z, z, z); }
   }
-  $('sobInfo').textContent = r.F.size ? `Pele que escapa: ${r.F.size} pixels em ${manchas} mancha(s). Rosa = corrige, amarelo = fica; clique troca.` : 'Pele que escapa: nenhuma (amarelo = pele que fica).';
+  $('sobInfo').textContent = r.F.size ? `Pele que escapa: ${r.F.size} pixels em ${manchas} mancha(s). Rosa = corrige, amarelo = fica; clique troca.${foraMk ? ` Rosa clarinho (${foraMk}) = fora da máscara: não mexe.` : ''}` : 'Pele que escapa: nenhuma (amarelo = pele que fica).';
 }
 function pushUndoKey(k, entries) { if (!S.undo.has(k)) S.undo.set(k, []); S.undo.get(k).push(snap(entries)); S.redo.set(k, []); }
 function esticaRoupa(img, F, W, H) {
@@ -722,7 +722,8 @@ async function corrigeSobras(modo) {
     const k = `${S.anim}/${d}/${f}`, list = await loadFrameLayers(S.anim, d, f), F = new Set();
     // Com "fora do padrão" ligado, corrige também a borda rosa; as sobras de pele entram se estiverem à mostra (ou se o fora do padrão estiver desligado).
     // Pixels errados = sobras de pele + cores fora do padrão dentro da máscara (se houver máscara).
-    { const r = sobrasDoQuadro(list, k); if (r) r.F.forEach(i => F.add(i)); }
+    const mk = temMascara() ? S.mask : null;
+    { const r = sobrasDoQuadro(list, k); if (r) r.F.forEach(i => { if (!mk || mk[i]) F.add(i); }); }
     { const q = foraDoPadrao(list), bi = list.findIndex(c => c.layer === bl); if (q) for (const i of q.px) if (modo !== 'apagar' || q.owner[i] === bi) F.add(i); }
     if (!F.size) continue;
     if (modo === 'apagar') { const e = list.find(c => c.layer === bl).e; pushUndoKey(k, [e]); for (const i of F) e.img.data.fill(0, i * 4, i * 4 + 4); e.dirty = true; }
@@ -763,6 +764,8 @@ $('sobApagar').onclick = () => corrigeSobras('apagar');
 // uma cor fica "fora do padrão" quando está longe de todas elas. A distância é a do Lab, com a claridade pesando
 // metade: sombra e luz do mesmo azul passam, um amarelo no meio do azul não. Clicar numa cor marcada diz que ela é do padrão.
 S.mask = null; S.fpAceitas = new Set();
+// Com máscara pintada, cobrir/apagar mexem só dentro dela.
+function temMascara() { return !!(S.mask && S.mask.length === S.W * S.H && S.mask.some(v => v)); }
 function ensureMask() { if (!S.mask || S.mask.length !== S.W * S.H) S.mask = new Uint8Array(S.W * S.H); return S.mask; }
 function pintaMascara(p, on) {
   const m = ensureMask(), r = Math.floor((+$('mkSize').value - 1) / 2);
