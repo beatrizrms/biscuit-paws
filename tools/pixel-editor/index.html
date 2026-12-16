@@ -87,18 +87,17 @@
   <h3>Cores da camada</h3>
   <div id="palette"></div>
 
-  <h3>Sobras de pele <span class="mut">(<kbd>K</kbd>)</span></h3>
-  <div class="row"><button id="sobBtn" title="Mostra a pele da base que escapa da roupa (K). Rosa = vai corrigir; amarelo = fica (cabeça, mãos, tornozelos). Clique numa mancha para trocar.">🔍 mostrar sobras</button>
-    <select id="sobAlc" style="width:auto" title="Onde corrigir"><option value="quadro">este quadro</option><option value="direcao">esta direção</option><option value="animacao">animação toda</option></select></div>
-  <div class="row"><button id="sobCobrir" title="Estica a borda da camada selecionada (a roupa) por cima da pele rosa, levando o contorno e a sombra para a nova beirada">cobrir com a roupa</button><button id="sobApagar" title="Apaga a pele rosa da base (corpo)">apagar da base</button></div>
+  <h3>Pixels errados <span class="mut">(<kbd>K</kbd>)</span></h3>
+  <div class="row"><button id="sobBtn" title="Mostra os pixels errados (K): pele da base que escapa da roupa (rosa = corrige, amarelo = fica; clique troca) e, dentro da máscara, as cores que não combinam com a peça (borda rosa)">🔍 mostrar pixels errados</button></div>
   <div class="mut" id="sobInfo"></div>
-
-  <h3>Fora do padrão <span class="mut">(<kbd>J</kbd>)</span></h3>
-  <div class="row"><button id="fpBtn" title="Mostra os pixels dentro da máscara cuja cor não combina com as cores principais da área (J)">🎯 mostrar fora do padrão</button><button id="mkClr" title="Apaga a máscara inteira">limpar máscara</button></div>
+  <div class="mut" style="margin-top:4px">Para conferir as cores de uma área, pinte-a com a 🖌️ máscara (<kbd>N</kbd>; Shift+clique pega a peça inteira).</div>
   <div class="row"><span class="mut">pincel</span><select id="mkSize" style="width:auto"><option>1</option><option selected>3</option><option>5</option><option>9</option></select>
-    <span class="mut" title="Quanto uma cor pode se afastar das cores principais (mais claro ou mais escuro pesa menos que outra cor)">tolerância</span><input type="range" id="fpTol" min="5" max="60" value="22" style="width:70px"></div>
-  <div class="mut" id="fpInfo">Pinte a área com a 🖌️ máscara (<kbd>N</kbd>). Shift+clique pega a peça inteira.</div>
+    <span class="mut" title="Quanto uma cor pode se afastar das cores da peça (mais claro ou mais escuro pesa menos que outra cor)">tolerância</span><input type="range" id="fpTol" min="5" max="60" value="22" style="width:70px"></div>
+  <div class="row"><button id="mkClr" title="Apaga a máscara inteira">limpar máscara</button></div>
+  <div class="mut" id="fpInfo"></div>
   <div id="fpCores"></div>
+  <div class="row" style="margin-top:4px"><button id="sobCobrir" title="Estica a borda da camada selecionada (a roupa) por cima dos pixels errados, levando o contorno e a sombra para a nova beirada">cobrir com a roupa</button><button id="sobApagar" title="Apaga da base (corpo) os pixels errados que são dela">apagar da base</button>
+    <select id="sobAlc" style="width:auto" title="Onde corrigir"><option value="quadro">este quadro</option><option value="direcao">esta direção</option><option value="animacao">animação toda</option></select></div>
 
   <h3>Ver</h3>
   <div class="row">
@@ -140,9 +139,9 @@
     <kbd>B</kbd> lápis · <kbd>E</kbd> borracha (<kbd>Ctrl</kbd> = todas as camadas) · <kbd>G</kbd> balde · <kbd>I</kbd> conta-gotas<br>
     <kbd>Alt</kbd>+clique pega cor · botão direito apaga<br>
     roda do mouse = zoom · <kbd>Espaço</kbd>+arrastar = mover<br>
-    <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade · <kbd>K</kbd> sobras de pele<br>
+    <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade · <kbd>K</kbd> pixels errados<br>
     <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> salva<br>
-    <kbd>N</kbd> máscara · <kbd>J</kbd> fora do padrão<br>
+    <kbd>N</kbd> máscara<br>
     <kbd>M</kbd> seleção · <kbd>Ctrl+C</kbd> copia · <kbd>Ctrl+X</kbd> recorta · <kbd>Ctrl+V</kbd> cola na camada selecionada<br>
     colado: arraste ou setas (<kbd>Shift</kbd> = 8 px) · <kbd>Enter</kbd> fixa · <kbd>Esc</kbd> desiste · <kbd>Delete</kbd> apaga a seleção<br>
     Salvar grava no próprio arquivo; a versão anterior fica em <code>assets/_pixellab/_historico/</code>.
@@ -562,7 +561,7 @@ cv.addEventListener('mousedown', (ev) => {
   if (spaceDown || ev.button === 1) { panning = true; panStart = { x: ev.clientX - S.ox, y: ev.clientY - S.oy }; return; }
   const p = toPx(ev); if (!p) return;
   if (S.areaMode) { areaStart = p; S.area = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return; }
-  if (S.sobras && ev.button === 0 && !ev.altKey) { // sobras à mostra: clique numa mancha troca corrige/fica
+  if (S.sobras && S.tool !== 'mask' && ev.button === 0 && !ev.altKey) { // sobras à mostra: clique numa mancha troca corrige/fica
     const r = achaSobras(cur), i = r ? r.id[p.y * r.W + p.x] : -1;
     if (i >= 0) { const k = frameKey(), key = r.comps[i].key; if (!S.sobrasTroca.has(k)) S.sobrasTroca.set(k, new Set()); const s = S.sobrasTroca.get(k); s.has(key) ? s.delete(key) : s.add(key); draw(); return; }
   }
@@ -662,14 +661,14 @@ function sobrasDoQuadro(list, k) {
 }
 function desenhaSobras() {
   const r = sobrasDoQuadro(cur, frameKey());
-  if (!r) { $('sobInfo').textContent = baseLayer() ? 'Este quadro não tem roupa para comparar com a base.' : 'Este conjunto não tem camada base.'; return; }
+  if (!r) { $('sobInfo').textContent = baseLayer() ? 'Pele: este quadro não tem roupa para comparar com a base.' : 'Pele: este conjunto não tem camada base.'; return; }
   const z = S.zoom; let manchas = 0;
   for (const c of r.comps) {
     const fixSet = new Set(sobraPixels(c, r.troca.has(c.key)).map(p => p.join(',')));
     if (fixSet.size) manchas++;
     for (const [x, y] of c.px) { ctx.fillStyle = fixSet.has(x + ',' + y) ? 'rgba(255,0,255,0.9)' : 'rgba(255,225,77,0.35)'; ctx.fillRect(S.ox + x * z, S.oy + y * z, z, z); }
   }
-  $('sobInfo').textContent = r.F.size ? `${r.F.size} pixels em ${manchas} mancha(s) neste quadro. Rosa = corrige, amarelo = fica; clique troca.` : 'Nenhuma sobra neste quadro (amarelo = pele que fica).';
+  $('sobInfo').textContent = r.F.size ? `Pele que escapa: ${r.F.size} pixels em ${manchas} mancha(s). Rosa = corrige, amarelo = fica; clique troca.` : 'Pele que escapa: nenhuma (amarelo = pele que fica).';
 }
 function pushUndoKey(k, entries) { if (!S.undo.has(k)) S.undo.set(k, []); S.undo.get(k).push(snap(entries)); S.redo.set(k, []); }
 function esticaRoupa(img, F, W, H) {
@@ -693,8 +692,8 @@ function esticaRoupa(img, F, W, H) {
 }
 async function corrigeSobras(modo) {
   if (S.float) commitFloat();
-  const bl = baseLayer(); if (!bl) { flash('Este conjunto não tem camada base'); return; }
-  if (modo === 'cobrir' && S.active === bl.path) { flash('Selecione a camada da roupa para cobrir (não a base)'); return; }
+  const bl = baseLayer(); if (!bl && modo === 'apagar') { flash('Este conjunto não tem camada base'); return; }
+  if (modo === 'cobrir' && bl && S.active === bl.path) { flash('Selecione a camada da roupa para cobrir (não a base)'); return; }
   const alc = $('sobAlc').value;
   if (alc !== 'animacao' && mirrorBlocked()) return;
   const alvos = [];
@@ -703,14 +702,18 @@ async function corrigeSobras(modo) {
   else for (const d of (alc === 'direcao' ? [S.dir] : [...dirsForAnim()].filter(d => !mirrorOf(d)))) for (const f of framesDe(d)) alvos.push([d, f]);
   let px = 0, quadros = 0;
   for (const [d, f] of alvos) {
-    const k = `${S.anim}/${d}/${f}`, list = await loadFrameLayers(S.anim, d, f), r = sobrasDoQuadro(list, k);
-    if (!r || !r.F.size) continue;
-    if (modo === 'apagar') { const e = list.find(c => c.layer === bl).e; pushUndoKey(k, [e]); for (const i of r.F) e.img.data.fill(0, i * 4, i * 4 + 4); e.dirty = true; }
-    else { const e = list.find(c => c.layer.path === S.active).e; if (!e.img) continue; pushUndoKey(k, [e]); esticaRoupa(e.img, r.F, r.W, r.H); e.dirty = true; }
-    px += r.F.size; quadros++;
+    const k = `${S.anim}/${d}/${f}`, list = await loadFrameLayers(S.anim, d, f), F = new Set();
+    // Com "fora do padrão" ligado, corrige também a borda rosa; as sobras de pele entram se estiverem à mostra (ou se o fora do padrão estiver desligado).
+    // Pixels errados = sobras de pele + cores fora do padrão dentro da máscara (se houver máscara).
+    { const r = sobrasDoQuadro(list, k); if (r) r.F.forEach(i => F.add(i)); }
+    { const q = foraDoPadrao(list), bi = list.findIndex(c => c.layer === bl); if (q) for (const i of q.px) if (modo !== 'apagar' || q.owner[i] === bi) F.add(i); }
+    if (!F.size) continue;
+    if (modo === 'apagar') { const e = list.find(c => c.layer === bl).e; pushUndoKey(k, [e]); for (const i of F) e.img.data.fill(0, i * 4, i * 4 + 4); e.dirty = true; }
+    else { const e = list.find(c => c.layer.path === S.active).e; if (!e.img) continue; pushUndoKey(k, [e]); esticaRoupa(e.img, F, S.W, S.H); e.dirty = true; }
+    px += F.size; quadros++;
   }
   draw(); renderLayers(); renderPalette(); preview.reset();
-  flash(px ? `${modo === 'apagar' ? 'Apagado da base' : 'Coberto com a roupa'}: ${px} pixels em ${quadros} quadro(s). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'Nenhuma sobra para corrigir');
+  flash(px ? `${modo === 'apagar' ? 'Apagado da base' : 'Coberto com a roupa'}: ${px} pixels em ${quadros} quadro(s). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'Nada para corrigir');
 }
 // Mover a camada (Alt + setas): este quadro; com Shift, todos os quadros desta direção. Para ajustar um cabelo replicado.
 function shiftImg(img, dx, dy) {
@@ -733,7 +736,7 @@ async function moveLayer(dx, dy, wholeDir) {
   draw(); renderLayers(); renderPalette(); preview.reset();
   toast(`Camada movida 1 px ${dx < 0 ? '←' : dx > 0 ? '→' : dy < 0 ? '↑' : '↓'} (${n} quadro${n === 1 ? '' : 's'})`);
 }
-$('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle('on', S.sobras); if (!S.sobras) $('sobInfo').textContent = ''; draw(); };
+$('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle('on', S.sobras); if (!S.sobras) { $('sobInfo').textContent = ''; $('fpInfo').textContent = ''; $('fpCores').innerHTML = ''; fpLast = ''; } draw(); };
 $('sobCobrir').onclick = () => corrigeSobras('cobrir');
 $('sobApagar').onclick = () => corrigeSobras('apagar');
 
@@ -742,7 +745,7 @@ $('sobApagar').onclick = () => corrigeSobras('apagar');
 // As cores principais da área são as mais usadas (até cobrir 90% dos pixels, cada uma com pelo menos 2%);
 // uma cor fica "fora do padrão" quando está longe de todas elas. A distância é a do Lab, com a claridade pesando
 // metade: sombra e luz do mesmo azul passam, um amarelo no meio do azul não. Clicar numa cor marcada diz que ela é do padrão.
-S.mask = null; S.fp = false; S.fpAceitas = new Set();
+S.mask = null; S.fpAceitas = new Set();
 function ensureMask() { if (!S.mask || S.mask.length !== S.W * S.H) S.mask = new Uint8Array(S.W * S.H); return S.mask; }
 function pintaMascara(p, on) {
   const m = ensureMask(), r = Math.floor((+$('mkSize').value - 1) / 2);
@@ -762,30 +765,40 @@ function lab(k) {
   const t = (v) => v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
   return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
 }
-function foraDoPadrao() {
+function foraDoPadrao(list = cur) {
   if (!S.mask || S.mask.length !== S.W * S.H) return null;
-  const img = composite(cur), d = img.data, counts = new Map(); let total = 0;
-  for (let i = 0; i < S.W * S.H; i++) if (S.mask[i] && d[i * 4 + 3] >= 128) { const k = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]; counts.set(k, (counts.get(k) || 0) + 1); total++; }
+  // Dono de cada pixel: a camada visível de cima. O padrão vem das camadas donas de boa parte da área (>= 25%),
+  // olhando o quadro inteiro delas: assim uma máscara pequena em volta do defeito não transforma o defeito em padrão.
+  const N = S.W * S.H, owner = new Int16Array(N).fill(-1);
+  list.forEach((c, li) => { if (S.vis[c.layer.path] === false || !c.e.img) return; const d = c.e.img.data; for (let i = 0; i < N; i++) if (d[i * 4 + 3] >= 128) owner[i] = li; });
+  const d = composite(list).data, key = (i) => (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
+  const donos = new Map(); let total = 0;
+  for (let i = 0; i < N; i++) if (S.mask[i] && owner[i] >= 0) { donos.set(owner[i], (donos.get(owner[i]) || 0) + 1); total++; }
   if (!total) return null;
-  const ord = [...counts.entries()].sort((a, b) => b[1] - a[1]); const main = []; let acc = 0;
-  for (const [k, n] of ord) { if (acc >= total * 0.9 || n < total * 0.02) break; main.push(k); acc += n; }
-  S.fpAceitas.forEach(k => { if (counts.has(k) && !main.includes(k)) main.push(k); });
-  const tol = +$('fpTol').value, mainLab = main.map(lab), fora = new Map();
-  for (const [k, n] of ord) {
-    if (main.includes(k)) continue; const [L, A, B] = lab(k);
-    const dist = Math.min(...mainLab.map(([l, a, b]) => Math.hypot((L - l) * 0.5, A - a, B - b)));
-    if (dist > tol) fora.set(k, n);
+  const ref = new Set([...donos].filter(([, n]) => n >= total * 0.25).map(([li]) => li));
+  const counts = new Map(); let refTotal = 0;
+  for (let i = 0; i < N; i++) if (ref.has(owner[i])) { const k = key(i); counts.set(k, (counts.get(k) || 0) + 1); refTotal++; }
+  const main = [...counts].filter(([, n]) => n >= Math.max(3, refTotal * 0.004)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  S.fpAceitas.forEach(k => { if (!main.includes(k)) main.push(k); });
+  // Só confere a própria peça e o que vaza por baixo dela (a base); camada por cima (cabelo, coisa na mão) é de propósito.
+  const topo = Math.max(...ref), tol = +$('fpTol').value, mainLab = main.map(lab), fora = new Map(), dist = new Map(), px = [];
+  for (let i = 0; i < N; i++) {
+    if (!S.mask[i] || owner[i] < 0 || owner[i] > topo) continue; const k = key(i);
+    if (!dist.has(k)) { const [L, A, B] = lab(k); dist.set(k, main.includes(k) ? 0 : Math.min(Infinity, ...mainLab.map(([l, a, b]) => Math.hypot((L - l) * 0.5, A - a, B - b)))); }
+    if (dist.get(k) > tol) { fora.set(k, (fora.get(k) || 0) + 1); px.push(i); }
   }
-  const px = []; for (let i = 0; i < S.W * S.H; i++) if (S.mask[i] && d[i * 4 + 3] >= 128 && fora.has((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2])) px.push(i);
-  return { main, fora, px, total };
+  const nomes = [...ref].map(li => niceName(list[li].layer.name).replace(/<[^>]+>/g, ''));
+  return { main, fora, px, total, owner, nomes };
 }
 const mkCv = document.createElement('canvas');
 function desenhaMascara() {
-  if (!S.mask || S.mask.length !== S.W * S.H || !(S.tool === 'mask' || S.fp)) return;
+  const temMask = S.mask && S.mask.length === S.W * S.H && S.mask.some(v => v);
+  if (S.sobras && !temMask) { $('fpInfo').textContent = ''; if (fpLast) { $('fpCores').innerHTML = ''; fpLast = ''; } }
+  if (!temMask || !(S.tool === 'mask' || S.sobras)) return;
   mkCv.width = S.W; mkCv.height = S.H; const mx = mkCv.getContext('2d'), o = mx.createImageData(S.W, S.H);
-  for (let i = 0; i < S.W * S.H; i++) if (S.mask[i]) { o.data[i * 4] = 77; o.data[i * 4 + 1] = 210; o.data[i * 4 + 2] = 255; o.data[i * 4 + 3] = S.fp ? 45 : 90; }
+  for (let i = 0; i < S.W * S.H; i++) if (S.mask[i]) { o.data[i * 4] = 77; o.data[i * 4 + 1] = 210; o.data[i * 4 + 2] = 255; o.data[i * 4 + 3] = S.sobras ? 45 : 90; }
   mx.putImageData(o, 0, 0); ctx.drawImage(mkCv, S.ox, S.oy, S.W * S.zoom, S.H * S.zoom);
-  if (!S.fp) return;
+  if (!S.sobras) return;
   const r = foraDoPadrao(), z = S.zoom;
   if (r) {
     ctx.save(); ctx.lineWidth = z >= 6 ? 2 : 1;
@@ -798,18 +811,12 @@ let fpLast = '';
 function renderFp(r) {
   const sw = (k, n, cls) => `<div data-k="${k}" class="${cls}" style="background:#${k.toString(16).padStart(6, '0')}" title="#${k.toString(16).padStart(6, '0')}${n ? ' · ' + n + ' px' : ''}"></div>`;
   const html = !r ? '' : (r.fora.size ? '<div class="mut">Fora do padrão (clique = é do padrão):</div>' + [...r.fora].map(([k, n]) => sw(k, n, '')).join('') : '')
-    + '<div class="mut">Padrão da área' + (S.fpAceitas.size ? ' (tracejada = você aceitou; clique tira)' : '') + ':</div>' + (r ? r.main.map(k => sw(k, 0, S.fpAceitas.has(k) ? 'ok' : '')).join('') : '');
-  $('fpInfo').textContent = !r ? 'A máscara não cobre nenhum pixel visível neste quadro.' : r.px.length ? `${r.px.length} pixel(s) fora do padrão em ${r.total} da área (borda rosa).` : `Nenhum pixel fora do padrão em ${r.total} da área.`;
+    + '<div class="mut">Padrão' + (r ? ' (' + r.nomes.join(', ') + ')' : '') + (S.fpAceitas.size ? ', tracejada = você aceitou (clique tira)' : '') + ':</div>' + (r ? r.main.slice(0, 24).concat([...S.fpAceitas].filter(k => !r.main.slice(0, 24).includes(k))).map(k => sw(k, 0, S.fpAceitas.has(k) ? 'ok' : '')).join('') : '');
+  $('fpInfo').textContent = !r ? 'Máscara: não cobre nenhum pixel visível neste quadro.' : r.px.length ? `Máscara: ${r.px.length} pixel(s) com cor fora do padrão (borda rosa).` : `Máscara: nenhuma cor fora do padrão em ${r.total} pixels.`;
   if (html === fpLast) return; fpLast = html;
   $('fpCores').innerHTML = r ? html : '';
   $('fpCores').querySelectorAll('div[data-k]').forEach(el => el.onclick = () => { const k = +el.dataset.k; if (S.fpAceitas.has(k)) S.fpAceitas.delete(k); else if (r.fora.has(k)) S.fpAceitas.add(k); else return; draw(); });
 }
-$('fpBtn').onclick = () => {
-  S.fp = !S.fp; $('fpBtn').classList.toggle('on', S.fp);
-  if (S.fp && (!S.mask || !S.mask.some(v => v))) { setTool('mask'); flash('Pinte a área com a máscara (Shift+clique pega a peça inteira)'); }
-  if (!S.fp) { $('fpCores').innerHTML = ''; fpLast = ''; $('fpInfo').textContent = 'Pinte a área com a 🖌️ máscara (N). Shift+clique pega a peça inteira.'; }
-  draw();
-};
 $('mkClr').onclick = () => { S.mask = null; S.fpAceitas.clear(); $('fpCores').innerHTML = ''; fpLast = ''; draw(); };
 $('fpTol').oninput = () => draw();
 
@@ -891,7 +898,6 @@ window.addEventListener('keydown', (ev) => {
     const n = (order.indexOf(S.dir) + (k === 'arrowup' ? 1 : -1) + order.length) % order.length; pickDir(order[n]); openFrame();
   }
   else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick'); else if (k === 'm') setTool('sel'); else if (k === 'n') setTool('mask');
-  else if (k === 'j') $('fpBtn').click();
   else if (k === 's') $('solo').click();
   else if (k === 'k') $('sobBtn').click();
   else if (k === 'o') $('onion').click(); else if (k === 'h') $('grid').click(); else if (k === '0') $('fit').click();
