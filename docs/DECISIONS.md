@@ -1461,3 +1461,15 @@ Consequência:
 - Só andar e parada de mãos vazias usam as diagonais. Com bandeja, gato no colo ou caixas, e nas ações, o desenho fica no lado, porque as mãos (`data/hand_anchors.json`) só estão medidas nas 4 direções.
 - As folhas têm 8 linhas (`sheet.rows` em `data/character.json`): baixo, esquerda, direita, cima e as 4 diagonais. A animação sem diagonal desenhada (ação, sentada) repete o lado nelas. Noroeste e sudoeste são o espelho de nordeste e sudeste (decisão 320).
 - A prévia do criador gira pelas 8 direções.
+
+## 322. Varrer novo: sempre na diagonal, vassoura desenhada (dez/2026)
+- O varrer da protagonista tem arte própria (`sweep` em `data/character.json`), no lugar da pose de ação: 9 quadros, desenhados só nas diagonais.
+  - Sudeste e nordeste vieram do quadro de 12/12, animados e vestidos no PixelLab; sudoeste e noroeste são o espelho (decisão 320).
+- Ela varre sempre numa diagonal:
+  - de frente (olhando para baixo): sudeste ou sudoeste;
+  - de costas (olhando para cima): nordeste ou noroeste;
+  - de lado: a de cima quando a sujeira está mais de meio tile acima dos pés, senão a de baixo.
+  - O lado da diagonal é o lado da sujeira. Depois, ela fica parada na mesma diagonal.
+- A vassoura é uma camada própria (`mannequin.held`, arquivo `held_sweep.png`), desenhada por cima do cabelo e sem mudar de cor. Com ela, o jogo não põe mais a vassoura solta (`broom_hold`) presa às mãos; ela continua como reserva para uma pose sem a vassoura desenhada.
+- Nas linhas baixo, esquerda, direita e cima da folha, a animação feita só nas diagonais usa a diagonal mais próxima (`DIAG` em `scripts/import-mannequin.ts`).
+

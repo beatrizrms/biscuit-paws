@@ -52,7 +52,7 @@ import { darkness, formatClock, tintAt } from '../../core/time';
 import { ambienceOf } from '../../core/ambience';
 import { AmbienceLayer, type AmbienceActor } from '../AmbienceLayer';
 import type { Pose } from '../../core/appearance';
-import { poseTexture } from '../playerLook';
+import { poseHoldsTool, poseTexture } from '../playerLook';
 import { RoomView } from '../rooms/RoomView';
 import { SoundEvents } from '../audio/SoundEvents';
 import { InteractHint } from '../InteractHint';
@@ -4768,9 +4768,16 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.sweeping = true;
     services().audio.sfx('broom');
     const left = x < this.player.x;
-    this.player.face(left ? 'left' : 'right');
+    // O varrer é sempre numa diagonal: de costas (olhando para cima) nordeste ou noroeste, de frente sudeste ou
+    // sudoeste; de lado, a de cima quando a sujeira está acima dela. O lado da diagonal é o da sujeira.
+    const facing = this.player.facingDirection();
+    const back = facing === 'up' || (facing !== 'down' && y < this.player.y - SWEEP_UP_PX);
+    const view = `${back ? 'up' : 'down'}-${left ? 'left' : 'right'}` as const;
+    this.player.face(back ? 'up' : 'down');
     const posed = this.textures.exists(poseTexture('sweep'));
-    if (posed) void this.player.playAction('sweep', broom.sweepMs);
+    if (posed) void this.player.playAction('sweep', broom.sweepMs, view);
+    // A vassoura já vem desenhada na pose (camada da mão): o jogo só põe a poeira.
+    const drawn = posed && poseHoldsTool('sweep');
     // A vassoura na mão: o cabo vai onde estão as mãos no quadro atual da pose de ação, as cerdas no chão.
     // Inteira na frente dela, como quem segura: atrás do corpo, o cabo parecia atravessar a personagem.
     const hold = broom.hold;
@@ -4785,7 +4792,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         .setAngle(left ? BROOM_TILT : -BROOM_TILT)
         .setCrop(0, cropY, img.width, cropH)
         .setDepth(depth);
-    const tools = [half(this.player.depth + 1, 0, img.height)];
+    const tools = drawn ? [] : [half(this.player.depth + 1, 0, img.height)];
     const followHands = () => {
       // As mãos no quadro de agora (data/hand_anchors.json); sem a medida, a posição média da ação.
       const hand = this.player.handPoint();
@@ -5453,6 +5460,8 @@ const DISH_HAND_LIFT = 3;
 const CAT_SIDE_DROP = 5;
 /** Vassoura na mão: quanto ela deita além do desenho (graus). */
 const BROOM_TILT = 22;
+/** Olhando de lado, sujeira mais de meio tile acima dos pés: varre na diagonal de cima. */
+const SWEEP_UP_PX = 16;
 /** Câmera: quanto do caminho até ela anda a cada quadro (1 = presa nela, sem atraso). */
 const CAMERA_LERP = 0.14;
 /** Quantas moedinhas pulam de quem paga. */

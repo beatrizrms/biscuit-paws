@@ -15,7 +15,7 @@
     ]
   },
   "mannequin": {
-    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
+    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. held: animações com um objeto na mão em camada própria (held_<anim>.png, a vassoura do varrer), desenhada por cima do cabelo e sem mudar de cor. A animação desenhada só nas diagonais (varrer) usa a diagonal mais próxima nas linhas baixo, esquerda, direita e cima. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
     "basePath": "assets/characters/player_mannequin",
     "resolution": 2,
     "frameWidth": 112,
@@ -26,7 +26,8 @@
       "tray",
       "carry",
       "work",
-      "sit"
+      "sit",
+      "sweep"
     ],
     "frames": {
       "walk": 6,
@@ -34,18 +35,22 @@
       "tray": 8,
       "carry": 8,
       "work": 8,
-      "sit": 1
+      "sit": 1,
+      "sweep": 9
     },
     "poseAnim": {
       "tray": "tray",
       "cat": "carry",
-      "sweep": "work",
+      "sweep": "sweep",
       "wipe_table": "work",
       "operate": "work",
       "stir": "work",
       "wash": "work",
       "sit": "sit"
     },
+    "held": [
+      "sweep"
+    ],
     "outfits": {
       "hoodie": true
     },

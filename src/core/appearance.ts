@@ -68,6 +68,8 @@ export interface MannequinData {
   frames: Record<string, number>;
   /** Animação de cada pose do jogo. */
   poseAnim: Record<Pose, string>;
+  /** Animações com um objeto na mão em camada própria (held_<anim>.png): por cima do cabelo, sem mudar de cor. */
+  held?: string[];
   /** ID da roupa (top do criador) -> tem todas as animações (true) ou só a prévia de frente (false). */
   outfits: Record<string, boolean>;
   /** ID do penteado -> idem. "none" (careca) não precisa estar aqui. */
@@ -248,6 +250,7 @@ export function validateCharacter(data: CharacterData): string[] {
   if (!Number.isInteger(m.resolution) || m.resolution < 1) errors.push(`character: mannequin.resolution "${m.resolution}" (inteiro, 1 ou mais)`);
   if (m.frameWidth % m.resolution !== 0 || m.frameHeight % m.resolution !== 0) errors.push('character: mannequin: quadro precisa ser múltiplo de resolution');
   for (const pose of POSES) if (!m.anims.includes(m.poseAnim[pose])) errors.push(`character: mannequin: pose "${pose}" sem animação em anims`);
+  for (const anim of m.held ?? []) if (!m.anims.includes(anim)) errors.push(`character: mannequin.held: "${anim}" não está em anims`);
   if (!m.anims.includes('walk') || !m.anims.includes('idle')) errors.push('character: mannequin.anims precisa de walk e idle');
   for (const anim of m.anims) {
     const n = m.frames?.[anim];

@@ -25,10 +25,14 @@ const PIXELLAB = {
 type Dir = (typeof PIXELLAB)[keyof typeof PIXELLAB];
 /** Diagonal sem desenho na animação (ação, sentada): usa o lado. */
 const SIDE: Partial<Record<Dir, Dir>> = { 'south-west': 'west', 'north-west': 'west', 'south-east': 'east', 'north-east': 'east' };
+/** Lado ou frente sem desenho na animação feita só nas diagonais (varrer): a diagonal mais próxima. */
+const DIAG: Partial<Record<Dir, Dir>> = { south: 'south-east', west: 'south-west', east: 'south-east', north: 'north-east' };
 
 /** Peças completas: ID do criador -> pasta da camada (dentro de SRC). */
 const OUTFITS: Record<string, string> = { hoodie: 'items/top-look-moletom-4589cc24' };
 const HAIR: Record<string, string> = { braids: 'items/hair-hair-box-braids-7b16819e' };
+/** Objeto na mão em camada própria (mannequin.held): animação -> pasta da camada. */
+const HELD: Record<string, string> = { sweep: 'items/held-vassoura-curta' };
 
 /**
  * Animação do jogo -> animação do PixelLab (o nome antes do "-<id>" da pasta) e quais quadros usar.
@@ -40,6 +44,7 @@ const ANIM: Record<string, { name: string; pick?: number[]; hairFrom?: Partial<R
   tray: { name: 'tray' },
   carry: { name: 'tray' },
   work: { name: 'work' },
+  sweep: { name: 'sweep' },
   sit: { name: 'sit', pick: [5] },
 };
 
@@ -187,8 +192,13 @@ for (const anim of m.anims) {
   const want = m.frames[anim];
   if (!want || want > COLS) throw new Error(`mannequin.frames.${anim} precisa estar entre 1 e sheet.columns (${COLS})`);
   // Os quadros de cada direção: os escolhidos, ou os primeiros `want` (a direção com menos quadros repete o último).
-  // A direção desenhada de cada linha: a própria ou, na diagonal que a animação não tem, o lado.
-  const drawn = (dir: Dir): Dir => (frameCount(a.name, dir) || !SIDE[dir] ? dir : SIDE[dir]!);
+  // A direção desenhada de cada linha: a própria ou, na diagonal que a animação não tem, o lado (e, no lado que a
+  // animação feita só nas diagonais não tem, a diagonal).
+  const drawn = (dir: Dir): Dir => {
+    if (frameCount(a.name, dir)) return dir;
+    const alt = SIDE[dir] ?? DIAG[dir];
+    return alt && frameCount(a.name, alt) ? alt : dir;
+  };
   const picks = (dir: Dir) => {
     const n = frameCount(a.name, dir);
     if (!n) throw new Error(`${a.name}: sem a direção ${dir} no corpo (${SRC}/bare)`);
@@ -218,6 +228,19 @@ for (const anim of m.anims) {
       }),
     );
     writeFileSync(`${OUT}/hair_${id}_${anim}.png`, PNG.sync.write(sheet));
+    files++;
+  }
+  if (m.held?.includes(anim)) {
+    const layer = HELD[anim];
+    if (!layer) throw new Error(`mannequin.held: "${anim}" sem pasta no script (HELD)`);
+    const sheet = blank();
+    ROWS.map(drawn).forEach((dir, row) =>
+      picks(dir).forEach((f, col) => {
+        const held = readFrame(layer, a.name, dir, f);
+        if (held) put(held, sheet, col, row);
+      }),
+    );
+    writeFileSync(`${OUT}/held_${anim}.png`, PNG.sync.write(sheet));
     files++;
   }
 }

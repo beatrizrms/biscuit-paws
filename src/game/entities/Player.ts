@@ -145,16 +145,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else this.idle();
   }
 
-  /** Ação parada (varrer, lavar, operar, mexer, limpar a mesa): anima por `ms` e volta. */
-  async playAction(pose: Pose, ms: number): Promise<void> {
+  /**
+   * Ação parada (varrer, lavar, operar, mexer, limpar a mesa): anima por `ms` e volta. `view`: a linha desenhada
+   * (a diagonal, no varrer); sem ela, para onde ela olha.
+   */
+  async playAction(pose: Pose, ms: number, view: View = this.facing): Promise<void> {
     const key = poseTexture(pose);
     if (!this.scene.textures.exists(key)) return;
     this.acting = true;
     this.setVelocity(0, 0);
     this.anims.timeScale = 1; // a pose no ritmo dela, mesmo se ela vinha correndo
-    this.anims.play(`${key}-${this.facing}`, true);
+    this.anims.play(`${key}-${view}`, true);
     await new Promise<void>((resolve) => this.scene.time.delayedCall(ms, resolve));
     this.acting = false;
+    // Parada depois, na mesma linha da ação (a diagonal do varrer).
+    this.view = view;
     this.idle();
   }
 

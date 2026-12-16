@@ -58,6 +58,14 @@ const mqUrl = (file: string) => `${M.basePath}/${file}`;
 const outfitFile = (id: string, anim: string) => `outfit_${id}_${anim}.png`;
 const maskFile = (id: string, anim: string) => `outfit_${id}_${anim}_mask.png`;
 const hairFile = (id: string, anim: string) => `hair_${id}_${anim}.png`;
+const heldFile = (anim: string) => `held_${anim}.png`;
+/** A animação tem o objeto da mão desenhado em camada própria (mannequin.held: a vassoura do varrer). */
+const hasHeld = (anim: string) => (M.held ?? []).includes(anim);
+
+/** A pose já desenha o que a mão segura (o jogo não põe a ferramenta por cima). */
+export function poseHoldsTool(pose: Pose): boolean {
+  return hasHeld(M.poseAnim[pose]);
+}
 
 /** No Boot: o que o criador precisa, a frente de toda peça (+ máscara) e a caminhada das completas. */
 export function preloadCreatorLayers(load: Phaser.Loader.LoaderPlugin): void {
@@ -114,6 +122,9 @@ export function composeLayers(textures: Phaser.Textures.TextureManager, a: Appea
   };
   piece(outfitFile(outfit, anim), maskFile(outfit, anim), outfitFile(outfit, 'front'), maskFile(outfit, 'front'));
   if (hair) piece(hairFile(hair, anim), null, hairFile(hair, 'front'), null);
+  // O objeto na mão por último (por cima do cabelo), nas cores do desenho.
+  const held = hasHeld(anim) ? sourceOf(textures, heldFile(anim)) : null;
+  if (held) ctx.drawImage(held, 0, 0);
   return out;
 }
 
@@ -157,6 +168,7 @@ export async function buildPlayerTextures(scene: Phaser.Scene, a: Appearance): P
     files.push(hairFile(p.hairInGame, 'front'));
     for (const anim of M.anims) files.push(hairFile(p.hairInGame, anim));
   }
+  for (const anim of M.anims) if (hasHeld(anim)) files.push(heldFile(anim));
   await loadMq(scene, files);
   const sheets = new Map<string, HTMLCanvasElement>();
   const sheet = (anim: string) => sheets.get(anim) ?? sheets.set(anim, composeLayers(scene.textures, a, anim, true)).get(anim)!;
