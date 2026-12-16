@@ -1473,3 +1473,10 @@ Consequência:
 - A vassoura é uma camada própria (`mannequin.held`, arquivo `held_sweep.png`), desenhada por cima do cabelo e sem mudar de cor. Com ela, o jogo não põe mais a vassoura solta (`broom_hold`) presa às mãos; ela continua como reserva para uma pose sem a vassoura desenhada.
 - Nas linhas baixo, esquerda, direita e cima da folha, a animação feita só nas diagonais usa a diagonal mais próxima (`DIAG` em `scripts/import-mannequin.ts`).
 
+## 323. Cabelos novos: vestir só a parada e a ação, replicar o resto (dez/2026)
+- No PixelLab, cada cabelo novo é criado nas 8 direções (7 gerações) e vestido só na parada (de graça, é cópia) e na ação (cerca de 12). Vestir também a caminhada e a bandeja custaria até 32 cada.
+- As outras poses (caminhada, bandeja, varrer, sentada) saem de `npm run replicate-hair -- items/<pasta do cabelo>` (`scripts/replicate-hair.ts`):
+  - cada quadro recebe o cabelo da parada da mesma direção, deslocado pelo quanto a cabeça careca (as 30 linhas de cima do corpo) andou;
+  - as tranças não servem de guia, porque são longas e escondem o desencaixe.
+- O script só cria as animações que o cabelo ainda não tem: nunca apaga um ajuste feito no editor.
+- O ajuste fino fica no editor de pixels (Alt + setas move a camada; com Shift, a direção inteira). Onde a cabeça é desenhada diferente da parada (de lado na caminhada, de frente com o cabelo ao lado do rosto), o deslocamento sozinho não basta.
