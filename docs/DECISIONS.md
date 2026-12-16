@@ -1480,3 +1480,9 @@ Consequência:
   - as tranças não servem de guia, porque são longas e escondem o desencaixe.
 - O script só cria as animações que o cabelo ainda não tem: nunca apaga um ajuste feito no editor.
 - O ajuste fino fica no editor de pixels (Alt + setas move a camada; com Shift, a direção inteira). Onde a cabeça é desenhada diferente da parada (de lado na caminhada, de frente com o cabelo ao lado do rosto), o deslocamento sozinho não basta.
+
+## 324. Roupas da parada acompanham o corpo (dez/2026)
+- Nos looks novos da protagonista, o PixelLab vestiu a parada como cópia: um único quadro da roupa repetido nos 9, enquanto o corpo balança (no ↗ e no ↖ o tronco inclina até 3 px para o lado com os pés parados; de frente e de costas ele sobe 1 a 2 px ao respirar). A roupa ficava parada e o contorno do corpo vazava pela borda. O moletom, gerado junto com o corpo, não tinha o problema.
+- `npm run follow-base -- [animação] [conjunto] [--gravar]` (`scripts/follow-base.ts`) corrige: para cada roupa (top, bottoms, shoes) e direção em que a roupa é o mesmo desenho em todos os quadros, escolhe como referência o quadro em que menos corpo vaza pela borda e, nos outros, move a roupa o tanto que o corpo andou. Para o lado, medido em cada altura (faixa de 9 linhas), para o tronco inclinar e o pé ficar; para cima e para baixo, medido na cabeça e nos pés e variando entre os dois. Sem `--gravar` só mostra o que faria; com ele, a versão anterior vai para `assets/_pixellab/_historico/`.
+- Roupa que já anima sozinha (o desenho muda de forma entre os quadros) e roupa retocada no editor ficam de fora. No editor, o botão "acompanhar a base" faz o mesmo para a camada selecionada, tomando o quadro atual como o certo.
+- Aplicado na parada da protagonista feminina: 310 quadros em 7 looks. O blazer no ↗ (retocado à mão) ficou para o editor.

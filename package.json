@@ -29,7 +29,8 @@
     "minigames": "tsx scripts/import-minigames.ts",
     "lineup": "tsx scripts/character-lineup.ts",
     "hands": "tsx scripts/measure-hands.ts",
-    "replicate-hair": "tsx scripts/replicate-hair.ts"
+    "replicate-hair": "tsx scripts/replicate-hair.ts",
+    "follow-base": "tsx scripts/follow-base.ts"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.0",
