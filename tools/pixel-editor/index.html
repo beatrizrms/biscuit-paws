@@ -687,6 +687,27 @@ async function corrigeSobras(modo) {
   draw(); renderLayers(); renderPalette(); preview.reset();
   flash(px ? `${modo === 'apagar' ? 'Apagado da base' : 'Coberto com a roupa'}: ${px} pixels em ${quadros} quadro(s). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'Nenhuma sobra para corrigir');
 }
+// Mover a camada (Alt + setas): este quadro; com Shift, todos os quadros desta direção. Para ajustar um cabelo replicado.
+function shiftImg(img, dx, dy) {
+  const src = new Uint8ClampedArray(img.data); img.data.fill(0);
+  for (let y = 0; y < S.H; y++) for (let x = 0; x < S.W; x++) {
+    const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= S.W || Y >= S.H) continue;
+    const o = (y * S.W + x) * 4; img.data.set(src.subarray(o, o + 4), (Y * S.W + X) * 4);
+  }
+}
+async function moveLayer(dx, dy, wholeDir) {
+  if (S.float) commitFloat();
+  const c = editable(); if (!c) return;
+  const frames = wholeDir ? (() => { const fr = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a && l.anims[a][S.dir]) l.anims[a][S.dir].forEach(x => fr.add(x)); }); return [...fr].sort(); })() : [S.frames[S.frame]];
+  let n = 0;
+  for (const fr of frames) {
+    const k = `${S.anim}/${S.dir}/${fr}`, list = await loadFrameLayers(S.anim, S.dir, fr), e = list.find(x => x.layer.path === S.active)?.e;
+    if (!e || !e.img) continue;
+    pushUndoKey(k, [e]); shiftImg(e.img, dx, dy); e.dirty = true; n++;
+  }
+  draw(); renderLayers(); renderPalette(); preview.reset();
+  toast(`Camada movida 1 px ${dx < 0 ? '←' : dx > 0 ? '→' : dy < 0 ? '↑' : '↓'} (${n} quadro${n === 1 ? '' : 's'})`);
+}
 $('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle('on', S.sobras); if (!S.sobras) $('sobInfo').textContent = ''; draw(); };
 $('sobCobrir').onclick = () => corrigeSobras('cobrir');
 $('sobApagar').onclick = () => corrigeSobras('apagar');
@@ -758,6 +779,7 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'delete' || k === 'backspace') { ev.preventDefault(); deleteSel(); return; }
   if (k === 'escape') { if (S.float) S.float = null; else S.sel = null; draw(); return; }
   if (k === 'enter' && S.float) { commitFloat(); return; }
+  if (ev.altKey && k.startsWith('arrow')) { ev.preventDefault(); const st = 1; moveLayer(k === 'arrowleft' ? -st : k === 'arrowright' ? st : 0, k === 'arrowup' ? -st : k === 'arrowdown' ? st : 0, ev.shiftKey); return; }
   if (S.float && k.startsWith('arrow')) { ev.preventDefault(); const st = ev.shiftKey ? 8 : 1; if (k === 'arrowleft') S.float.x -= st; else if (k === 'arrowright') S.float.x += st; else if (k === 'arrowup') S.float.y -= st; else S.float.y += st; draw(); return; }
   if (k === ' ') { spaceDown = true; cv.style.cursor = 'grab'; ev.preventDefault(); return; }
   if (k === 'c' && !S.comparing) { S.comparing = true; draw(); return; }
