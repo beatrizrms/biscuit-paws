@@ -1,4 +1,4 @@
-// npm run follow-base -- [animação] [conjunto] [--gravar]
+// npm run follow-base -- [animação] [conjunto] [--gravar] [--item=<início do nome>] [--dir=<direção>] [--ref=<quadro>]
 // Faz as roupas acompanharem o corpo (bare) quadro a quadro numa animação (decisão 324).
 // Nos looks novos da protagonista, a parada (idle) veio com um único quadro repetido nos 9, enquanto o corpo
 // balança e inclina (o tronco vai até 3 px para o lado e os pés ficam). Para cada roupa e direção:
@@ -8,7 +8,11 @@
 // É o mesmo cálculo do botão "acompanhar a base" do editor de pixels. Sem --gravar só mostra o que faria.
 // Com --gravar, a versão anterior de cada quadro vai para assets/_pixellab/_historico/<data>/ (como o editor faz).
 // Só mexe em roupas (top, bottoms, shoes); cabelo tem o próprio script (replicate-hair).
+// Roupa que muda de quadro a quadro (já anima, ou foi retocada no editor) fica de fora. Para refazer uma direção
+// assim a partir de um quadro bom, diga qual com --ref (número do quadro como no editor, de 1 a 9): os outros quadros
+// passam a ser esse, movido junto com o corpo (os retoques deles se perdem; ficam no _historico).
 // Exemplo: npm run follow-base -- idle assets/_pixellab/personagens/protagonista_v2/feminina --gravar
+// Exemplo: npm run follow-base -- idle --item=top-look-blazer --dir=north-east --ref=1 --gravar
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { PNG } from 'pngjs';
@@ -16,6 +20,9 @@ import { PNG } from 'pngjs';
 const args = process.argv.slice(2);
 const gravar = args.includes('--gravar');
 const [animName = 'idle', set = 'assets/_pixellab/personagens/protagonista_v2/feminina'] = args.filter((a) => !a.startsWith('--'));
+const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const soItem = opt('item'), soDir = opt('dir'), refForcado = opt('ref') ? +opt('ref')! - 1 : null;
+if (refForcado !== null && (!soItem || !soDir)) throw new Error('--ref precisa de --item e --dir');
 const ROOT = 'assets/_pixellab';
 /** Maior deslocamento procurado, em pixels da arte. */
 const R = 6;
@@ -138,20 +145,22 @@ const bodyAnim = animDir(`${set}/bare/animations`);
 if (!bodyAnim) throw new Error(`o corpo não tem a animação ${animName}`);
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 let total = 0;
-for (const item of readdirSync(`${set}/items`).filter((i) => /^(top|bottoms|shoes)/.test(i)).sort()) {
+for (const item of readdirSync(`${set}/items`).filter((i) => /^(top|bottoms|shoes)/.test(i) && (!soItem || i.startsWith(soItem))).sort()) {
   const anim = animDir(`${set}/items/${item}/animations`);
   if (!anim) continue;
   const resumo: string[] = [];
   for (const dir of readdirSync(`${set}/items/${item}/animations/${anim}`).sort()) {
     const cdir = `${set}/items/${item}/animations/${anim}/${dir}`, bdir = `${set}/bare/animations/${bodyAnim}/${dir}`;
-    if (!existsSync(bdir)) continue;
+    if (!existsSync(bdir) || (soDir && dir !== soDir)) continue;
     const frames = readdirSync(cdir).filter((f) => f.endsWith('.png') && existsSync(`${bdir}/${f}`)).sort();
     if (frames.length < 2) continue;
     const body = frames.map((f) => read(`${bdir}/${f}`)), cloth = frames.map((f) => read(`${cdir}/${f}`));
-    const own = staticShifts(cloth);
+    const forcado = refForcado !== null;
+    if (forcado && !cloth[refForcado]) throw new Error(`${dir} não tem o quadro ${refForcado + 1}`);
+    const own = forcado ? frames.map((): [number, number] => [0, 0]) : staticShifts(cloth);
     if (!own) continue; // a roupa já anima sozinha nesta direção
     const leaks = frames.map((_, i) => leak(body[i]!, cloth[i]!));
-    const ref = leaks.indexOf(Math.min(...leaks));
+    const ref = forcado ? refForcado : leaks.indexOf(Math.min(...leaks));
     const moves: string[] = [];
     let changed = 0;
     for (let i = 0; i < frames.length; i++) {
@@ -162,16 +171,17 @@ for (const item of readdirSync(`${set}/items`).filter((i) => /^(top|bottoms|shoe
       const rows = [...m.dx.keys()].filter((y) => { for (let x = 0; x < body[i]!.width; x++) if (op(cloth[ref]!, x, y)) return true; return false; });
       const lado = rows.map((y) => m.dx[y]!), alto = rows.map((y) => m.dy[y]!);
       moves.push(`${Math.min(...lado)}..${Math.max(...lado)}${alto.some((v) => v) ? `↕${Math.min(...alto)}..${Math.max(...alto)}` : ''}`);
-      if (!ox && !oy && rows.every((y) => !m.dx[y] && !m.dy[y])) continue;
+      if (!forcado && !ox && !oy && rows.every((y) => !m.dx[y] && !m.dy[y])) continue;
       changed++;
       if (!gravar) continue;
       const file = `${cdir}/${frames[i]}`, bak = join(ROOT, '_historico', stamp, relative(ROOT, file));
       mkdirSync(dirname(bak), { recursive: true });
       copyFileSync(file, bak);
-      writeFileSync(file, PNG.sync.write(moveRows(cloth[i]!, m.dx, m.dy, ox, oy)));
+      // com --ref, o quadro novo sai da referência; senão, do próprio quadro (que é a referência deslocada)
+      writeFileSync(file, PNG.sync.write(moveRows(forcado ? cloth[ref]! : cloth[i]!, m.dx, m.dy, ox, oy)));
     }
     total += changed;
-    if (changed) resumo.push(`  ${dir}: ref ${frames[ref]!.replace(/\D/g, '').replace(/^0+(?=\d)/, '')}, ${changed} quadro(s) [${moves.join(' ')}]`);
+    if (changed) resumo.push(`  ${dir}: ref ${frames[ref]!.replace(/\D/g, '').replace(/^0+(?=\d)/, '')}, ${changed} quadro(s) [${moves.join(' ')}]${forcado ? ` (corpo vazando antes: ${leaks.join(' ')})` : ''}`);
   }
   if (resumo.length) console.log(`${item}\n${resumo.join('\n')}`);
 }

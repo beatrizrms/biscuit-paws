@@ -326,6 +326,7 @@ async function openFrame(fit) {
     if (c.e.path) { const k = 'CMP:' + c.e.path; if (!S.cache.has(k)) S.cache.set(k, { img: await loadImageData(c.e.path, 'original') }); img = S.cache.get(k).img; }
     cmpCur.push({ layer: c.layer, twin: c.layer, e: img ? { img } : c.e, orig: !!img });
   }
+  if (S.maskQ) { const m = await mascaraDoQuadro(S.dir, fr); if (m) S.mask = m; }
   renderLayers(); renderPalette(); if (fit) fitView(); draw(); updatePath(); preview.reset();
 }
 
@@ -731,9 +732,16 @@ async function corrigeSobras(modo) {
     const k = `${S.anim}/${d}/${f}`, list = await loadFrameLayers(S.anim, d, f), F = new Set();
     // Com "fora do padrão" ligado, corrige também a borda rosa; as sobras de pele entram se estiverem à mostra (ou se o fora do padrão estiver desligado).
     // Pixels errados = sobras de pele + cores fora do padrão dentro da máscara (se houver máscara).
-    const mk = temMascara() ? S.mask : null;
+    // A máscara foi pintada num quadro; nos outros ela anda junto com o corpo (a base inclina e respira).
+    const mk = await mascaraDoQuadro(d, f);
     { const r = sobrasDoQuadro(list, k); if (r) r.F.forEach(i => { if (!mk || mk[i]) F.add(i); }); }
-    { const q = foraDoPadrao(list), bi = list.findIndex(c => c.layer === bl); if (q) for (const i of q.px) if (modo !== 'apagar' || q.owner[i] === bi) F.add(i); }
+    // Cobrir: pixel da base fora do padrão só se estiver entre pedaços da roupa (contorno do corpo do lado de fora fica).
+    const roupa = modo === 'cobrir' ? list.find(c => c.layer.path === S.active)?.e.img : null;
+    const temRoupa = (x, y) => x >= 0 && y >= 0 && x < S.W && y < S.H && roupa.data[(y * S.W + x) * 4 + 3] >= 128;
+    const entre = (i) => { const x = i % S.W, y = Math.floor(i / S.W), v = (dx, dy) => { for (let t = 1; t <= 4; t++) if (temRoupa(x + dx * t, y + dy * t)) return true; return false; };
+      return (v(-1, 0) && v(1, 0)) || (v(0, -1) && v(0, 1)); };
+    { const q = mk && foraDoPadrao(list, mk), bi = list.findIndex(c => c.layer === bl); if (q) for (const i of q.px) {
+      if (modo === 'apagar') { if (q.owner[i] === bi) F.add(i); } else if (q.owner[i] !== bi || (roupa && entre(i))) F.add(i); } }
     if (!F.size) continue;
     if (modo === 'apagar') { const e = list.find(c => c.layer === bl).e; pushUndoKey(k, [e]); for (const i of F) e.img.data.fill(0, i * 4, i * 4 + 4); e.dirty = true; }
     else { const e = list.find(c => c.layer.path === S.active).e; if (!e.img) continue; pushUndoKey(k, [e]); esticaRoupa(e.img, F, S.W, S.H); e.dirty = true; }
@@ -831,10 +839,26 @@ $('acompBase').onclick = acompanharBase;
 // As cores principais da área são as mais usadas (até cobrir 90% dos pixels, cada uma com pelo menos 2%);
 // uma cor fica "fora do padrão" quando está longe de todas elas. A distância é a do Lab, com a claridade pesando
 // metade: sombra e luz do mesmo azul passam, um amarelo no meio do azul não. Clicar numa cor marcada diz que ela é do padrão.
-S.mask = null; S.fpAceitas = new Set();
+S.mask = null; S.maskOrig = null; S.maskQ = null; S.fpAceitas = new Set();
 // Com máscara pintada, cobrir/apagar mexem só dentro dela.
 function temMascara() { return !!(S.mask && S.mask.length === S.W * S.H && S.mask.some(v => v)); }
-function ensureMask() { if (!S.mask || S.mask.length !== S.W * S.H) S.mask = new Uint8Array(S.W * S.H); return S.mask; }
+function ensureMask() { // pintar ancora a máscara no quadro atual
+  if (!S.mask || S.mask.length !== S.W * S.H) S.mask = new Uint8Array(S.W * S.H);
+  S.maskOrig = S.mask; S.maskQ = { anim: S.anim, dir: S.dir, frame: S.frames[S.frame] }; return S.mask;
+}
+// A máscara no quadro (d, f): deslocada pelo quanto a base andou desde o quadro em que foi pintada
+// (para o lado em cada altura, como em "acompanhar a base"). Outra direção ou animação: fica onde está na tela.
+async function mascaraDoQuadro(d, f) {
+  const o = S.maskOrig || S.mask, q = S.maskQ;
+  if (!o || o.length !== S.W * S.H || !o.some(v => v)) return null;
+  if (!q || q.anim !== S.anim || q.dir !== d || q.frame === f) return o;
+  const bl = baseLayer(); if (!bl) return o;
+  const A = (await loadFrameLayers(S.anim, d, q.frame)).find(c => c.layer === bl)?.e.img, B = (await loadFrameLayers(S.anim, d, f)).find(c => c.layer === bl)?.e.img;
+  if (!A || !B) return o;
+  const by = melhorDesloc(B, A)[1], dxs = deslocPorLinha(B, A, by), m = new Uint8Array(S.W * S.H);
+  for (let y = 0; y < S.H; y++) for (let x = 0; x < S.W; x++) { const X = x - dxs[y], Y = y - by; if (X >= 0 && Y >= 0 && X < S.W && Y < S.H) m[y * S.W + x] = o[Y * S.W + X]; }
+  return m;
+}
 function pintaMascara(p, on) {
   const m = ensureMask(), r = Math.floor((+$('mkSize').value - 1) / 2);
   for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) if (x >= 0 && y >= 0 && x < S.W && y < S.H) m[y * S.W + x] = on ? 1 : 0;
@@ -853,15 +877,15 @@ function lab(k) {
   const t = (v) => v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
   return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
 }
-function foraDoPadrao(list = cur) {
-  if (!S.mask || S.mask.length !== S.W * S.H) return null;
+function foraDoPadrao(list = cur, mask = S.mask) {
+  if (!mask || mask.length !== S.W * S.H) return null;
   // Dono de cada pixel: a camada visível de cima. O padrão vem das camadas donas de boa parte da área (>= 25%),
   // olhando o quadro inteiro delas: assim uma máscara pequena em volta do defeito não transforma o defeito em padrão.
   const N = S.W * S.H, owner = new Int16Array(N).fill(-1);
   list.forEach((c, li) => { if (S.vis[c.layer.path] === false || !c.e.img) return; const d = c.e.img.data; for (let i = 0; i < N; i++) if (d[i * 4 + 3] >= 128) owner[i] = li; });
   const d = composite(list).data, key = (i) => (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
   const donos = new Map(); let total = 0;
-  for (let i = 0; i < N; i++) if (S.mask[i] && owner[i] >= 0) { donos.set(owner[i], (donos.get(owner[i]) || 0) + 1); total++; }
+  for (let i = 0; i < N; i++) if (mask[i] && owner[i] >= 0) { donos.set(owner[i], (donos.get(owner[i]) || 0) + 1); total++; }
   if (!total) return null;
   const ref = new Set([...donos].filter(([, n]) => n >= total * 0.25).map(([li]) => li));
   const counts = new Map(); let refTotal = 0;
@@ -871,7 +895,7 @@ function foraDoPadrao(list = cur) {
   // Só confere a própria peça e o que vaza por baixo dela (a base); camada por cima (cabelo, coisa na mão) é de propósito.
   const topo = Math.max(...ref), tol = +$('fpTol').value, mainLab = main.map(lab), fora = new Map(), dist = new Map(), px = [];
   for (let i = 0; i < N; i++) {
-    if (!S.mask[i] || owner[i] < 0 || owner[i] > topo) continue; const k = key(i);
+    if (!mask[i] || owner[i] < 0 || owner[i] > topo) continue; const k = key(i);
     if (!dist.has(k)) { const [L, A, B] = lab(k); dist.set(k, main.includes(k) ? 0 : Math.min(Infinity, ...mainLab.map(([l, a, b]) => Math.hypot((L - l) * 0.5, A - a, B - b)))); }
     if (dist.get(k) > tol) { fora.set(k, (fora.get(k) || 0) + 1); px.push(i); }
   }
@@ -905,7 +929,7 @@ function renderFp(r) {
   $('fpCores').innerHTML = r ? html : '';
   $('fpCores').querySelectorAll('div[data-k]').forEach(el => el.onclick = () => { const k = +el.dataset.k; if (S.fpAceitas.has(k)) S.fpAceitas.delete(k); else if (r.fora.has(k)) S.fpAceitas.add(k); else return; draw(); });
 }
-$('mkClr').onclick = () => { S.mask = null; S.fpAceitas.clear(); $('fpCores').innerHTML = ''; fpLast = ''; draw(); };
+$('mkClr').onclick = () => { S.mask = null; S.maskOrig = null; S.maskQ = null; S.fpAceitas.clear(); $('fpCores').innerHTML = ''; fpLast = ''; draw(); };
 $('fpTol').oninput = () => draw();
 
 // toast: aviso curto no meio de baixo da tela (copiar, colar...)
