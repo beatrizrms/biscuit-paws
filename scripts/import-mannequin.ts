@@ -167,12 +167,12 @@ function shifted(p: PNG, dx: number, dy: number): PNG {
 }
 
 /**
- * Cabelo de um quadro. Quando a camada do cabelo não tem a animação (a sentada), usa o cabelo da parada, da direção
- * (ou a de ANIM.hairFrom), encaixado pelo topo da cabeça.
+ * Cabelo de um quadro. Quando a camada do cabelo não tem esse quadro (a sentada tem buracos), usa o cabelo da parada,
+ * da direção (ou a de ANIM.hairFrom), encaixado pelo topo da cabeça.
  */
 function hairFrame(layer: string, name: string, dir: Dir, f: number, body: PNG, hairFrom?: Partial<Record<Dir, Dir>>): PNG | null {
   const own = readFrame(layer, name, dir, f);
-  if (own || animDir(layer, name)) return own;
+  if (own) return own;
   const from: Dir = hairFrom?.[dir] ?? dir;
   const idleBody = readFrame('bare', 'idle', from, 0);
   const idleHair = readFrame(layer, 'idle', from, 0);
