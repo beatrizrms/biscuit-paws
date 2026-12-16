@@ -626,7 +626,8 @@ function achaSobras(list) {
   const bl = baseLayer(); const b = bl && list.find(c => c.layer === bl); if (!b || !b.e.img) return null;
   const W = b.e.img.width, H = b.e.img.height, bd = b.e.img.data, cover = new Uint8Array(W * H);
   let temRoupa = false;
-  for (const c of list) if (c.layer !== bl && c.e.img) { temRoupa = true; const d = c.e.img.data; for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] >= 128) cover[i] = 1; }
+  // Só camadas visíveis cobrem a pele: um cabelo escondido não pode esconder a pele que escapa da roupa.
+  for (const c of list) if (c.layer !== bl && c.e.img && S.vis[c.layer.path] !== false) { temRoupa = true; const d = c.e.img.data; for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] >= 128) cover[i] = 1; }
   if (!temRoupa) return null; // quadro sem roupa desenhada: nada para comparar
   const skin = (x, y) => x >= 0 && y >= 0 && x < W && y < H && bd[(y * W + x) * 4 + 3] >= 128 && !cover[y * W + x];
   let maxY = 0; for (let i = 0; i < W * H; i++) if (cover[i]) maxY = Math.floor(i / W);
@@ -641,13 +642,29 @@ function achaSobras(list) {
   const rowW = []; let topY = -1;
   for (let y = 0; y < H; y++) { let a = -1, z = -1; for (let x = 0; x < W; x++) if (bd[(y * W + x) * 4 + 3] >= 128) { if (a < 0) a = x; z = x; } rowW.push(a < 0 ? 0 : z - a + 1); if (a >= 0 && topY < 0) topY = y; }
   let neckY = topY + 10; for (let y = topY + 10; y < Math.min(H, topY + 40); y++) if (rowW[y] && rowW[y] < rowW[neckY]) neckY = y;
+  // Partes grossas (sobram numa abertura 3x3: mão, antebraço) x finas (contorno vazando, até 2 px de largura).
+  const core = new Uint8Array(W * H), grosso = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let ok = skin(x, y); for (let dy = -1; ok && dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!skin(x + dx, y + dy)) { ok = false; break; } if (ok) core[y * W + x] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (core[y * W + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) grosso[Y * W + X] = 1; }
+  const fora = (x, y) => x < 0 || y < 0 || x >= W || y >= H || (bd[(y * W + x) * 4 + 3] < 128 && !cover[y * W + x]);
   const comps = raw.map((c) => {
     let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const [x, y] of c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, ankle = y0 >= maxY - 14 || (h <= 5 && y0 > (neckY + maxY) / 2 + 10); // tornozelo entre a barra e o tênis (também o do pé levantado): fica inteiro
     const head = y0 <= neckY && (y1 <= neckY + 3 || c.length >= 60); // rosto, orelhas, pescoço
     const hand = c.length >= 10 && w >= 3 && h <= 18 && w / h >= 0.45 && (y0 > neckY + 4 || c.length / (w * h) >= 0.55); // bloco abaixo do pescoço, ou bloco cheio (mão esticada)
     const keep = head || hand || ankle;
-    const fix = keep ? [] : c.slice();
+    // Mancha presa dentro da roupa (não encosta no fundo) é buraco: corrige inteira. Senão corrige só as partes finas.
+    const exposta = c.some(([x, y]) => fora(x + 1, y) || fora(x - 1, y) || fora(x, y + 1) || fora(x, y - 1));
+    let fix = keep ? [] : exposta ? null : c.slice();
+    if (!fix) { // pedaços finos: ponta curta (até 4 px) grudada numa parte grossa fica (dedo, nó da mão); faixa comprida ou solta corrige
+      fix = []; const fino = new Set(c.filter(([x, y]) => !grosso[y * W + x]).map(([x, y]) => y * W + x)), visto = new Set();
+      for (const i0 of fino) {
+        if (visto.has(i0)) continue; const g = [], st = [i0]; visto.add(i0); let gruda = false;
+        while (st.length) { const i = st.pop(), x = i % W, y = (i - x) / W; g.push([x, y]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; if (grosso[j] && skin(X, Y)) gruda = true; if (fino.has(j) && !visto.has(j)) { visto.add(j); st.push(j); } } }
+        if (!(gruda && g.length <= 4)) fix.push(...g);
+      }
+    }
     return { key: c[0][0] + ',' + c[0][1], px: c, fix };
   });
   return { W, H, comps, id };
