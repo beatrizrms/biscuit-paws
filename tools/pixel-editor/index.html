@@ -142,6 +142,7 @@
     <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade · <kbd>K</kbd> pixels errados<br>
     <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> salva<br>
     <kbd>N</kbd> máscara<br>
+    <kbd>Alt</kbd>+setas move a camada neste quadro · <kbd>Shift</kbd>+setas em todos os quadros da direção<br>
     <kbd>M</kbd> seleção · <kbd>Ctrl+C</kbd> copia · <kbd>Ctrl+X</kbd> recorta · <kbd>Ctrl+V</kbd> cola na camada selecionada<br>
     colado: arraste ou setas (<kbd>Shift</kbd> = 8 px) · <kbd>Enter</kbd> fixa · <kbd>Esc</kbd> desiste · <kbd>Delete</kbd> apaga a seleção<br>
     Salvar grava no próprio arquivo; a versão anterior fica em <code>assets/_pixellab/_historico/</code>.
@@ -741,7 +742,7 @@ async function corrigeSobras(modo) {
   draw(); renderLayers(); renderPalette(); preview.reset();
   flash(px ? `${modo === 'apagar' ? 'Apagado da base' : 'Coberto com a roupa'}: ${px} pixels em ${quadros} quadro(s). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'Nada para corrigir');
 }
-// Mover a camada (Alt + setas): este quadro; com Shift, todos os quadros desta direção. Para ajustar um cabelo replicado.
+// Mover a camada (Alt + setas): este quadro; Shift + setas (ou Alt + Shift), todos os quadros desta direção. Para ajustar um cabelo replicado.
 function shiftImg(img, dx, dy) {
   const src = new Uint8ClampedArray(img.data); img.data.fill(0);
   for (let y = 0; y < S.H; y++) for (let x = 0; x < S.W; x++) {
@@ -976,6 +977,8 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'enter' && S.float) { commitFloat(); return; }
   if (ev.altKey && k.startsWith('arrow')) { ev.preventDefault(); const st = 1; moveLayer(k === 'arrowleft' ? -st : k === 'arrowright' ? st : 0, k === 'arrowup' ? -st : k === 'arrowdown' ? st : 0, ev.shiftKey); return; }
   if (S.float && k.startsWith('arrow')) { ev.preventDefault(); const st = ev.shiftKey ? 8 : 1; if (k === 'arrowleft') S.float.x -= st; else if (k === 'arrowright') S.float.x += st; else if (k === 'arrowup') S.float.y -= st; else S.float.y += st; draw(); return; }
+  // Shift + setas: move a camada em todos os quadros desta direção (Alt + Shift troca o idioma do teclado no Windows e o Alt se perde)
+  if (ev.shiftKey && k.startsWith('arrow')) { ev.preventDefault(); moveLayer(k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0, true); return; }
   if (k === ' ') { spaceDown = true; cv.style.cursor = 'grab'; ev.preventDefault(); return; }
   if (k === 'c' && !S.comparing) { S.comparing = true; draw(); return; }
   if (k === 'arrowright') { $('fNext').click(); ev.preventDefault(); }
