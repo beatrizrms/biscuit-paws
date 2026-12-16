@@ -619,13 +619,11 @@ function achaSobras(list) {
   let neckY = topY + 10; for (let y = topY + 10; y < Math.min(H, topY + 40); y++) if (rowW[y] && rowW[y] < rowW[neckY]) neckY = y;
   const comps = raw.map((c) => {
     let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const [x, y] of c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, ankle = c.length >= 8 && y0 >= maxY - 14;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, ankle = y0 >= maxY - 14 || (h <= 5 && y0 > (neckY + maxY) / 2 + 10); // tornozelo entre a barra e o tênis (também o do pé levantado): fica inteiro
     const head = y0 <= neckY && (y1 <= neckY + 3 || c.length >= 60); // rosto, orelhas, pescoço
-    const hand = c.length >= 10 && w >= 3 && h <= 18 && w / h >= 0.45 && y0 > neckY + 4; // bloco abaixo do pescoço
+    const hand = c.length >= 10 && w >= 3 && h <= 18 && w / h >= 0.45 && (y0 > neckY + 4 || c.length / (w * h) >= 0.55); // bloco abaixo do pescoço, ou bloco cheio (mão esticada)
     const keep = head || hand || ankle;
     const fix = keep ? [] : c.slice();
-    // tornozelo: fica só o que está entre a barra e o sapato; o que sai para os lados é sobra
-    if (ankle) for (const [x, y] of c) { let up = false, dn = false; for (let k = 1; k <= 4; k++) { if (y - k >= 0 && cover[(y - k) * W + x]) up = true; if (y + k < H && cover[(y + k) * W + x]) dn = true; } if (!(up && dn)) fix.push([x, y]); }
     return { key: c[0][0] + ',' + c[0][1], px: c, fix };
   });
   return { W, H, comps, id };
