@@ -83,6 +83,12 @@
   <h3>Cores da camada</h3>
   <div id="palette"></div>
 
+  <h3>Sobras de pele <span class="mut">(<kbd>K</kbd>)</span></h3>
+  <div class="row"><button id="sobBtn" title="Mostra a pele da base que escapa da roupa (K). Rosa = vai corrigir; amarelo = fica (cabeça, mãos, tornozelos). Clique numa mancha para trocar.">🔍 mostrar sobras</button>
+    <select id="sobAlc" style="width:auto" title="Onde corrigir"><option value="quadro">este quadro</option><option value="direcao">esta direção</option><option value="animacao">animação toda</option></select></div>
+  <div class="row"><button id="sobCobrir" title="Estica a borda da camada selecionada (a roupa) por cima da pele rosa, levando o contorno e a sombra para a nova beirada">cobrir com a roupa</button><button id="sobApagar" title="Apaga a pele rosa da base (corpo)">apagar da base</button></div>
+  <div class="mut" id="sobInfo"></div>
+
   <h3>Ver</h3>
   <div class="row">
     <button id="grid" class="on" title="Grade (H)">grade</button>
@@ -123,7 +129,7 @@
     <kbd>B</kbd> lápis · <kbd>E</kbd> borracha (<kbd>Ctrl</kbd> = todas as camadas) · <kbd>G</kbd> balde · <kbd>I</kbd> conta-gotas<br>
     <kbd>Alt</kbd>+clique pega cor · botão direito apaga<br>
     roda do mouse = zoom · <kbd>Espaço</kbd>+arrastar = mover<br>
-    <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade<br>
+    <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade · <kbd>K</kbd> sobras de pele<br>
     <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> salva<br>
     <kbd>M</kbd> seleção · <kbd>Ctrl+C</kbd> copia · <kbd>Ctrl+X</kbd> recorta · <kbd>Ctrl+V</kbd> cola na camada selecionada<br>
     colado: arraste ou setas (<kbd>Shift</kbd> = 8 px) · <kbd>Enter</kbd> fixa · <kbd>Esc</kbd> desiste · <kbd>Delete</kbd> apaga a seleção<br>
@@ -348,7 +354,16 @@ function draw() {
   }
   if (S.area) { ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.strokeRect(S.ox + S.area.x * S.zoom, S.oy + S.area.y * S.zoom, S.area.w * S.zoom, S.area.h * S.zoom); ctx.restore(); }
   const sr = S.float || S.sel;
-  if (sr) { ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = S.float ? '#ff7ad9' : '#4dd2ff'; ctx.strokeRect(S.ox + sr.x * S.zoom, S.oy + sr.y * S.zoom, sr.w * S.zoom, sr.h * S.zoom); ctx.restore(); }
+  if (sr) {
+    const rx = S.ox + sr.x * S.zoom, ry = S.oy + sr.y * S.zoom, rw = sr.w * S.zoom, rh = sr.h * S.zoom;
+    ctx.save();
+    // O colado solto fica bem visível (véu rosa + borda grossa), mesmo em cima de um quadro quase igual.
+    if (S.float) { ctx.fillStyle = 'rgba(255, 122, 217, 0.18)'; ctx.fillRect(rx, ry, rw, rh); }
+    ctx.lineWidth = S.float ? 4 : 3; ctx.strokeStyle = '#000a'; ctx.strokeRect(rx, ry, rw, rh);
+    ctx.setLineDash([6, 4]); ctx.lineWidth = S.float ? 2.5 : 1.5; ctx.strokeStyle = S.float ? '#ff7ad9' : '#4dd2ff'; ctx.strokeRect(rx, ry, rw, rh);
+    ctx.restore();
+  }
+  if (S.sobras && !showCmp) desenhaSobras();
   if (hover) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(S.ox + hover.x * S.zoom + .5, S.oy + hover.y * S.zoom + .5, S.zoom - 1, S.zoom - 1); }
   renderSaveInfo();
 }
@@ -375,7 +390,17 @@ function renderLayers() {
       <span class="nm" title="${l.path}">${niceName(l.name)}${missing ? ' <span class="mut">(sem este quadro)</span>' : ''}</span>${dirty ? '<span class="dirty">●</span>' : ''}</div>`;
   }).join('');
   $('layers').querySelectorAll('.layer').forEach(el => el.onclick = (ev) => { if (ev.target.dataset.v) return; S.active = el.dataset.p; renderLayers(); renderPalette(); updatePath(); });
-  $('layers').querySelectorAll('input[data-v]').forEach(el => el.onchange = () => { S.vis[el.dataset.v] = el.checked; draw(); preview.reset(); });
+  $('layers').querySelectorAll('input[data-v]').forEach(el => el.onchange = () => {
+    if (S.float) commitFloat(); // fixa o colado antes, enquanto a camada dele ainda está visível
+    S.vis[el.dataset.v] = el.checked;
+    // Esconder a camada que está editando passa a edição para a de cima que continua visível
+    // (camada escondida não dá para editar, e copiar/colar iria para a camada errada).
+    if (!S.vis[S.active]) {
+      const top = S.layers.slice().reverse().find(l => S.vis[l.path]);
+      if (top) { S.active = top.path; flash(`Editando agora: ${niceName(top.name).replace(/<[^>]+>/g, '')}`); renderLayers(); renderPalette(); updatePath(); }
+    }
+    draw(); preview.reset();
+  });
 }
 function niceName(n) {
   if (n.startsWith('bare')) return '<b>base</b> (corpo)' + (n.length > 5 ? ' <span class="mut">' + n.slice(5).replace(/_/g, ' ') + '</span>' : '');
@@ -467,7 +492,8 @@ function doCopy(cut) {
   if (S.float) { S.clip = { x: S.float.x, y: S.float.y, w: S.float.w, h: S.float.h, data: new Uint8ClampedArray(S.float.data) }; if (cut) { S.float = null; draw(); } flash(cut ? 'Recortado' : 'Copiado'); toast(cut ? '✂️ Recortado' : '📋 Copiado'); return; }
   if (!S.sel) { flash('Selecione uma área antes (M)'); toast('Selecione uma área antes (M)'); return; }
   const c = activeEntry(); if (!c) { flash('Escolha uma camada'); return; }
-  S.clip = { ...S.sel, data: selPixels(c.e.img, S.sel), from: frameKey() + '|' + S.active };
+  if (!S.vis[c.layer.path]) { flash('A camada selecionada está escondida: clique numa camada visível'); return; }
+  S.clip ={ ...S.sel, data: selPixels(c.e.img, S.sel), from: frameKey() + '|' + S.active };
   if (cut) { const c2 = editable(); if (!c2 || !c2.e.img) return; pushUndo(c2.e); clearRect(c2.e, S.sel); renderLayers(); renderPalette(); preview.reset(); }
   draw(); flash(cut ? `Recortado ${S.sel.w}×${S.sel.h}` : `Copiado ${S.sel.w}×${S.sel.h}`);
   toast(`${cut ? '✂️ Recortado' : '📋 Copiado'} ${S.sel.w}×${S.sel.h} da camada ${niceName(c.layer.name)}`);
@@ -512,6 +538,10 @@ cv.addEventListener('mousedown', (ev) => {
   if (spaceDown || ev.button === 1) { panning = true; panStart = { x: ev.clientX - S.ox, y: ev.clientY - S.oy }; return; }
   const p = toPx(ev); if (!p) return;
   if (S.areaMode) { areaStart = p; S.area = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return; }
+  if (S.sobras && ev.button === 0 && !ev.altKey) { // sobras à mostra: clique numa mancha troca corrige/fica
+    const r = achaSobras(cur), i = r ? r.id[p.y * r.W + p.x] : -1;
+    if (i >= 0) { const k = frameKey(), key = r.comps[i].key; if (!S.sobrasTroca.has(k)) S.sobrasTroca.set(k, new Set()); const s = S.sobrasTroca.get(k); s.has(key) ? s.delete(key) : s.add(key); draw(); return; }
+  }
   if (S.tool === 'sel' && ev.button === 0 && !ev.altKey) {
     if (S.float && inRect(p, S.float)) { floatDrag = { dx: p.x - S.float.x, dy: p.y - S.float.y }; return; }
     commitFloat(); selStart = p; S.sel = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return;
@@ -561,9 +591,111 @@ async function saveAll() {
   files.forEach(f => f.e.dirty = false);
   flash(`Salvo (${files.length}). Anterior em ${res.historico}`); renderLayers(); draw();
 }
+// ---------- sobras de pele ----------
+// Pele da base que escapa da roupa: faixas finas nas bordas e pixels soltos. Ficam de fora sozinhos a cabeça (a maior
+// mancha), as mãos (blocos abaixo da cabeça) e os tornozelos (entre a barra e o sapato). Clique numa mancha troca.
+// "Cobrir" estica a borda da roupa (contorno e sombra vão para a nova beirada, o miolo repete a cor de dentro);
+// "apagar" tira os pixels da base. Tudo fica como mudança não salva (Ctrl+Z por quadro, Ctrl+S grava).
+S.sobras = false; S.sobrasTroca = new Map(); // frameKey -> Set(chave da mancha) que o clique trocou
+const baseLayer = () => S.layers.find(l => l.name.startsWith('bare'));
+function achaSobras(list) {
+  const bl = baseLayer(); const b = bl && list.find(c => c.layer === bl); if (!b || !b.e.img) return null;
+  const W = b.e.img.width, H = b.e.img.height, bd = b.e.img.data, cover = new Uint8Array(W * H);
+  let temRoupa = false;
+  for (const c of list) if (c.layer !== bl && c.e.img) { temRoupa = true; const d = c.e.img.data; for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] >= 128) cover[i] = 1; }
+  if (!temRoupa) return null; // quadro sem roupa desenhada: nada para comparar
+  const skin = (x, y) => x >= 0 && y >= 0 && x < W && y < H && bd[(y * W + x) * 4 + 3] >= 128 && !cover[y * W + x];
+  let maxY = 0; for (let i = 0; i < W * H; i++) if (cover[i]) maxY = Math.floor(i / W);
+  const id = new Int32Array(W * H).fill(-1), raw = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!skin(x, y) || id[y * W + x] >= 0) continue;
+    const px = [], st = [[x, y]]; id[y * W + x] = raw.length;
+    while (st.length) { const [cx, cy] = st.pop(); px.push([cx, cy]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (skin(nx, ny) && id[ny * W + nx] < 0) { id[ny * W + nx] = raw.length; st.push([nx, ny]); } } }
+    raw.push(px);
+  }
+  // Pescoço: a linha mais estreita da base entre 10 e 40 linhas abaixo do topo da cabeça (cabelo por cima não atrapalha).
+  const rowW = []; let topY = -1;
+  for (let y = 0; y < H; y++) { let a = -1, z = -1; for (let x = 0; x < W; x++) if (bd[(y * W + x) * 4 + 3] >= 128) { if (a < 0) a = x; z = x; } rowW.push(a < 0 ? 0 : z - a + 1); if (a >= 0 && topY < 0) topY = y; }
+  let neckY = topY + 10; for (let y = topY + 10; y < Math.min(H, topY + 40); y++) if (rowW[y] && rowW[y] < rowW[neckY]) neckY = y;
+  const comps = raw.map((c) => {
+    let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const [x, y] of c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, ankle = c.length >= 8 && y0 >= maxY - 14;
+    const head = y0 <= neckY && (y1 <= neckY + 3 || c.length >= 60); // rosto, orelhas, pescoço
+    const hand = c.length >= 10 && w >= 3 && h <= 18 && w / h >= 0.45 && y0 > neckY + 4; // bloco abaixo do pescoço
+    const keep = head || hand || ankle;
+    const fix = keep ? [] : c.slice();
+    // tornozelo: fica só o que está entre a barra e o sapato; o que sai para os lados é sobra
+    if (ankle) for (const [x, y] of c) { let up = false, dn = false; for (let k = 1; k <= 4; k++) { if (y - k >= 0 && cover[(y - k) * W + x]) up = true; if (y + k < H && cover[(y + k) * W + x]) dn = true; } if (!(up && dn)) fix.push([x, y]); }
+    return { key: c[0][0] + ',' + c[0][1], px: c, fix };
+  });
+  return { W, H, comps, id };
+}
+const sobraPixels = (c, trocada) => trocada ? (c.fix.length === c.px.length ? [] : c.px) : c.fix;
+function sobrasDoQuadro(list, k) {
+  const r = achaSobras(list); if (!r) return null;
+  const troca = S.sobrasTroca.get(k) || new Set(); const F = new Set();
+  for (const c of r.comps) for (const [x, y] of sobraPixels(c, troca.has(c.key))) F.add(y * r.W + x);
+  return { ...r, F, troca };
+}
+function desenhaSobras() {
+  const r = sobrasDoQuadro(cur, frameKey());
+  if (!r) { $('sobInfo').textContent = baseLayer() ? 'Este quadro não tem roupa para comparar com a base.' : 'Este conjunto não tem camada base.'; return; }
+  const z = S.zoom; let manchas = 0;
+  for (const c of r.comps) {
+    const fixSet = new Set(sobraPixels(c, r.troca.has(c.key)).map(p => p.join(',')));
+    if (fixSet.size) manchas++;
+    for (const [x, y] of c.px) { ctx.fillStyle = fixSet.has(x + ',' + y) ? 'rgba(255,0,255,0.9)' : 'rgba(255,225,77,0.35)'; ctx.fillRect(S.ox + x * z, S.oy + y * z, z, z); }
+  }
+  $('sobInfo').textContent = r.F.size ? `${r.F.size} pixels em ${manchas} mancha(s) neste quadro. Rosa = corrige, amarelo = fica; clique troca.` : 'Nenhuma sobra neste quadro (amarelo = pele que fica).';
+}
+function pushUndoKey(k, entries) { if (!S.undo.has(k)) S.undo.set(k, []); S.undo.get(k).push(snap(entries)); S.redo.set(k, []); }
+function esticaRoupa(img, F, W, H) {
+  const t0 = new Uint8ClampedArray(img.data), A = (x, y) => x >= 0 && y >= 0 && x < W && y < H && t0[(y * W + x) * 4 + 3] >= 128;
+  const C = (x, y) => t0.slice((y * W + x) * 4, (y * W + x) * 4 + 4), put = (x, y, c) => img.data.set(c, (y * W + x) * 4);
+  const isF = (x, y) => x >= 0 && x < W && F.has(y * W + x), done = new Set();
+  for (const i of [...F].sort((a, b) => a - b)) {
+    if (done.has(i)) continue; const y = Math.floor(i / W), x = i % W;
+    let l = x; while (isF(l - 1, y)) l--; let r = x; while (isF(r + 1, y)) r++; for (let xx = l; xx <= r; xx++) done.add(y * W + xx);
+    const tl = A(l - 1, y), tr = A(r + 1, y);
+    if (tr && !tl) { let k = 0; while (k < 3 && A(r + 1 + k, y)) k++; const prof = []; for (let j = 0; j < k; j++) prof.push(C(r + 1 + j, y)); const mid = A(r + 1 + k, y) ? C(r + 1 + k, y) : prof[k - 1];
+      for (let j = 0; j < k; j++) put(l + j, y, prof[j]); for (let xx = l + k; xx <= r + k; xx++) put(xx, y, mid); }
+    else if (tl && !tr) { let k = 0; while (k < 3 && A(l - 1 - k, y)) k++; const prof = []; for (let j = 0; j < k; j++) prof.push(C(l - 1 - j, y)); const mid = A(l - 1 - k, y) ? C(l - 1 - k, y) : prof[k - 1];
+      for (let j = 0; j < k; j++) put(r - j, y, prof[j]); for (let xx = r - k; xx >= l - k; xx--) put(xx, y, mid); }
+    else if (tl && tr) { for (let xx = l; xx <= r; xx++) put(xx, y, C(l - 1, y)); }
+    else for (let xx = l; xx <= r; xx++) {
+      if (A(xx, y - 1)) put(xx, y, C(xx, y - 1)); else if (A(xx, y + 1)) put(xx, y, C(xx, y + 1));
+      else { let best = null; for (let d = 1; d <= 3 && !best; d++) for (let dy = -d; dy <= d && !best; dy++) for (let dx = -d; dx <= d; dx++) if (A(xx + dx, y + dy)) { best = [xx + dx, y + dy]; break; } if (best) put(xx, y, C(best[0], best[1])); } // só encosta na diagonal: a roupa mais perto
+    }
+  }
+}
+async function corrigeSobras(modo) {
+  if (S.float) commitFloat();
+  const bl = baseLayer(); if (!bl) { flash('Este conjunto não tem camada base'); return; }
+  if (modo === 'cobrir' && S.active === bl.path) { flash('Selecione a camada da roupa para cobrir (não a base)'); return; }
+  const alc = $('sobAlc').value;
+  if (alc !== 'animacao' && mirrorBlocked()) return;
+  const alvos = [];
+  const framesDe = (d) => { const fr = new Set(); S.layers.forEach(l => { const a = animMatch(l, S.anim); if (a && l.anims[a][d]) l.anims[a][d].forEach(f => fr.add(f)); }); return [...fr].sort(); };
+  if (alc === 'quadro') alvos.push([S.dir, S.frames[S.frame]]);
+  else for (const d of (alc === 'direcao' ? [S.dir] : [...dirsForAnim()].filter(d => !mirrorOf(d)))) for (const f of framesDe(d)) alvos.push([d, f]);
+  let px = 0, quadros = 0;
+  for (const [d, f] of alvos) {
+    const k = `${S.anim}/${d}/${f}`, list = await loadFrameLayers(S.anim, d, f), r = sobrasDoQuadro(list, k);
+    if (!r || !r.F.size) continue;
+    if (modo === 'apagar') { const e = list.find(c => c.layer === bl).e; pushUndoKey(k, [e]); for (const i of r.F) e.img.data.fill(0, i * 4, i * 4 + 4); e.dirty = true; }
+    else { const e = list.find(c => c.layer.path === S.active).e; if (!e.img) continue; pushUndoKey(k, [e]); esticaRoupa(e.img, r.F, r.W, r.H); e.dirty = true; }
+    px += r.F.size; quadros++;
+  }
+  draw(); renderLayers(); renderPalette(); preview.reset();
+  flash(px ? `${modo === 'apagar' ? 'Apagado da base' : 'Coberto com a roupa'}: ${px} pixels em ${quadros} quadro(s). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'Nenhuma sobra para corrigir');
+}
+$('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle('on', S.sobras); if (!S.sobras) $('sobInfo').textContent = ''; draw(); };
+$('sobCobrir').onclick = () => corrigeSobras('cobrir');
+$('sobApagar').onclick = () => corrigeSobras('apagar');
+
 // toast: aviso curto no meio de baixo da tela (copiar, colar...)
-let toastT; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 1800); }
-let flashT; function flash(t) { $('saveInfo').textContent = t; clearTimeout(flashT); flashT = setTimeout(renderSaveInfo, 3500); }
+let toastT; function toast(t) { const el = $("toast"); el.textContent = String(t).replace(/<[^>]+>/g, ""); el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 1800); }
+let flashT; function flash(t) { toast(t); $('saveInfo').textContent = t; clearTimeout(flashT); flashT = setTimeout(renderSaveInfo, 3500); }
 
 // ---------- prévia animada ----------
 const preview = (() => {
@@ -605,6 +737,12 @@ $('color').oninput = (e) => { const v = e.target.value; setColor([parseInt(v.sli
 document.querySelectorAll('#tools button').forEach(b => b.onclick = () => setTool(b.dataset.t));
 window.addEventListener('resize', draw);
 window.addEventListener('beforeunload', (e) => { if (dirtyCount()) { e.preventDefault(); e.returnValue = ''; } });
+// Reserva: se o app/navegador engolir o Ctrl+C/X/V antes do keydown, os eventos de área de transferência fazem o mesmo.
+// (Quando o keydown funciona, o preventDefault dele cancela estes eventos, então nada roda duas vezes.)
+const typingIn = (t) => t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'color', 'range', 'button'].includes(t.type)));
+document.addEventListener('paste', (ev) => { if (typingIn(ev.target)) return; ev.preventDefault(); doPaste(); });
+document.addEventListener('copy', (ev) => { if (typingIn(ev.target)) return; ev.preventDefault(); doCopy(false); });
+document.addEventListener('cut', (ev) => { if (typingIn(ev.target)) return; ev.preventDefault(); doCopy(true); });
 window.addEventListener('keydown', (ev) => {
   // Só campos de digitar seguram os atalhos; caixinhas (simétrica, olho das camadas) e a cor não podem roubar o Ctrl+C/V.
   const t = ev.target, typing = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'color', 'range', 'button'].includes(t.type));
@@ -633,6 +771,7 @@ window.addEventListener('keydown', (ev) => {
   }
   else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick'); else if (k === 'm') setTool('sel');
   else if (k === 's') $('solo').click();
+  else if (k === 'k') $('sobBtn').click();
   else if (k === 'o') $('onion').click(); else if (k === 'h') $('grid').click(); else if (k === '0') $('fit').click();
 });
 window.addEventListener('keyup', (ev) => { if (ev.target.tagName === 'TEXTAREA') return; const k = ev.key.toLowerCase(); if (k === ' ') { spaceDown = false; cv.style.cursor = 'crosshair'; } if (k === 'c') { S.comparing = false; draw(); } });
