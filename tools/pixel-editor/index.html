@@ -68,7 +68,7 @@
 
   <h3>Camadas <span class="mut">(clique = editar)</span></h3>
   <div id="layers"></div>
-  <div class="row" style="margin-top:5px"><button id="solo" title="Mostrar só a camada que está editando (S)">só esta camada</button></div>
+  <div class="row" style="margin-top:5px"><button id="solo" title="Mostrar só a camada que está editando (S)">só esta camada</button><button id="acompBase" title="Deixe a camada certa neste quadro e clique: em cada quadro desta direção, ela anda o mesmo tanto que a base anda (para roupa parada enquanto o corpo balança). Fica como mudança não salva; Ctrl+Z desfaz quadro a quadro.">↔ acompanhar a base</button></div>
   <div class="mut">Cada camada é um arquivo separado: editar uma nunca apaga nem muda as outras.</div>
 
   <h3>Ferramenta</h3>
@@ -199,9 +199,17 @@ function flipImage(img) {
   }
   return out;
 }
+// Um quadro sendo carregado é carregado uma vez só: a prévia e uma edição pedindo o mesmo quadro ao mesmo tempo
+// recebem a mesma imagem (senão a cópia que chega depois apaga a mudança feita na outra).
+const carregando = new Map();
 async function getLayerImg(layer, anim, dir, fr, cmp) {
   const key = (cmp ? 'CMP:' : '') + (mirrorOf(dir) ? 'MIR:' : '') + `${anim}/${dir}/${fr}|${layer.path}`;
   if (S.cache.has(key)) return S.cache.get(key);
+  if (carregando.has(key)) return carregando.get(key);
+  const pr = carregaLayerImg(layer, anim, dir, fr, cmp, key); carregando.set(key, pr);
+  try { return await pr; } finally { carregando.delete(key); }
+}
+async function carregaLayerImg(layer, anim, dir, fr, cmp, key) {
   const a = animMatch(layer, anim);
   const src = mirrorOf(dir);
   if (src) { // lado espelhado: mostra o lado direito virado, como o jogo usa (só leitura)
@@ -757,6 +765,65 @@ async function moveLayer(dx, dy, wholeDir) {
 $('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle('on', S.sobras); if (!S.sobras) { $('sobInfo').textContent = ''; $('fpInfo').textContent = ''; $('fpCores').innerHTML = ''; fpLast = ''; } draw(); };
 $('sobCobrir').onclick = () => corrigeSobras('cobrir');
 $('sobApagar').onclick = () => corrigeSobras('apagar');
+// Acompanhar a base: a camada selecionada passa a andar junto com o corpo em todos os quadros desta direção,
+// tomando o quadro atual como o certo. A base pode inclinar (tronco vai para o lado, pés ficam), então o deslocamento
+// para o lado é medido em cada altura (faixa de 9 linhas); para cima/baixo vale o do desenho inteiro.
+function deslocPorLinha(ref, img, dy) { // para cada linha y de ref: dx que encaixa img (linha y - dy) nela
+  const W = S.W, H = S.H, a = ref.data, b = img.data, R = 6, mis = [];
+  for (let dx = -R; dx <= R; dx++) { const m = new Int32Array(H); for (let y = 0; y < H; y++) { const Y = y - dy; let c = 0;
+    for (let x = 0; x < W; x++) { const av = a[(y * W + x) * 4 + 3] >= 128, X = x - dx; const bv = Y >= 0 && Y < H && X >= 0 && X < W && b[(Y * W + X) * 4 + 3] >= 128; if (av !== bv) c++; } m[y] = c; } mis.push(m); }
+  const out = new Int8Array(H);
+  for (let y = 0; y < H; y++) { let best = 0, bm = Infinity;
+    for (let k = 0; k < mis.length; k++) { let t = 0; for (let yy = Math.max(0, y - 4); yy <= Math.min(H - 1, y + 4); yy++) t += mis[k][yy]; const dx = k - R; if (t < bm || (t === bm && Math.abs(dx) < Math.abs(best))) { bm = t; best = dx; } }
+    out[y] = best; }
+  return out;
+}
+function moveLinhas(img, dy, dxs) { // pixel (x, y) vem de (x - dxs[y], y - dy)
+  const src = new Uint8ClampedArray(img.data); img.data.fill(0);
+  for (let y = 0; y < S.H; y++) { const Y = y - dy; if (Y < 0 || Y >= S.H) continue; for (let x = 0; x < S.W; x++) { const X = x - dxs[y]; if (X < 0 || X >= S.W) continue; const o = (Y * S.W + X) * 4; img.data.set(src.subarray(o, o + 4), (y * S.W + x) * 4); } }
+}
+function melhorDesloc(ref, img) { // (dx, dy) que, aplicado em img, mais encaixa em ref (pela opacidade)
+  const W = S.W, H = S.H, a = ref.data, b = img.data; let best = [0, 0], bm = Infinity;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (const d of [a, b]) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return best;
+  for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+    let m = 0;
+    for (let y = y0 - 6; y <= y1 + 6 && m <= bm; y++) for (let x = x0 - 6; x <= x1 + 6 && m <= bm; x++) {
+      const av = x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] >= 128, X = x - dx, Y = y - dy;
+      const bv = X >= 0 && Y >= 0 && X < W && Y < H && b[(Y * W + X) * 4 + 3] >= 128; if (av !== bv) m++;
+    }
+    if (m < bm || (m === bm && Math.abs(dx) + Math.abs(dy) < Math.abs(best[0]) + Math.abs(best[1]))) { bm = m; best = [dx, dy]; }
+  }
+  return best;
+}
+async function acompanharBase() {
+  if (S.float) commitFloat();
+  const c = editable(); if (!c) return;
+  const bl = baseLayer(); if (!bl) { flash('Este conjunto não tem camada base'); return; }
+  if (c.layer === bl) { flash('Selecione a roupa (não a base)'); return; }
+  const refB = cur.find(x => x.layer === bl).e.img, refL = c.e.img;
+  if (!refB || !refL) { flash('Este quadro não tem a base e a camada para comparar'); return; }
+  let n = 0; const lista = [];
+  for (const fr of S.frames) {
+    if (fr === S.frames[S.frame]) continue;
+    const k = `${S.anim}/${S.dir}/${fr}`, list = await loadFrameLayers(S.anim, S.dir, fr);
+    const b = list.find(x => x.layer === bl).e.img, e = list.find(x => x.layer.path === S.active)?.e;
+    if (!b || !e || !e.img) continue;
+    const by = melhorDesloc(b, refB)[1], ly = melhorDesloc(e.img, refL)[1], dy = by - ly;
+    const dB = deslocPorLinha(b, refB, by), dL = deslocPorLinha(e.img, refL, ly), dxs = new Int8Array(S.H);
+    for (let y = 0; y < S.H; y++) dxs[y] = dB[y] - dL[y];
+    // resumo: deslocamento para o lado no alto e embaixo da camada
+    let t = -1, u = -1;
+    for (let y = 0; y < S.H; y++) { let tem = false; for (let x = 0; x < S.W; x++) if (e.img.data[(y * S.W + x) * 4 + 3] >= 128) { tem = true; break; } if (tem) { if (t < 0) t = y; u = y; } }
+    if (t >= 0) lista.push(`${dxs[t]}→${dxs[u]}${dy ? ' ↕' + dy : ''}`);
+    if (!dy && dxs.every(v => !v)) continue;
+    pushUndoKey(k, [e]); moveLinhas(e.img, dy, dxs); e.dirty = true; n++;
+  }
+  draw(); renderLayers(); renderPalette(); preview.reset();
+  flash(n ? `Camada acompanhando a base: ${n} quadro(s) movido(s) (para o lado, do alto ao pé: ${lista.join('  ')}). Ctrl+S salva; Ctrl+Z desfaz quadro a quadro.` : 'A camada já acompanha a base nesta direção');
+}
+$('acompBase').onclick = acompanharBase;
 
 // ---------- máscara e cores fora do padrão ----------
 // A máscara (S.mask, 1 por pixel) marca a área a conferir; vale para todos os quadros (só é posição na tela).
