@@ -1,6 +1,9 @@
 // Movimento da personagem a partir das teclas. Puro: sem Phaser, DOM ou window.
 
 export type Direction = 'down' | 'left' | 'right' | 'up';
+/** Para onde o desenho olha: as 4 direções e as diagonais (a interação continua nas 4). */
+export type Diagonal = 'down-left' | 'down-right' | 'up-left' | 'up-right';
+export type View = Direction | Diagonal;
 
 export interface InputState {
   left: boolean;
@@ -14,6 +17,8 @@ export interface Movement {
   vy: number;
   moving: boolean;
   facing: Direction;
+  /** O desenho: a diagonal quando anda na diagonal (duas teclas), senão a mesma de facing. */
+  view: View;
 }
 
 /**
@@ -24,7 +29,7 @@ export interface Movement {
 export function movementFromInput(input: InputState, speed: number, current: Direction): Movement {
   const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  if (dx === 0 && dy === 0) return { vx: 0, vy: 0, moving: false, facing: current };
+  if (dx === 0 && dy === 0) return { vx: 0, vy: 0, moving: false, facing: current, view: current };
 
   const len = Math.hypot(dx, dy);
   const active: Direction[] = [];
@@ -34,7 +39,8 @@ export function movementFromInput(input: InputState, speed: number, current: Dir
   if (dy > 0) active.push('down');
   const facing = active.includes(current) ? current : active[0]!;
 
-  return { vx: (dx / len) * speed, vy: (dy / len) * speed, moving: true, facing };
+  const view: View = dx && dy ? (`${dy > 0 ? 'down' : 'up'}-${dx > 0 ? 'right' : 'left'}` as Diagonal) : facing;
+  return { vx: (dx / len) * speed, vy: (dy / len) * speed, moving: true, facing, view };
 }
 
 /** Correr (R segurado): quanto mais rápido, sem nada nas mãos ou carregando algo. */

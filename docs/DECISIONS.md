@@ -1454,3 +1454,10 @@ Consequência:
   - É por animação inteira, e não por camada, porque corpo, roupa e cabelo precisam ter a mesma pose.
 - `npm run mannequin` lê essa marca (`mirrorOf` em `scripts/import-mannequin.ts`). As pastas `west` do PixelLab ficam no disco para quando a animação for desmarcada.
 - No editor de pixels, a caixa "simétrica" embaixo das direções liga e desliga a marca. Nas animações simétricas, os botões ←, ↖ e ↙ ficam tracejados e mostram o lado direito virado (só para ver; a edição fica bloqueada ali).
+
+## 321. Protagonista nas diagonais: andar e parada (dez/2026)
+- Andando na diagonal (duas setas juntas), a protagonista é desenhada na diagonal; ao parar, continua virada para ela.
+- Só o desenho muda: `facing` continua nas 4 direções, para o E, as interações e as poses. O núcleo devolve as duas coisas (`movementFromInput`: `facing` e `view`).
+- Só andar e parada de mãos vazias usam as diagonais. Com bandeja, gato no colo ou caixas, e nas ações, o desenho fica no lado, porque as mãos (`data/hand_anchors.json`) só estão medidas nas 4 direções.
+- As folhas têm 8 linhas (`sheet.rows` em `data/character.json`): baixo, esquerda, direita, cima e as 4 diagonais. A animação sem diagonal desenhada (ação, sentada) repete o lado nelas. Noroeste e sudoeste são o espelho de nordeste e sudeste (decisão 320).
+- A prévia do criador gira pelas 8 direções.

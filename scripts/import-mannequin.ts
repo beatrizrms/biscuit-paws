@@ -4,7 +4,8 @@
 // arquivo por animação, direção e quadro (bare = corpo careca; items/<peça> = roupa e cabelo), já recortadas.
 //   roupa  = corpo + a peça de roupa por cima (a figura inteira vestida) + máscara da pele (corpo que a roupa não cobre);
 //   cabelo = a camada do cabelo sozinha.
-// Folhas no formato da jogadora: linhas baixo, esquerda, direita, cima; uma coluna por quadro (mannequin.frames diz
+// Folhas no formato da jogadora: linhas de sheet.rows (baixo, esquerda, direita, cima e as 4 diagonais; a animação sem a
+// diagonal repete o lado nela); uma coluna por quadro (mannequin.frames diz
 // quantos quadros cada animação tem; as colunas que sobram ficam vazias). Os quadros do PixelLab (188 ou 192 px) são
 // centralizados em 192 e recortados numa caixa fixa (frameWidth x frameHeight) com os pés na base.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,9 +17,14 @@ const SRC = 'assets/_pixellab/personagens/protagonista_v2/feminina';
 const CANVAS = 192;
 /** Linha (no quadro de 192) logo abaixo do pé mais baixo de todas as animações. */
 const FEET_Y = 160;
-/** Linhas da folha (baixo, esquerda, direita, cima) -> direção do PixelLab. */
-const ROWS = ['south', 'west', 'east', 'north'] as const;
-type Dir = (typeof ROWS)[number];
+/** Linhas da folha (data/character.json sheet.rows) -> direção do PixelLab. */
+const PIXELLAB = {
+  down: 'south', left: 'west', right: 'east', up: 'north',
+  'down-left': 'south-west', 'down-right': 'south-east', 'up-left': 'north-west', 'up-right': 'north-east',
+} as const;
+type Dir = (typeof PIXELLAB)[keyof typeof PIXELLAB];
+/** Diagonal sem desenho na animação (ação, sentada): usa o lado. */
+const SIDE: Partial<Record<Dir, Dir>> = { 'south-west': 'west', 'north-west': 'west', 'south-east': 'east', 'north-east': 'east' };
 
 /** Peças completas: ID do criador -> pasta da camada (dentro de SRC). */
 const OUTFITS: Record<string, string> = { hoodie: 'items/top-look-moletom-4589cc24' };
@@ -46,6 +52,11 @@ const H = m.frameHeight;
 const X0 = (CANVAS - W) / 2;
 const Y0 = FEET_Y - H;
 const COLS = data.sheet.columns;
+const ROWS: Dir[] = data.sheet.rows.map((r) => {
+  const d = PIXELLAB[r as keyof typeof PIXELLAB];
+  if (!d) throw new Error(`sheet.rows: linha "${r}" sem direção do PixelLab no script (PIXELLAB)`);
+  return d;
+});
 
 /** Pasta da animação `name` numa camada (o PixelLab acrescenta "-<id>" ao nome). */
 function animDir(layer: string, name: string): string | null {
@@ -57,10 +68,10 @@ function animDir(layer: string, name: string): string | null {
 
 /**
  * Lados espelhados (decisão 320): nas animações simétricas só os lados direitos (leste, nordeste, sudeste) são desenhados e limpos; o oeste
- * (e o noroeste e o sudoeste, quando as diagonais entrarem) é o espelho deles. A marca é de cada animação, em <SRC>/espelho.json (o editor de pixels liga e
+ * (e o noroeste e o sudoeste) é o espelho deles. A marca é de cada animação, em <SRC>/espelho.json (o editor de pixels liga e
  * desliga): { padrao, excecoes: { <animação>: bool } }. Sem o arquivo, nada é espelhado.
  */
-const MIRROR: Partial<Record<Dir, Dir>> = { west: 'east' };
+const MIRROR: Partial<Record<Dir, Dir>> = { west: 'east', 'south-west': 'south-east', 'north-west': 'north-east' };
 const ESPELHO: { padrao: boolean; excecoes?: Record<string, boolean> } = existsSync(`${SRC}/espelho.json`)
   ? JSON.parse(readFileSync(`${SRC}/espelho.json`, 'utf8'))
   : { padrao: false };
@@ -176,6 +187,8 @@ for (const anim of m.anims) {
   const want = m.frames[anim];
   if (!want || want > COLS) throw new Error(`mannequin.frames.${anim} precisa estar entre 1 e sheet.columns (${COLS})`);
   // Os quadros de cada direção: os escolhidos, ou os primeiros `want` (a direção com menos quadros repete o último).
+  // A direção desenhada de cada linha: a própria ou, na diagonal que a animação não tem, o lado.
+  const drawn = (dir: Dir): Dir => (frameCount(a.name, dir) || !SIDE[dir] ? dir : SIDE[dir]!);
   const picks = (dir: Dir) => {
     const n = frameCount(a.name, dir);
     if (!n) throw new Error(`${a.name}: sem a direção ${dir} no corpo (${SRC}/bare)`);
@@ -183,7 +196,7 @@ for (const anim of m.anims) {
   };
   for (const [id, layer] of Object.entries(OUTFITS)) {
     const sheet = blank(), mask = blank();
-    ROWS.forEach((dir, row) =>
+    ROWS.map(drawn).forEach((dir, row) =>
       picks(dir).forEach((f, col) => {
         const body = readFrame('bare', a.name, dir, f)!;
         const cloth = readFrame(layer, a.name, dir, f);
@@ -198,7 +211,7 @@ for (const anim of m.anims) {
   }
   for (const [id, layer] of Object.entries(HAIR)) {
     const sheet = blank();
-    ROWS.forEach((dir, row) =>
+    ROWS.map(drawn).forEach((dir, row) =>
       picks(dir).forEach((f, col) => {
         const hair = hairFrame(layer, a.name, dir, f, readFrame('bare', a.name, dir, f)!, a.hairFrom);
         if (hair) put(hair, sheet, col, row);

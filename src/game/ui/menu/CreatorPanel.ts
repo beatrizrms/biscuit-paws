@@ -14,8 +14,9 @@ import { esc, popLayer, pushLayer, type MenuLayer } from './MenuKit';
 
 const C = content.character;
 const PREVIEW_SCALE = 3;
-const DIRS = ['down', 'left', 'up', 'right'] as const; // ordem de girar
-const ROW_OF: Record<(typeof DIRS)[number], number> = { down: 0, left: 1, right: 2, up: 3 };
+// Ordem de girar: as 8 direções (a folha da caminhada tem as diagonais; a linha de cada uma vem de sheet.rows).
+const DIRS = ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const;
+const ROW_OF = Object.fromEntries(DIRS.map((d) => [d, Math.max(0, C.sheet.rows.indexOf(d))])) as Record<(typeof DIRS)[number], number>;
 
 const M = C.mannequin;
 /** Quadro da prévia (pixels da folha) e a escala para a tela (a arte do manequim tem `resolution` pixels por pixel do jogo). */

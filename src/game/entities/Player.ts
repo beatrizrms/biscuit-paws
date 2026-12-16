@@ -1,18 +1,22 @@
 import Phaser from 'phaser';
 import playerJson from '../../../data/player.json';
-import { movementFromInput, type Direction, type InputState } from '../../core/movement';
+import { movementFromInput, type Direction, type InputState, type View } from '../../core/movement';
 import { ySortDepth } from '../../core/map';
 import type { Pose } from '../../core/appearance';
 import { content } from '../content';
 import { breathPhase, breathScale } from '../breathing';
 import { allPoseTextures, handOffset, PLAYER_COLUMNS, PLAYER_IDLE_TEXTURE, PLAYER_TEXTURE, playerFrame, playerFrameCount, poseTexture } from '../playerLook';
 
-const DIRECTIONS = playerJson.directions as Direction[];
 const C = content.character;
+/** Linhas da folha (data/character.json sheet.rows): as 4 direções e as diagonais. */
+const ROWS = C.sheet.rows as View[];
+const rowOf = (v: View) => Math.max(0, ROWS.indexOf(v));
 
 /** A jogadora. A posição (x, y) é o meio da base dos pés. Desenho: playerLook.ts (camadas do criador). */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   private facing: Direction = 'down';
+  /** Para onde o desenho olha: a diagonal só andando e parada de mãos vazias (as poses ficam em facing). */
+  private view: View = 'down';
   /** Sentada (sit): parada no quadro da pose até levantar. */
   private sitting = false;
   /** Multiplica a velocidade (ex.: carregando coisas). */
@@ -52,7 +56,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const sheets = [{ key: PLAYER_TEXTURE, fps: playerJson.fps }, ...allPoseTextures().map(({ key, pose }) => ({ key, fps: C.poses[pose].fps }))];
     for (const { key: texture, fps } of sheets) {
       if (!scene.textures.exists(texture)) continue;
-      DIRECTIONS.forEach((dir, row) => {
+      ROWS.forEach((dir, row) => {
         const key = `${texture}-${dir}`;
         if (scene.anims.exists(key)) return;
         const first = row * PLAYER_COLUMNS;
@@ -70,9 +74,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.acting) return;
     const m = movementFromInput(input, playerJson.speed * this.speedFactor * this.runFactor, this.facing);
     this.facing = m.facing;
+    if (m.moving) this.view = m.view;
     this.setVelocity(m.vx, m.vy);
     this.anims.timeScale = m.moving ? this.runFactor : 1;
-    if (m.moving) this.anims.play(`${this.look}-${m.facing}`, true);
+    if (m.moving) this.anims.play(`${this.look}-${this.drawnView()}`, true);
     else this.idle();
   }
 
@@ -97,9 +102,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.facing;
   }
 
+  /** A linha que o desenho usa agora: a diagonal só de mãos vazias (bandeja e colo não têm as mãos medidas nela). */
+  private drawnView(): View {
+    return this.look === PLAYER_TEXTURE ? this.view : this.facing;
+  }
+
   /** Vira para uma direção (parada). */
   face(direction: Direction): void {
     this.facing = direction;
+    this.view = direction;
     this.setVelocity(0, 0);
     if (!this.acting) this.idle();
   }
@@ -109,10 +120,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const key = poseTexture('sit');
     if (!this.scene.textures.exists(key)) return false;
     this.facing = direction;
+    this.view = direction;
     this.setVelocity(0, 0);
     this.anims.stop();
     this.sitting = true;
-    this.setTexture(key, DIRECTIONS.indexOf(direction) * PLAYER_COLUMNS);
+    this.setTexture(key, rowOf(direction) * PLAYER_COLUMNS);
     return true;
   }
 
@@ -129,7 +141,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (look === this.look || !this.scene.textures.exists(look)) return;
     this.look = look;
     if (this.acting) return;
-    if (this.anims.isPlaying) this.anims.play(`${this.look}-${this.facing}`, true);
+    if (this.anims.isPlaying) this.anims.play(`${this.look}-${this.drawnView()}`, true);
     else this.idle();
   }
 
@@ -159,11 +171,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.anims.stop();
     // Sentada: fica no quadro da pose (virar só troca a direção).
     if (this.sitting) {
-      this.setTexture(poseTexture('sit'), DIRECTIONS.indexOf(this.facing) * PLAYER_COLUMNS);
+      this.setTexture(poseTexture('sit'), rowOf(this.facing) * PLAYER_COLUMNS);
       return;
     }
     // Andando normal e com a folha parada (manequim): em pé, pernas juntas. Nas poses (bandeja, gato), o 1º quadro delas.
     const still = this.look === PLAYER_TEXTURE && this.scene.textures.exists(PLAYER_IDLE_TEXTURE) ? PLAYER_IDLE_TEXTURE : this.look;
-    this.setTexture(still, DIRECTIONS.indexOf(this.facing) * PLAYER_COLUMNS);
+    this.setTexture(still, rowOf(this.drawnView()) * PLAYER_COLUMNS);
   }
 }

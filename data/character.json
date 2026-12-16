@@ -7,11 +7,15 @@
       "down",
       "left",
       "right",
-      "up"
+      "up",
+      "down-left",
+      "down-right",
+      "up-left",
+      "up-right"
     ]
   },
   "mannequin": {
-    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas baixo, esquerda, direita, cima; uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
+    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
     "basePath": "assets/characters/player_mannequin",
     "resolution": 2,
     "frameWidth": 112,
