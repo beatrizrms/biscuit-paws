@@ -23,6 +23,7 @@
   .layer.active { border-color:var(--acc); background:#30373a; }
   .layer .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .layer .dirty { color:var(--warn); font-weight:700; }
+  .layer.all { border-bottom:1px solid #3a4245; border-radius:0; margin-bottom:2px; }
   #palette { display:grid; grid-template-columns:repeat(8, 1fr); gap:3px; }
   #palette div { aspect-ratio:1; border-radius:3px; border:1px solid #0006; cursor:pointer; }
   #palette div.sel { outline:2px solid #fff; }
@@ -382,14 +383,24 @@ function fitView() {
 // ---------- painéis ----------
 function activeEntry() { return cur.find(c => c.layer.path === S.active); }
 function renderLayers() {
-  $('layers').innerHTML = S.layers.slice().reverse().map(l => {
+  const nVis = S.layers.filter(l => S.vis[l.path]).length;
+  const allRow = `<label class="layer all" title="Marcar ou desmarcar todas as camadas"><input type="checkbox" id="layersAll" ${nVis === S.layers.length ? 'checked' : ''}><span class="nm mut">todas</span></label>`;
+  $('layers').innerHTML = allRow + S.layers.slice().reverse().map(l => {
     const c = cur.find(x => x.layer === l); const dirty = [...S.cache.entries()].some(([k, e]) => e.dirty && e.layer === l && !k.startsWith('CMP:'));
     const missing = !c || !c.e.img;
     return `<div class="layer ${l.path === S.active ? 'active' : ''}" data-p="${l.path}">
       <input type="checkbox" ${S.vis[l.path] ? 'checked' : ''} data-v="${l.path}" title="mostrar/esconder">
       <span class="nm" title="${l.path}">${niceName(l.name)}${missing ? ' <span class="mut">(sem este quadro)</span>' : ''}</span>${dirty ? '<span class="dirty">●</span>' : ''}</div>`;
   }).join('');
-  $('layers').querySelectorAll('.layer').forEach(el => el.onclick = (ev) => { if (ev.target.dataset.v) return; S.active = el.dataset.p; renderLayers(); renderPalette(); updatePath(); });
+  $('layersAll').indeterminate = nVis > 0 && nVis < S.layers.length;
+  $('layersAll').onchange = () => {
+    if (S.float) commitFloat();
+    const show = nVis < S.layers.length; // falta alguma: marca todas; todas marcadas: desmarca todas
+    S.layers.forEach(l => S.vis[l.path] = show);
+    soloSaved = null; $('solo').classList.remove('on');
+    renderLayers(); draw(); preview.reset();
+  };
+  $('layers').querySelectorAll('.layer[data-p]').forEach(el => el.onclick = (ev) => { if (ev.target.dataset.v) return; S.active = el.dataset.p; renderLayers(); renderPalette(); updatePath(); });
   $('layers').querySelectorAll('input[data-v]').forEach(el => el.onchange = () => {
     if (S.float) commitFloat(); // fixa o colado antes, enquanto a camada dele ainda está visível
     S.vis[el.dataset.v] = el.checked;
