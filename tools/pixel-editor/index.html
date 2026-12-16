@@ -46,6 +46,8 @@
   .ped .st.pendente { color:var(--warn); } .ped .st.fazendo { color:#7fb6ff; } .ped .st.feito { color:var(--acc); } .ped .st.erro { color:#ff7b7b; }
   .ped .resp { margin-top:4px; white-space:pre-wrap; }
   .ped .ctx { color:var(--mut); }
+  #fpCores div[data-k] { display:inline-block; width:16px; height:16px; border-radius:3px; border:1px solid #0006; margin:0 3px 3px 0; vertical-align:middle; cursor:pointer; }
+  #fpCores div[data-k].ok { outline:2px dashed var(--acc); outline-offset:1px; }
   #toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%, 12px); background:#1d2533; color:#fff; border:1px solid #3a475e; border-radius:8px; padding:8px 16px; font-size:14px; box-shadow:0 4px 16px #0008; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; z-index:50; }
   #toast.on { opacity:1; transform:translate(-50%, 0); }
 </style>
@@ -76,6 +78,7 @@
     <button data-t="fill" title="Balde (G)">🪣 balde</button>
     <button data-t="pick" title="Conta-gotas (I, ou Alt+clique)">💧 conta-gotas</button>
     <button data-t="sel" title="Selecionar (M): arraste um retângulo; Ctrl+C copia, Ctrl+X recorta, Ctrl+V cola">⬚ selecionar</button>
+    <button data-t="mask" title="Máscara (N): pinte a área para ver as cores fora do padrão. Shift+clique pega a peça inteira da camada selecionada; botão direito apaga a máscara">🖌️ máscara</button>
   </div>
   <div class="row">
     <input type="color" id="color" class="sw" value="#4a5a78">
@@ -89,6 +92,13 @@
     <select id="sobAlc" style="width:auto" title="Onde corrigir"><option value="quadro">este quadro</option><option value="direcao">esta direção</option><option value="animacao">animação toda</option></select></div>
   <div class="row"><button id="sobCobrir" title="Estica a borda da camada selecionada (a roupa) por cima da pele rosa, levando o contorno e a sombra para a nova beirada">cobrir com a roupa</button><button id="sobApagar" title="Apaga a pele rosa da base (corpo)">apagar da base</button></div>
   <div class="mut" id="sobInfo"></div>
+
+  <h3>Fora do padrão <span class="mut">(<kbd>J</kbd>)</span></h3>
+  <div class="row"><button id="fpBtn" title="Mostra os pixels dentro da máscara cuja cor não combina com as cores principais da área (J)">🎯 mostrar fora do padrão</button><button id="mkClr" title="Apaga a máscara inteira">limpar máscara</button></div>
+  <div class="row"><span class="mut">pincel</span><select id="mkSize" style="width:auto"><option>1</option><option selected>3</option><option>5</option><option>9</option></select>
+    <span class="mut" title="Quanto uma cor pode se afastar das cores principais (mais claro ou mais escuro pesa menos que outra cor)">tolerância</span><input type="range" id="fpTol" min="5" max="60" value="22" style="width:70px"></div>
+  <div class="mut" id="fpInfo">Pinte a área com a 🖌️ máscara (<kbd>N</kbd>). Shift+clique pega a peça inteira.</div>
+  <div id="fpCores"></div>
 
   <h3>Ver</h3>
   <div class="row">
@@ -132,6 +142,7 @@
     roda do mouse = zoom · <kbd>Espaço</kbd>+arrastar = mover<br>
     <kbd>C</kbd> segurar = original · <kbd>O</kbd> casca · <kbd>H</kbd> grade · <kbd>K</kbd> sobras de pele<br>
     <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> salva<br>
+    <kbd>N</kbd> máscara · <kbd>J</kbd> fora do padrão<br>
     <kbd>M</kbd> seleção · <kbd>Ctrl+C</kbd> copia · <kbd>Ctrl+X</kbd> recorta · <kbd>Ctrl+V</kbd> cola na camada selecionada<br>
     colado: arraste ou setas (<kbd>Shift</kbd> = 8 px) · <kbd>Enter</kbd> fixa · <kbd>Esc</kbd> desiste · <kbd>Delete</kbd> apaga a seleção<br>
     Salvar grava no próprio arquivo; a versão anterior fica em <code>assets/_pixellab/_historico/</code>.
@@ -365,6 +376,7 @@ function draw() {
     ctx.restore();
   }
   if (S.sobras && !showCmp) desenhaSobras();
+  if (!showCmp) desenhaMascara();
   if (hover) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(S.ox + hover.x * S.zoom + .5, S.oy + hover.y * S.zoom + .5, S.zoom - 1, S.zoom - 1); }
   renderSaveInfo();
 }
@@ -429,7 +441,7 @@ function renderPalette() {
   $('palette').querySelectorAll('div').forEach(el => el.onclick = () => { const k = +el.dataset.k; setColor([(k >> 16) & 255, (k >> 8) & 255, k & 255, 255]); if (S.tool === 'erase' || S.tool === 'pick') setTool('pen'); });
 }
 function setColor(c) { S.color = c; $('color').value = hex(c); $('hex').textContent = hex(c); renderPalette(); }
-function setTool(t) { if (t !== 'sel' && S.float) commitFloat(); S.tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function setTool(t) { if (t !== 'sel' && S.float) commitFloat(); S.tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); if (cur.length) draw(); }
 function updatePath() { const e = activeEntry(); $('path').textContent = e && e.e.path ? e.e.path : '(camada sem este quadro)'; }
 function dirtyCount() { let n = 0; for (const [k, e] of S.cache) if (e.dirty && !k.startsWith('CMP:')) n++; return n; }
 function renderSaveInfo() { const n = dirtyCount(); $('saveInfo').textContent = n ? `${n} arquivo(s) com mudança não salva` : 'tudo salvo'; $('save').classList.toggle('on', n > 0); }
@@ -444,6 +456,7 @@ function pushUndo(entry) { const k = frameKey(); if (!S.undo.has(k)) S.undo.set(
 function ensureImg(c) { if (!c.e.img) { c.e.img = new ImageData(S.W, S.H); c.e.path = framePath(c.layer, animMatch(c.layer, S.anim) || S.anim, S.dir, S.frames[S.frame]); } return c.e; }
 function topColorAt(p) { for (let i = cur.length - 1; i >= 0; i--) { const c = cur[i]; if (!S.vis[c.layer.path] || !c.e.img) continue; const d = c.e.img.data, o = (p.y * S.W + p.x) * 4; if (d[o + 3] >= 128) return [d[o], d[o+1], d[o+2], 255]; } return null; }
 function applyAt(p, ev) {
+  if (S.tool === 'mask' && !ev.altKey) { pintaMascara(p, ev.buttons !== 2); return; }
   const tool = ev.altKey ? 'pick' : (ev.buttons === 2 ? 'erase' : S.tool);
   if (tool === 'pick') { const c = topColorAt(p); if (c) setColor(c); return; }
   if (mirrorBlocked()) return;
@@ -553,6 +566,7 @@ cv.addEventListener('mousedown', (ev) => {
     const r = achaSobras(cur), i = r ? r.id[p.y * r.W + p.x] : -1;
     if (i >= 0) { const k = frameKey(), key = r.comps[i].key; if (!S.sobrasTroca.has(k)) S.sobrasTroca.set(k, new Set()); const s = S.sobrasTroca.get(k); s.has(key) ? s.delete(key) : s.add(key); draw(); return; }
   }
+  if (S.tool === 'mask' && ev.shiftKey && ev.button === 0) { mascaraDaPeca(p); return; }
   if (S.tool === 'sel' && ev.button === 0 && !ev.altKey) {
     if (S.float && inRect(p, S.float)) { floatDrag = { dx: p.x - S.float.x, dy: p.y - S.float.y }; return; }
     commitFloat(); selStart = p; S.sel = { x: p.x, y: p.y, w: 1, h: 1 }; draw(); return;
@@ -567,7 +581,7 @@ window.addEventListener('mousemove', (ev) => {
   if (selStart && p) { S.sel = { x: Math.min(selStart.x, p.x), y: Math.min(selStart.y, p.y), w: Math.abs(p.x - selStart.x) + 1, h: Math.abs(p.y - selStart.y) + 1 }; draw(); return; }
   if (areaStart && p) { S.area = { x: Math.min(areaStart.x, p.x), y: Math.min(areaStart.y, p.y), w: Math.abs(p.x - areaStart.x) + 1, h: Math.abs(p.y - areaStart.y) + 1 }; draw(); return; }
   if (p) { const c = topColorAt(p); $('status').textContent = `x ${p.x}  y ${p.y}  ${c ? hex(c) : 'transparente'}  ·  zoom ${S.zoom}x`; }
-  if (painting && p && (S.tool === 'pen' || S.tool === 'erase' || ev.buttons === 2) && !ev.altKey) { line(lastP || p, p, ev); lastP = p; draw(); }
+  if (painting && p && (S.tool === 'pen' || S.tool === 'erase' || S.tool === 'mask' || ev.buttons === 2) && !ev.altKey) { line(lastP || p, p, ev); lastP = p; draw(); }
   else if (changed) draw();
 });
 function toPxFree(ev) { const r = cv.getBoundingClientRect(); return { x: Math.floor((ev.clientX - r.left - S.ox) / S.zoom), y: Math.floor((ev.clientY - r.top - S.oy) / S.zoom) }; }
@@ -723,6 +737,82 @@ $('sobBtn').onclick = () => { S.sobras = !S.sobras; $('sobBtn').classList.toggle
 $('sobCobrir').onclick = () => corrigeSobras('cobrir');
 $('sobApagar').onclick = () => corrigeSobras('apagar');
 
+// ---------- máscara e cores fora do padrão ----------
+// A máscara (S.mask, 1 por pixel) marca a área a conferir; vale para todos os quadros (só é posição na tela).
+// As cores principais da área são as mais usadas (até cobrir 90% dos pixels, cada uma com pelo menos 2%);
+// uma cor fica "fora do padrão" quando está longe de todas elas. A distância é a do Lab, com a claridade pesando
+// metade: sombra e luz do mesmo azul passam, um amarelo no meio do azul não. Clicar numa cor marcada diz que ela é do padrão.
+S.mask = null; S.fp = false; S.fpAceitas = new Set();
+function ensureMask() { if (!S.mask || S.mask.length !== S.W * S.H) S.mask = new Uint8Array(S.W * S.H); return S.mask; }
+function pintaMascara(p, on) {
+  const m = ensureMask(), r = Math.floor((+$('mkSize').value - 1) / 2);
+  for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) if (x >= 0 && y >= 0 && x < S.W && y < S.H) m[y * S.W + x] = on ? 1 : 0;
+}
+function mascaraDaPeca(p) { // Shift+clique: todos os pixels ligados ao clicado na camada selecionada
+  const c = activeEntry(); const d = c && c.e.img && c.e.img.data;
+  if (!d || d[(p.y * S.W + p.x) * 4 + 3] < 128) { flash('Shift+clique num pixel da camada selecionada'); return; }
+  const m = ensureMask(), seen = new Uint8Array(S.W * S.H), st = [[p.x, p.y]]; let n = 0;
+  while (st.length) { const [x, y] = st.pop(); if (x < 0 || y < 0 || x >= S.W || y >= S.H) continue; const k = y * S.W + x; if (seen[k]) continue; seen[k] = 1; if (d[k * 4 + 3] < 128) continue; m[k] = 1; n++; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+  draw(); toast(`Máscara: ${n} pixels da camada ${niceName(c.layer.name)}`);
+}
+function lab(k) {
+  const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const r = f((k >> 16) & 255), g = f((k >> 8) & 255), b = f(k & 255);
+  const X = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, Y = r * 0.2126 + g * 0.7152 + b * 0.0722, Z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const t = (v) => v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
+  return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
+}
+function foraDoPadrao() {
+  if (!S.mask || S.mask.length !== S.W * S.H) return null;
+  const img = composite(cur), d = img.data, counts = new Map(); let total = 0;
+  for (let i = 0; i < S.W * S.H; i++) if (S.mask[i] && d[i * 4 + 3] >= 128) { const k = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]; counts.set(k, (counts.get(k) || 0) + 1); total++; }
+  if (!total) return null;
+  const ord = [...counts.entries()].sort((a, b) => b[1] - a[1]); const main = []; let acc = 0;
+  for (const [k, n] of ord) { if (acc >= total * 0.9 || n < total * 0.02) break; main.push(k); acc += n; }
+  S.fpAceitas.forEach(k => { if (counts.has(k) && !main.includes(k)) main.push(k); });
+  const tol = +$('fpTol').value, mainLab = main.map(lab), fora = new Map();
+  for (const [k, n] of ord) {
+    if (main.includes(k)) continue; const [L, A, B] = lab(k);
+    const dist = Math.min(...mainLab.map(([l, a, b]) => Math.hypot((L - l) * 0.5, A - a, B - b)));
+    if (dist > tol) fora.set(k, n);
+  }
+  const px = []; for (let i = 0; i < S.W * S.H; i++) if (S.mask[i] && d[i * 4 + 3] >= 128 && fora.has((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2])) px.push(i);
+  return { main, fora, px, total };
+}
+const mkCv = document.createElement('canvas');
+function desenhaMascara() {
+  if (!S.mask || S.mask.length !== S.W * S.H || !(S.tool === 'mask' || S.fp)) return;
+  mkCv.width = S.W; mkCv.height = S.H; const mx = mkCv.getContext('2d'), o = mx.createImageData(S.W, S.H);
+  for (let i = 0; i < S.W * S.H; i++) if (S.mask[i]) { o.data[i * 4] = 77; o.data[i * 4 + 1] = 210; o.data[i * 4 + 2] = 255; o.data[i * 4 + 3] = S.fp ? 45 : 90; }
+  mx.putImageData(o, 0, 0); ctx.drawImage(mkCv, S.ox, S.oy, S.W * S.zoom, S.H * S.zoom);
+  if (!S.fp) return;
+  const r = foraDoPadrao(), z = S.zoom;
+  if (r) {
+    ctx.save(); ctx.lineWidth = z >= 6 ? 2 : 1;
+    for (const i of r.px) { const x = S.ox + (i % S.W) * z, y = S.oy + Math.floor(i / S.W) * z; if (z >= 4) { ctx.strokeStyle = '#000'; ctx.strokeRect(x - 1, y - 1, z + 2, z + 2); ctx.strokeStyle = '#ff00ff'; ctx.strokeRect(x + 1, y + 1, z - 2, z - 2); } else { ctx.fillStyle = '#ff00ff'; ctx.fillRect(x, y, z, z); } }
+    ctx.restore();
+  }
+  renderFp(r);
+}
+let fpLast = '';
+function renderFp(r) {
+  const sw = (k, n, cls) => `<div data-k="${k}" class="${cls}" style="background:#${k.toString(16).padStart(6, '0')}" title="#${k.toString(16).padStart(6, '0')}${n ? ' · ' + n + ' px' : ''}"></div>`;
+  const html = !r ? '' : (r.fora.size ? '<div class="mut">Fora do padrão (clique = é do padrão):</div>' + [...r.fora].map(([k, n]) => sw(k, n, '')).join('') : '')
+    + '<div class="mut">Padrão da área' + (S.fpAceitas.size ? ' (tracejada = você aceitou; clique tira)' : '') + ':</div>' + (r ? r.main.map(k => sw(k, 0, S.fpAceitas.has(k) ? 'ok' : '')).join('') : '');
+  $('fpInfo').textContent = !r ? 'A máscara não cobre nenhum pixel visível neste quadro.' : r.px.length ? `${r.px.length} pixel(s) fora do padrão em ${r.total} da área (borda rosa).` : `Nenhum pixel fora do padrão em ${r.total} da área.`;
+  if (html === fpLast) return; fpLast = html;
+  $('fpCores').innerHTML = r ? html : '';
+  $('fpCores').querySelectorAll('div[data-k]').forEach(el => el.onclick = () => { const k = +el.dataset.k; if (S.fpAceitas.has(k)) S.fpAceitas.delete(k); else if (r.fora.has(k)) S.fpAceitas.add(k); else return; draw(); });
+}
+$('fpBtn').onclick = () => {
+  S.fp = !S.fp; $('fpBtn').classList.toggle('on', S.fp);
+  if (S.fp && (!S.mask || !S.mask.some(v => v))) { setTool('mask'); flash('Pinte a área com a máscara (Shift+clique pega a peça inteira)'); }
+  if (!S.fp) { $('fpCores').innerHTML = ''; fpLast = ''; $('fpInfo').textContent = 'Pinte a área com a 🖌️ máscara (N). Shift+clique pega a peça inteira.'; }
+  draw();
+};
+$('mkClr').onclick = () => { S.mask = null; S.fpAceitas.clear(); $('fpCores').innerHTML = ''; fpLast = ''; draw(); };
+$('fpTol').oninput = () => draw();
+
 // toast: aviso curto no meio de baixo da tela (copiar, colar...)
 let toastT; function toast(t) { const el = $("toast"); el.textContent = String(t).replace(/<[^>]+>/g, ""); el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 1800); }
 let flashT; function flash(t) { toast(t); $('saveInfo').textContent = t; clearTimeout(flashT); flashT = setTimeout(renderSaveInfo, 3500); }
@@ -800,7 +890,8 @@ window.addEventListener('keydown', (ev) => {
     ev.preventDefault(); const ds = [...dirsForAnim()]; const order = ['south','south-east','east','north-east','north','north-west','west','south-west'].filter(d => ds.includes(d));
     const n = (order.indexOf(S.dir) + (k === 'arrowup' ? 1 : -1) + order.length) % order.length; pickDir(order[n]); openFrame();
   }
-  else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick'); else if (k === 'm') setTool('sel');
+  else if (k === 'b') setTool('pen'); else if (k === 'e') setTool('erase'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('pick'); else if (k === 'm') setTool('sel'); else if (k === 'n') setTool('mask');
+  else if (k === 'j') $('fpBtn').click();
   else if (k === 's') $('solo').click();
   else if (k === 'k') $('sobBtn').click();
   else if (k === 'o') $('onion').click(); else if (k === 'h') $('grid').click(); else if (k === '0') $('fit').click();
