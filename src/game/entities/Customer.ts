@@ -5,7 +5,7 @@ import type { Cell, Facing } from '../../core/map';
 import type { AnchoredBox } from '../../core/spread';
 import type { NpcDef } from '../../core/script';
 import { serviceArt } from '../content';
-import { iconFrame } from '../icons';
+import { iconFrameHalf } from '../icons';
 import { themeHex } from '../theme';
 import { NpcSprite } from './Npc';
 
@@ -135,7 +135,7 @@ export class CustomerSprite {
       this.waiting.setVisible(true).play('bubble-wait');
       return;
     }
-    const f = iconFrame(this.scene, icon);
+    const f = iconFrameHalf(this.scene, icon);
     if (f) {
       const [sx, sy, sw, sh] = serviceArt.bubble.iconSlot;
       const [bw, bh] = [this.bubbleBg.width, this.bubbleBg.height];
@@ -155,7 +155,7 @@ export class CustomerSprite {
       return;
     }
     if (!this.drinkIcon && icon) {
-      const f = iconFrame(this.scene, icon);
+      const f = iconFrameHalf(this.scene, icon);
       if (f) {
         this.drinkIcon = this.scene.add.image(0, 0, f.key, f.frame).setOrigin(0.5, 0.5).setDepth(99_400).setScale(f.scale * DRINK_ICON);
         // Cabe dentro do disco do anel (o copo e a xícara passavam da borda).

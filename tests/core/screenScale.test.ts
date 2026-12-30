@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { snapOffset, viewPlan } from '../../src/core/screenScale';
+import { snapOffset, viewPlan, fillZoom } from '../../src/core/screenScale';
 
 describe('escala da tela', () => {
   it('escala inteira: o navegador amplia sozinho', () => {
@@ -22,5 +22,20 @@ describe('escala da tela', () => {
   it('a posição cai num pixel inteiro da tela', () => {
     expect((213.5 + snapOffset(213.5, 1.5)) * 1.5).toBeCloseTo(Math.round(213.5 * 1.5), 6);
     expect(snapOffset(100, 1)).toBe(0);
+  });
+});
+
+describe('fillZoom: o jogo ocupa a tela (decisão 336)', () => {
+  it('ocupa a janela quando a escala exata deixaria muita sobra', () => {
+    expect(fillZoom(950 / 360, 1, 2)).toBeCloseTo(950 / 360);
+    expect(fillZoom(3, 1, 2)).toBe(3);
+  });
+  it('fica na exata quando a sobra é pequena', () => {
+    expect(fillZoom(2.04, 1, 2)).toBe(2);
+    expect(fillZoom(2.7, 1.5, 2)).toBeCloseTo(4 / 1.5);
+  });
+  it('nunca passa da janela; menor que o jogo, encolhe', () => {
+    for (const dpr of [1, 1.25, 1.5, 2]) for (let f = 0.4; f < 6; f += 0.07) expect(fillZoom(f, dpr, 2)).toBeLessThanOrEqual(f);
+    expect(fillZoom(0.8, 1, 2)).toBeCloseTo(0.8);
   });
 });

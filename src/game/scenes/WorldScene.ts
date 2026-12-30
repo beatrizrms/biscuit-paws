@@ -22,7 +22,7 @@ import { findPath, pathCorners, smoothPath } from '../../core/path';
 import { pickETarget, type ECandidate } from '../../core/eTarget';
 import { themeColor } from '../theme';
 import { CustomerSprite } from '../entities/Customer';
-import { iconFrame, iconSheetKey } from '../icons';
+import { iconFrame, iconFrameHalf, iconSheetKey } from '../icons';
 import { addTileImage, applyHue, tileScale } from '../tileArt';
 import { RobotVacuumView } from '../RobotVacuumView';
 import { WaiterRobotView } from '../WaiterRobotView';
@@ -692,7 +692,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.session.bus.on('rest.changed', ({ uid }) => (uid ? this.sitOn(uid) : this.standUp()));
     this.session.bus.on('energy.recovered', () => (this.recoverIconUntil = this.time.now + RECOVER_ICON_MS));
     // O balão da folha de ícones (64 px, no tamanho dos balões de cuidado); sem a folha, o desenhado por código.
-    const recover = this.textures.exists(iconSheetKey('pixellab')) ? iconFrame(this, 'recompondo') : undefined;
+    const recover = this.textures.exists(iconSheetKey('pixellab')) ? iconFrameHalf(this, 'recompondo') : undefined;
     this.recoverIcon = (recover ? this.add.image(0, 0, recover.key, recover.frame).setScale(recover.scale * 0.5) : this.add.image(0, 0, recoverIconTexture(this)).setScale(0.5)).setVisible(false);
     this.session.bus.on('day.started', ({ day }) => {
       this.changingMap = true;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fillZoom } from '../core/screenScale';
 import './ui/theme.css';
 import './ui/ui.css';
 import { applyFontSteps } from './fonts';
@@ -31,13 +32,12 @@ import './touch.css';
 const TOUCH_DEVICE = isTouchDevice();
 
 /**
- * Escala do jogo na janela. No computador, a maior inteira que cabe (pixel art nítida, sem borrar); tela menor que o
- * jogo encolhe até caber. No celular e no tablet, ocupa a tela toda mesmo sem ser inteira: a tela deles tem muitos
- * pixels e a arte em 64 px quase não perde nitidez (com escala inteira sobrava até metade da tela preta).
+ * Escala do jogo na janela: ocupa a tela toda, no celular (decisão 216) e no computador (decisão 336). No computador, a
+ * escala exata vale quando sobra quase nada; nas outras, o ScreenView mantém os pixels do mesmo tamanho.
  */
-function integerZoom(): number {
+function screenZoom(): number {
   const fit = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-  return fit >= 1 && !TOUCH_DEVICE ? Math.floor(fit) : fit;
+  return TOUCH_DEVICE ? fit : fillZoom(fit, window.devicePixelRatio || 1, RENDER_SCALE);
 }
 
 /**
@@ -67,7 +67,7 @@ const SIDE_SHRINK = 0.85;
  * lado), cada faixa precisa de SIDE_NEED: o jogo encolhe um pouco para caber (no iPhone 14, uns 4%).
  */
 function arrange(insets: [number, number]): { zoom: number; sides: boolean } {
-  const zoom = integerZoom();
+  const zoom = screenZoom();
   if (!TOUCH_DEVICE) return { zoom, sides: false };
   const roomy = (window.innerWidth - 2 * Math.max(insets[0], insets[1])) / (GAME_WIDTH + 2 * SIDE_NEED);
   return roomy >= zoom ? { zoom, sides: true } : roomy >= zoom * SIDE_SHRINK ? { zoom: roomy, sides: true } : { zoom, sides: false };
@@ -81,7 +81,7 @@ const game = new Phaser.Game({
   backgroundColor: '#2b1d1a',
   pixelArt: true,
   roundPixels: true,
-  scale: { mode: Phaser.Scale.NONE, zoom: integerZoom() / RENDER_SCALE },
+  scale: { mode: Phaser.Scale.NONE, zoom: screenZoom() / RENDER_SCALE },
   physics: { default: 'arcade', arcade: { debug: false } },
   // Três dedos ao mesmo tempo (o padrão é um): um toque preso não deixa o jogo surdo (abaixo, o que solta os presos).
   input: { activePointers: 3 },
@@ -117,7 +117,7 @@ MiniGameRegistry.register('costume', COSTUME_SCENE);
 MiniGameRegistry.register('photo', PHOTO_SCENE);
 
 /**
- * Computador com a escala do Windows em 125% ou 150%: pixels do mesmo tamanho (decisão 329). No celular não: a tela tem
+ * Computador com escala que não é inteira (tela cheia, Windows em 125% ou 150%): pixels do mesmo tamanho (decisão 329). No celular não: a tela tem
  * tantos pixels que quase não se nota, e a cópia de cada quadro gasta bateria.
  */
 const screenView = TOUCH_DEVICE ? null : new ScreenView(game, document.getElementById('stage')!);

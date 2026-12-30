@@ -20,7 +20,7 @@ import { paramsOf } from '../../core/minigame';
 import { content, serviceArt, uiText } from '../content';
 import { NpcSprite, npcTexture } from '../entities/Npc';
 import { Player } from '../entities/Player';
-import { iconFrame } from '../icons';
+import { iconFrameHalf } from '../icons';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
 import { ART_SCALE, CHASE, DELIVERY, ensurePlaceholders, loadSheets } from './assets';
@@ -106,7 +106,7 @@ export class DeliveryScene extends MiniGameScene {
     const [sc, sr] = def.start!;
     this.player = new Player(this, sc * ts + ts / 2, (sr + 1) * ts - 2);
     this.physics.add.collider(this.player, solids);
-    const f = iconFrame(this, this.item.icon);
+    const f = iconFrameHalf(this, this.item.icon);
     this.carried = this.add.image(0, 0, f?.key ?? '__MISSING', f?.frame).setScale(0.5 * (f?.scale ?? 1)).setDepth(1e6);
     this.bar = this.add.graphics().setDepth(1e6);
 
@@ -193,7 +193,7 @@ export class DeliveryScene extends MiniGameScene {
     const bubble = this.add.container(this.customer.x, top).setDepth(1e6 - 1);
     const bg = this.add.image(0, 0, 'bubble_normal').setOrigin(0.5, 1).setScale(BUBBLE_SCALE);
     bubble.add(bg);
-    const f = iconFrame(this, this.item.icon);
+    const f = iconFrameHalf(this, this.item.icon);
     if (f) {
       const [sx, sy, sw, sh] = serviceArt.bubble.iconSlot;
       bubble.add(this.add.image((sx + sw / 2 - bg.width / 2) * BUBBLE_SCALE, (sy + sh / 2 - bg.height) * BUBBLE_SCALE, f.key, f.frame).setScale(f.scale * BUBBLE_SCALE));

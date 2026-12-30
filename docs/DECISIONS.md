@@ -1554,6 +1554,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
 - A entrada do beco e o portão da praça vieram depois, no mesmo ângulo (`alleyFront` e `parkFront`, folha `pixellab_beco`). O beco virou dois prédios de tijolo com pilar e beiral, para emendar com a veterinária, e um vão com o prédio do fundo; a praça ganhou uma fileira de árvores atrás. Uma primeira versão, vista mais de cima, foi recusada: a parede fica sempre de frente. A luz da noite do poste do beco (`street.json`) acompanha o desenho novo.
 
+## 331. Ícones nítidos nos balões, menu rápido e casas do cardápio (30/12/2026)
+- Correções de 21/11 que tinham ficado numa branch (`claude/hints-blurry-images-f30a0c`), trazidas para o main.
+- Ícone de 64 px desenhado na metade (balão de pedido, anel de consumo, cuidado dos gatos, entrega, recompor) pulava um pixel sim, um não, e o contorno quebrava. Agora usa uma cópia já reduzida (`iconFrameHalf`; a conta está em `src/core/pixelArt.ts`, com testes). O contorno é medido em relação à cor vizinha, porque ele agora é da cor da peça (decisão 325).
+- Menu rápido: losangos maiores, com a mesma folga entre si, e o nome na parte larga. No quadro do cardápio, a casa vazia tem o tamanho da preenchida.
+
 ## 332. Olhos com base castanha e andar com sobe e desce (30/12/2026)
 
 - Cada geração saía com o olho de uma cor (verde, cinza-azulado). Os dois protagonistas passam a usar a mesma íris castanha
@@ -1588,6 +1593,12 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Filhotes: folhas próprias em branco, preto e frajola (`kittens` em `data/cat_sprites.json`), com as mesmas poses do adulto. O filhote é desenhado com ela até os 6 meses e depois passa sozinho para a de adulto (`session.catLook`). O save guarda só a pelagem.
 - Gato gerado como filhote nasce só nessas pelagens (`kittenVariants` em `data/cat_profiles.json`); em outra (save antigo, gatos fixos), usa a folha de adulto. A caça aos filhotes sorteia só filhotes. Escovação: nós e zonas próprios (`kitten` em `data/minigames.json`).
 - Arte: 35 gerações. O branco foi feito no PixelLab sobre moldes tirados do adulto; o preto e o frajola são pintados por código com as marcas dos adultos. Fontes em `assets/_pixellab/gatos/pelagens/kitten_*`, scripts em `pelagens_scripts/filhote/` (fora do Git).
+
+## 336. No computador, o jogo ocupa a tela toda (30/12/2026)
+- Pedido: numa TV de 1920 x 1080, o jogo ficava em 2x, pequeno no meio da tela, porque a escala só crescia em degraus inteiros e a altura da janela não chegava a 3x.
+- A escala agora é a maior que cabe, sem mudar a proporção (`fillZoom`, em `src/core/screenScale.ts`). Quando a escala exata deixa menos de 3% de sobra, ela é a usada, porque sai mais nítida. Nas outras, `ScreenView` (decisão 329) mantém os pixels do mesmo tamanho, com uma suavização leve.
+- Muda a regra antiga de escala inteira no computador.
+- Na barra de itens e na mochila, os números dos cantos ganharam um halo claro e o ícone desceu 1 px, porque a letra cresce com a tela. Na mochila, os espaços vazios têm a largura dos preenchidos (a última coluna saía cortada) e o painel tem 241 px.
 
 ## 337. Gato grande nos minigames: folha de perto (30/12/2026)
 - O gato ampliado mostrava pixels de até 10x. Agora a pelagem pode ter uma folha de perto, com o dobro do detalhe (128 px por quadro; `closeups` em `data/cat_sprites.json`), usada na escovação, no remédio, no concurso de fantasia, nas cenas e na caixa de nome. Sem ela, vale a folha comum. Todas as 16 pelagens e os 3 filhotes têm.

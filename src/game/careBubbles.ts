@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import type { CareConfig, CareNeed } from '../core/care';
 import { content, emoteImage, serviceArt } from './content';
-import { iconFrame } from './icons';
+import { iconFrameHalf } from './icons';
 
 /** O balão de pedido (40x44) em cima de um gato fica na metade: do tamanho dos emotes. */
 const BUBBLE_SCALE = 0.5;
@@ -70,7 +70,7 @@ export class CareBubbles {
     if (art?.emote && this.scene.textures.get('emotes').has(art.emote)) return null;
     const item = art?.item ? content.items[art.item] : undefined;
     const icon = art?.icon ?? item?.icon;
-    const f = icon ? iconFrame(this.scene, icon) : undefined;
+    const f = icon ? iconFrameHalf(this.scene, icon) : undefined;
     if (f) return { key: f.key, frame: f.frame, scale: f.scale };
     // Imagem própria do item (ex.: a varinha): do tamanho de um ícone da folha.
     if (item?.iconImage && this.scene.textures.exists(itemIconKey(item.id))) {
@@ -95,7 +95,7 @@ export class CareBubbles {
       }
     }
     if (c.status) {
-      const f = iconFrame(this.scene, STATUS_ICONS[c.status]);
+      const f = iconFrameHalf(this.scene, STATUS_ICONS[c.status]);
       if (f) icons.push({ key: f.key, frame: f.frame, scale: f.scale });
     }
     let top = 0;
