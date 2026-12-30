@@ -95,6 +95,8 @@ export interface RoomDoor {
    * para lá pelas portas do mapa). lockedOverlay: desenhado por cima, na base, enquanto trancada (o cadeado).
    */
   tiles: { hidden?: string; locked: string; open?: string; lockedOverlay?: string };
+  /** Desenhada tantos pixels abaixo (a arte tem margem embaixo e a porta não encostava no piso). O cadeado desce junto. */
+  drop?: number;
   /** Fala ao tentar passar trancada (sem o item). */
   lockedDialogue?: string;
 }
