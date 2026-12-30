@@ -2,8 +2,12 @@
 // mochila, cardápio, celular, metas abertas, caixas de escolha) e vai para o mais perto na direção apertada; o A
 // clica nele. Não precisa de nada nas janelas: vale o que já é botão ou tem a mãozinha do mouse (cursor: pointer).
 
+import { isTextField, openPadKeyboard } from './ui/menu/PadKeyboard';
+
 /** As janelas onde o destaque anda (a de cima é a última na página). */
 const LAYERS = '.panel.catalog, .phone-ui, .hud-goals.open, .confirm-layer';
+/** Os menus (Home, pausa, criar personagem, saves): o destaque é o próprio foco, para o teclado seguir dali. */
+export const MENU_LAYERS = '.menu-home, .menu-layer';
 const BASE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 /** Fechar e voltar: nunca o destaque de quando a janela abre. */
 const CLOSE = '.close, .p-close, .p-back';
@@ -34,6 +38,7 @@ function targets(layer: HTMLElement): HTMLElement[] {
   if (only) return [...layer.querySelectorAll<HTMLElement>(only)].filter(visible);
   const out: HTMLElement[] = [];
   for (const el of layer.querySelectorAll<HTMLElement>('*')) {
+    if (el.matches('[tabindex="-1"]')) continue; // as setinhas do criador: o valor entre elas já troca para os lados
     if (el.matches(BASE)) {
       if (!(el as HTMLButtonElement).disabled && visible(el)) out.push(el);
       continue;
@@ -88,6 +93,9 @@ class PadNav {
       this.set(null);
     }
     if (!layer) return;
+    // Menus: o destaque segue o foco (a tela escolheu onde começar, ou redesenhou a linha).
+    const active = document.activeElement as HTMLElement | null;
+    if (layer.matches(MENU_LAYERS) && active && active !== this.current && layer.contains(active) && targets(layer).includes(active)) return this.set(active);
     if (this.current && this.current.isConnected && layer.contains(this.current) && visible(this.current)) return;
     const list = targets(layer);
     if (list.length === 0) return this.set(null);
@@ -102,17 +110,24 @@ class PadNav {
   /** O direcional: vai para o mais perto naquela direção (o que está mais alinhado ganha). */
   move(dir: Dir): void {
     if (!this.layer || !this.current) return;
-    const from = center(this.current.getBoundingClientRect());
+    if ((dir === 'left' || dir === 'right') && this.sideways(this.current, dir === 'right' ? 1 : -1)) return;
+    const at = this.current.getBoundingClientRect();
+    const from = center(at);
+    const sideways = dir === 'left' || dir === 'right';
     let best: HTMLElement | null = null;
     let bestScore = Infinity;
     for (const el of targets(this.layer)) {
       if (el === this.current || el.contains(this.current) || this.current.contains(el)) continue;
-      const to = center(el.getBoundingClientRect());
+      const r = el.getBoundingClientRect();
+      const to = center(r);
       const dx = to.x - from.x;
       const dy = to.y - from.y;
       const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
       if (along <= 2) continue;
-      const score = along + 3 * Math.abs(dir === 'left' || dir === 'right' ? dy : dx);
+      // Para os lados, o que está na mesma linha ganha sempre (o botão do lado, e não o campo largo de cima); para cima e
+      // para baixo, a mesma coluna vale mais, mas a linha seguinte ganha de um botão distante.
+      const inLine = sideways ? r.top < at.bottom - 1 && r.bottom > at.top + 1 : r.left < at.right - 1 && r.right > at.left + 1;
+      const score = along + (inLine ? 0.2 : sideways ? 3 : 1) * Math.abs(sideways ? dy : dx) + (sideways && !inLine ? 1e4 : 0);
       if (score < bestScore) {
         bestScore = score;
         best = el;
@@ -132,6 +147,19 @@ class PadNav {
     if (best) this.set(best);
   }
 
+  /** Para os lados, o próprio elemento muda: o volume (controle deslizante) e as opções que giram (data-cycle). */
+  private sideways(el: HTMLElement, step: 1 | -1): boolean {
+    if (el instanceof HTMLInputElement && el.type === 'range') {
+      if (step > 0) el.stepUp();
+      else el.stepDown();
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    }
+    if (el.dataset.cycle === undefined) return false;
+    el.parentElement?.querySelector<HTMLElement>(`[data-step="${step}"]`)?.click();
+    return true;
+  }
+
   /** O analógico direito: rola o texto da janela (px por quadro; para cima, negativo). */
   scroll(dy: number): void {
     const sc = this.layer ? scroller(this.layer) : null;
@@ -142,7 +170,8 @@ class PadNav {
   press(): boolean {
     if (!this.current) return false;
     const el = this.current;
-    if (el.matches('input[type="text"], textarea')) el.focus();
+    // Campo de texto: não há teclado no controle, então abre o da tela.
+    if (isTextField(el)) openPadKeyboard(el);
     else el.click();
     return true;
   }
@@ -150,6 +179,12 @@ class PadNav {
   /** LB/RB: a aba anterior ou a seguinte (as abas são os [data-tab]), quando a janela tem abas. */
   tab(step: 1 | -1): boolean {
     if (!this.layer) return false;
+    // Uma janela pode dar outro uso a eles (no criador, giram a personagem).
+    const own = this.layer.querySelector<HTMLElement>(`[data-bumper="${step}"]`);
+    if (own) {
+      own.click();
+      return true;
+    }
     const tabs = [...this.layer.querySelectorAll<HTMLElement>('[data-tab]')].filter(visible);
     if (tabs.length < 2) return false;
     const on = tabs.findIndex((t) => t.classList.contains('on') || t.classList.contains('active') || t.getAttribute('aria-selected') === 'true');
@@ -185,6 +220,7 @@ class PadNav {
     this.current = el;
     if (!el) return;
     el.classList.add('pad-focus');
+    if (this.layer?.matches(MENU_LAYERS) && el !== document.activeElement) el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.lastAt = center(el.getBoundingClientRect());
   }

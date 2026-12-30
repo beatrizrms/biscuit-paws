@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, layerPieces, layerRamps, normalizeAppearance, POSES, randomAppearance, validateCharacter } from '../../src/core/appearance';
+import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, layerPieces, layerRamps, mannequinFor, normalizeAppearance, POSES, randomAppearance, validateCharacter, withBody } from '../../src/core/appearance';
 import { createRng } from '../../src/core/rng';
 import { REGION } from '../../src/core/recolor';
 import { knownIds, parseSave } from '../../src/core/save';
@@ -26,7 +26,7 @@ describe('aparência: escolhas', () => {
     for (let s = 0; s < 50; s++) {
       const r = randomAppearance(C, createRng(s));
       expect(normalizeAppearance(C, r).fixed).toEqual([]);
-      for (const key of CREATOR_KEYS) expect(creatorOptions(C, key).map((o) => o.id)).toContain(r[key]);
+      for (const key of CREATOR_KEYS) expect(creatorOptions(C, key, r.body).map((o) => o.id)).toContain(r[key]);
     }
   });
 
@@ -76,6 +76,58 @@ describe('aparência no save', () => {
   });
 });
 
+describe('aparência: corpo feminino e masculino', () => {
+  const M = C.mannequin;
+  const male = withBody(C, C.default, 'male');
+
+  it('cada corpo oferece só as suas roupas e os seus cabelos, todos animados no jogo', () => {
+    expect(creatorOptions(C, 'body').map((o) => o.id)).toEqual(['female', 'male']);
+    expect(creatorOptions(C, 'top', 'male')).toHaveLength(4);
+    expect(creatorOptions(C, 'hairStyle', 'male')).toHaveLength(8); // 7 penteados e careca
+    for (const { id } of creatorOptions(C, 'top', 'male')) expect(layerPieces(M, { ...male, top: id }).outfitInGame).toBe(id);
+    for (const { id } of creatorOptions(C, 'hairStyle', 'male')) if (id !== 'none') expect(layerPieces(M, { ...male, hairStyle: id }).hairInGame).toBe(id);
+  });
+
+  it('trocar de corpo guarda pele, olhos e cores e troca só o que o outro não tem', () => {
+    const a = { ...C.default, skin: 'dark', eyes: 'green', hairColor: 'pink' };
+    const m = cycle(C, a, 'body', 1);
+    expect(m).toEqual({ ...a, body: 'male', top: 'blue_hoodie', hairStyle: 'spiky_quiff' });
+    expect(cycle(C, m, 'body', 1).body).toBe('female');
+    expect(withBody(C, { ...a, hairStyle: 'none' }, 'male').hairStyle).toBe('none'); // careca vale nos dois
+    expect(cycle(C, m, 'top', 1).top).toBe('orange_hoodie');
+  });
+
+  it('roupa do outro corpo (arquivo editado) vira a de reserva', () => {
+    expect(layerPieces(M, { ...male, top: 'white_dress', hairStyle: 'braids' })).toMatchObject({ outfitInGame: 'blue_hoodie', hairInGame: 'spiky_quiff' });
+  });
+
+  it('o sorteio traz os dois corpos', () => {
+    const rng = createRng(3);
+    expect(new Set(Array.from({ length: 30 }, () => randomAppearance(C, rng).body))).toEqual(new Set(['female', 'male']));
+  });
+
+  it('acusa corpo sem arte, corpo desconhecido e roupa repetida em dois corpos', () => {
+    const bodies = { ...M.bodies, alien: M.bodies.male!, male: { ...M.bodies.male!, outfits: { ...M.bodies.male!.outfits, hoodie: true } } };
+    const errors = validateCharacter({ ...C, bodies: [...C.bodies, { id: 'ghost', name: 'X' }], mannequin: { ...M, bodies } });
+    expect(errors.some((e) => e.includes('"alien"'))).toBe(true);
+    expect(errors.some((e) => e.includes('(ghost)'))).toBe(true);
+    expect(errors.some((e) => e.includes('"hoodie" já é de outro corpo'))).toBe(true);
+  });
+
+  it('save: o masculino é guardado; save antigo com aparência fica com o corpo feminino', () => {
+    const known = knownIds(content);
+    const now = parseSave(readFileSync('tests/fixtures/save_v44.json', 'utf8'), known).state.player;
+    expect(now).toMatchObject({ name: 'Leo', pronoun: 'he', appearance: { body: 'male', top: 'blue_hoodie', hairStyle: 'spiky_quiff' } });
+    expect(parseSave(readFileSync('tests/fixtures/save_v12.json', 'utf8'), known).state.player.appearance?.body).toBe('female');
+  });
+
+  it('as mãos de toda roupa foram medidas', () => {
+    const hands = JSON.parse(readFileSync('data/hand_anchors.json', 'utf8')) as { outfits: Record<string, unknown> };
+    const all = C.bodies.flatMap(({ id }) => Object.keys(mannequinFor(M, id).outfits));
+    expect(Object.keys(hands.outfits).sort()).toEqual(all.sort());
+  });
+});
+
 describe('aparência: dados do manequim', () => {
   const m = C.mannequin;
 
@@ -93,7 +145,7 @@ describe('aparência: dados do manequim', () => {
   });
 
   it('padrão e exemplos usam só peças e cores do criador', () => {
-    for (const a of [C.default, ...C.presets]) for (const key of CREATOR_KEYS) expect(creatorOptions(C, key).map((o) => o.id)).toContain(a[key]);
+    for (const a of [C.default, ...C.presets]) for (const key of CREATOR_KEYS) expect(creatorOptions(C, key, a.body).map((o) => o.id)).toContain(a[key]);
   });
 });
 
@@ -166,6 +218,6 @@ describe('aparência: manequim em camadas', () => {
     expect(creatorOptions(C, 'hairStyle').map((o) => o.id)).toContain('none');
     for (const o of creatorOptions(C, 'hairColor')) expect(L.ramps.hair[o.id]).toBeDefined();
     const random = randomAppearance(C, createRng(7));
-    expect(Object.keys(L.outfits)).toContain(random.top);
+    expect(Object.keys(mannequinFor(L, random.body).outfits)).toContain(random.top);
   });
 });

@@ -6,7 +6,8 @@
 import { padNameForKey, type PadButton, type PadContextName } from '../core/controls';
 import { controls } from './content';
 import { menuOpen } from './ui/menu/MenuKit';
-import { padNav, topLayer } from './padNav';
+import { padKeyboardButton } from './ui/menu/PadKeyboard';
+import { MENU_LAYERS, padNav, topLayer } from './padNav';
 import { padEvents, touch } from './touch';
 
 /** Onde ela está: muda o que o A (e alguns botões) aperta. */
@@ -139,8 +140,17 @@ class PadInput {
       return this.releaseAll();
     }
     const ctx = this.context();
-    // Janela aberta: o destaque verde anda por ela (os menus da pausa e da tela inicial andam pelo foco, sozinhos).
-    this.navLayer = ctx === 'panel' ? topLayer() : ctx === 'ui' && !menuOpen() ? topLayer('.confirm-layer') : null;
+    // Janela aberta: o destaque verde anda por ela. Nos menus (Home, pausa, criador), na caixa de nome do gato e na
+    // abertura, pausa e resultado dos mini games também.
+    this.navLayer = menuOpen()
+      ? topLayer(MENU_LAYERS)
+      : ctx === 'panel'
+        ? topLayer()
+        : ctx === 'ui'
+          ? topLayer('.confirm-layer, .naming-layer.open')
+          : ctx === 'minigame'
+            ? topLayer('.mg-overlay.open')
+            : null;
     padNav.sync(this.navLayer);
     // Janela aberta: o analógico direito rola o texto livremente (as notícias, a cartilha, as listas longas).
     const ry = axes[3] ?? 0;
@@ -196,9 +206,11 @@ class PadInput {
       if (i === B.A) return 'confirm';
       if (i === B.B) return ctx === 'panel' ? 'back' : [KEYS.ESC];
       if (i === B.START) return [KEYS.ESC];
-      if (ctx === 'panel' && (i === B.LB || i === B.RB)) return i === B.RB ? 'tab+' : 'tab-';
+      if (i === B.LB || i === B.RB) return i === B.RB ? 'tab+' : 'tab-';
       return i === quick ? keysOf('quickMenu') : null;
     }
+    // Abertura, pausa ou resultado do mini game na tela: o A aperta o botão destacado (o Pular também se alcança).
+    if (ctx === 'minigame' && i === B.A && this.navLayer) return 'confirm';
     const name: PadContextName = ctx === 'minigame' ? (this.cursor ? 'minigameCursor' : 'minigame') : ctx;
     const action = controls.pad[name]?.[button];
     if (!action || action === 'run') return null; // correr é segurar (poll)
@@ -211,9 +223,10 @@ class PadInput {
   }
 
   private press(i: number, ctx: PadContext): void {
-    const key = this.keyFor(i, ctx);
     // Segurado, conta como um toque só (o botão fica marcado, sem tecla para soltar).
     this.held.set(i, []);
+    if (padKeyboardButton(BUTTON_OF[i]!)) return;
+    const key = this.keyFor(i, ctx);
     if (key === null) return;
     if (key === 'hotbar-' || key === 'hotbar+') return this.onHotbar(key === 'hotbar+' ? 1 : -1);
     if (key === 'tab-' || key === 'tab+') return void padNav.tab(key === 'tab+' ? 1 : -1);
@@ -228,16 +241,10 @@ class PadInput {
       return this.mouse('down', key === 'mouse' ? 0 : 2);
     }
     if (key === 'confirm') {
-      // Janelas e caixas de escolha: o A clica no destacado. Menus: o botão em foco. Sem nada, é o Enter (falas).
-      const active = document.activeElement as HTMLElement | null;
+      // Janelas, menus e caixas de escolha: o A clica no destacado. Sem nada, é o Enter (falas).
       if (this.navLayer && padNav.press()) return;
-      // (A tela inicial é um menu sem .menu-layer: vale qualquer botão em foco com um menu aberto.)
-      if (menuOpen() && active && active.matches('button, input')) active.click();
-      else {
-        this.held.set(i, [KEYS.ENTER]);
-        send('keydown', KEYS.ENTER);
-      }
-      return;
+      this.held.set(i, [KEYS.ENTER]);
+      return send('keydown', KEYS.ENTER);
     }
     this.held.set(i, key);
     key.forEach((one) => send('keydown', one));

@@ -31,6 +31,8 @@ export interface PoseDef {
  * (CREATOR_KEYS); os outros campos vêm do criador antigo e ficam guardados sem efeito (o save não mudou).
  */
 export interface Appearance {
+  /** O corpo (bodies): cada um tem as suas roupas e os seus cabelos. */
+  body: string;
   skin: string;
   eyes: string;
   hairStyle: string;
@@ -45,25 +47,37 @@ export interface Appearance {
   head: string;
 }
 
-export const APPEARANCE_KEYS = ['skin', 'eyes', 'hairStyle', 'hairColor', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'glasses', 'head'] as const satisfies readonly (keyof Appearance)[];
+export const APPEARANCE_KEYS = ['body', 'skin', 'eyes', 'hairStyle', 'hairColor', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'glasses', 'head'] as const satisfies readonly (keyof Appearance)[];
 
 /** Escolhas que o criador mostra (as outras não têm arte nem cor). */
-export const CREATOR_KEYS = ['skin', 'eyes', 'hairStyle', 'hairColor', 'top'] as const satisfies readonly (keyof Appearance)[];
+export const CREATOR_KEYS = ['body', 'skin', 'eyes', 'hairStyle', 'hairColor', 'top'] as const satisfies readonly (keyof Appearance)[];
 
 /** [matiz, saturação, luz mínima, luz máxima] de um ID de cor. */
 export type RampDef = [number, number, number, number];
 /** Quanto somar a uma cor: matiz (graus), saturação e luz. */
 export type Tint = [number, number, number];
 
-/** O manequim e as peças em camadas (arte em 64 px por tile). */
-export interface MannequinData {
-  _comment?: string;
+/** O que muda de um corpo para o outro: a pasta das folhas, o tamanho do quadro e as peças. */
+export interface BodyArt {
   /** Pasta das folhas (em public/). */
   basePath: string;
-  /** Pixels da arte por pixel do jogo (2 = arte em 64 px por tile). */
-  resolution: number;
   frameWidth: number;
   frameHeight: number;
+  /** ID da roupa (top do criador) -> tem todas as animações (true) ou só a prévia de frente (false). */
+  outfits: Record<string, boolean>;
+  /** ID do penteado -> idem. "none" (careca) não precisa estar aqui. */
+  hair: Record<string, boolean>;
+  /** Peça completa usada no jogo no lugar de uma que só tem a prévia. */
+  fallback: { outfit: string; hair: string };
+}
+
+/** O manequim e as peças em camadas (arte em 64 px por tile). As peças daqui são as do corpo padrão; as dos outros, em `bodies`. */
+export interface MannequinData extends BodyArt {
+  _comment?: string;
+  /** ID do corpo -> a arte dele, no lugar da do corpo padrão (o corpo que não está aqui). */
+  bodies: Record<string, BodyArt>;
+  /** Pixels da arte por pixel do jogo (2 = arte em 64 px por tile). */
+  resolution: number;
   /** Animações de cada peça completa (outfit_<id>_<anim>.png...). */
   anims: string[];
   /** Quantos quadros cada animação usa (cada linha da folha tem sheet.columns colunas; as que sobram ficam vazias). */
@@ -72,12 +86,6 @@ export interface MannequinData {
   poseAnim: Record<Pose, string>;
   /** Animações com um objeto na mão em camada própria (held_<anim>.png): por cima do cabelo, sem mudar de cor. */
   held?: string[];
-  /** ID da roupa (top do criador) -> tem todas as animações (true) ou só a prévia de frente (false). */
-  outfits: Record<string, boolean>;
-  /** ID do penteado -> idem. "none" (careca) não precisa estar aqui. */
-  hair: Record<string, boolean>;
-  /** Peça completa usada no jogo no lugar de uma que só tem a prévia. */
-  fallback: { outfit: string; hair: string };
   /** Os tons da íris no desenho (hex, do escuro ao claro): só os olhos usam estas cores. */
   iris: string[];
   /** Cor do olho (ID) -> o tom que entra no lugar de cada um de `iris`. */
@@ -96,6 +104,7 @@ export interface CharacterData {
   /** Formato das folhas: colunas (quadros) e linhas (direções). */
   sheet: { columns: number; rows: string[] };
   mannequin: MannequinData;
+  bodies: CharacterOption[];
   skins: CharacterOption[];
   eyes: CharacterOption[];
   hair: StyledPart;
@@ -118,7 +127,14 @@ export interface LayerPieces {
   hairInGame: string | null;
 }
 
-export function layerPieces(m: MannequinData, a: Appearance): LayerPieces {
+/** O manequim com a arte do corpo da aparência (corpo sem arte própria: a do padrão). */
+export function mannequinFor(m: MannequinData, body: string): MannequinData {
+  const art = m.bodies[body];
+  return art ? { ...m, ...art } : m;
+}
+
+export function layerPieces(base: MannequinData, a: Appearance): LayerPieces {
+  const m = mannequinFor(base, a.body);
   const outfit = a.top in m.outfits ? a.top : m.fallback.outfit;
   const hair = a.hairStyle === 'none' ? null : a.hairStyle in m.hair ? a.hairStyle : m.fallback.hair;
   return {
@@ -158,6 +174,8 @@ export function layerRamps(m: MannequinData, a: Appearance): Partial<Record<numb
 /** As opções de cada escolha (na ordem da tela), todas as que existem nos dados. */
 export function optionsFor(data: CharacterData, key: keyof Appearance): CharacterOption[] {
   switch (key) {
+    case 'body':
+      return data.bodies;
     case 'skin':
       return data.skins;
     case 'eyes':
@@ -185,9 +203,9 @@ export function optionsFor(data: CharacterData, key: keyof Appearance): Characte
   }
 }
 
-/** Opções do criador: só as que têm arte (peças) ou cor (pele, cabelo). */
-export function creatorOptions(data: CharacterData, key: keyof Appearance): CharacterOption[] {
-  const m = data.mannequin;
+/** Opções do criador: só as que têm arte no corpo escolhido (peças) ou cor (pele, cabelo). */
+export function creatorOptions(data: CharacterData, key: keyof Appearance, body: string = data.default.body): CharacterOption[] {
+  const m = mannequinFor(data.mannequin, body);
   const keep: Partial<Record<keyof Appearance, (id: string) => boolean>> = {
     skin: (id) => id in m.ramps.skin,
     eyes: (id) => id in m.eyes,
@@ -220,20 +238,29 @@ export function normalizeAppearance(data: CharacterData, raw: Partial<Record<key
 
 /** Escolha seguinte (ou anterior) de uma opção do criador, dando a volta. */
 export function cycle(data: CharacterData, a: Appearance, key: keyof Appearance, step: 1 | -1): Appearance {
-  const opts = creatorOptions(data, key);
+  const opts = creatorOptions(data, key, a.body);
   const i = Math.max(0, opts.findIndex((o) => o.id === a[key]));
-  return { ...a, [key]: opts[(i + step + opts.length) % opts.length]!.id };
+  const id = opts[(i + step + opts.length) % opts.length]!.id;
+  return key === 'body' ? withBody(data, a, id) : { ...a, [key]: id };
+}
+
+/** Troca o corpo: pele, olhos e cores ficam; roupa e cabelo que o corpo novo não tem viram os de reserva dele. */
+export function withBody(data: CharacterData, a: Appearance, body: string): Appearance {
+  const { fallback } = mannequinFor(data.mannequin, body);
+  const has = (key: 'top' | 'hairStyle') => creatorOptions(data, key, body).some((o) => o.id === a[key]);
+  return { ...a, body, top: has('top') ? a.top : fallback.outfit, hairStyle: has('hairStyle') ? a.hairStyle : fallback.hair };
 }
 
 /** Uma aparência sorteada entre as opções do criador (RNG injetado: repetível nos testes). */
 export function randomAppearance(data: CharacterData, rng: Rng): Appearance {
   const a = { ...data.default };
   for (const key of CREATOR_KEYS) {
-    const opts = creatorOptions(data, key);
+    // O corpo vem primeiro (CREATOR_KEYS): roupa e cabelo são sorteados entre os dele.
+    const opts = creatorOptions(data, key, a.body);
     a[key] = opts[rng.int(0, opts.length - 1)]!.id;
   }
   // Careca é menos comum no sorteio (3 em 4 vezes, troca por um penteado).
-  if (a.hairStyle === 'none' && rng.chance(0.75)) a.hairStyle = creatorOptions(data, 'hairStyle').find((s) => s.id !== 'none')!.id;
+  if (a.hairStyle === 'none' && rng.chance(0.75)) a.hairStyle = creatorOptions(data, 'hairStyle', a.body).find((s) => s.id !== 'none')!.id;
   return a;
 }
 
@@ -245,6 +272,7 @@ export function cleanPlayerName(raw: string, max = 14): string {
 export function validateCharacter(data: CharacterData): string[] {
   const errors: string[] = [];
   const groups: [string, CharacterOption[]][] = [
+    ['bodies', data.bodies],
     ['skins', data.skins],
     ['eyes', data.eyes],
     ['hair.styles', data.hair.styles],
@@ -271,12 +299,11 @@ export function validateCharacter(data: CharacterData): string[] {
   for (const a of [data.default, ...data.presets]) {
     const { fixed } = normalizeAppearance(data, a);
     if (fixed.length > 0) errors.push(`character: combinação com escolhas inexistentes (${fixed.join(', ')})`);
-    for (const key of CREATOR_KEYS) if (!creatorOptions(data, key).some((o) => o.id === a[key])) errors.push(`character: ${key} "${a[key]}" sem arte/cor no manequim (padrão ou exemplo)`);
+    for (const key of CREATOR_KEYS) if (!creatorOptions(data, key, a.body).some((o) => o.id === a[key])) errors.push(`character: ${key} "${a[key]}" sem arte/cor no manequim (padrão ou exemplo)`);
   }
   for (const pose of POSES) if (!data.poses[pose]) errors.push(`character: falta a pose "${pose}"`);
   const m = data.mannequin;
   if (!Number.isInteger(m.resolution) || m.resolution < 1) errors.push(`character: mannequin.resolution "${m.resolution}" (inteiro, 1 ou mais)`);
-  if (m.frameWidth % m.resolution !== 0 || m.frameHeight % m.resolution !== 0) errors.push('character: mannequin: quadro precisa ser múltiplo de resolution');
   for (const pose of POSES) if (!m.anims.includes(m.poseAnim[pose])) errors.push(`character: mannequin: pose "${pose}" sem animação em anims`);
   for (const anim of m.held ?? []) if (!m.anims.includes(anim)) errors.push(`character: mannequin.held: "${anim}" não está em anims`);
   if (!m.anims.includes('walk') || !m.anims.includes('idle')) errors.push('character: mannequin.anims precisa de walk e idle');
@@ -284,10 +311,26 @@ export function validateCharacter(data: CharacterData): string[] {
     const n = m.frames?.[anim];
     if (!Number.isInteger(n) || n! < 1 || n! > data.sheet.columns) errors.push(`character: mannequin.frames.${anim} "${n}" (inteiro de 1 a sheet.columns)`);
   }
-  for (const id of Object.keys(m.outfits)) if (!option(data, 'top', id)) errors.push(`character: mannequin: roupa "${id}" não existe em top.styles`);
-  for (const id of Object.keys(m.hair)) if (!option(data, 'hairStyle', id)) errors.push(`character: mannequin: cabelo "${id}" não existe em hair.styles`);
-  if (!m.outfits[m.fallback.outfit]) errors.push(`character: mannequin: roupa de reserva "${m.fallback.outfit}" precisa ter todas as animações`);
-  if (!m.hair[m.fallback.hair]) errors.push(`character: mannequin: cabelo de reserva "${m.fallback.hair}" precisa ter todas as animações`);
+  for (const id of Object.keys(m.bodies)) if (!option(data, 'body', id)) errors.push(`character: mannequin.bodies: corpo "${id}" não existe em bodies`);
+  if (data.default.body in m.bodies) errors.push(`character: mannequin.bodies: o corpo padrão "${data.default.body}" usa as peças de mannequin, não de bodies`);
+  const outfitsSeen = new Set<string>();
+  const paths = new Set<string>();
+  for (const { id: body } of data.bodies) {
+    const art = mannequinFor(m, body);
+    const at = `character: mannequin (${body})`;
+    if (paths.has(art.basePath)) errors.push(`${at}: sem arte própria (basePath repetido)`);
+    paths.add(art.basePath);
+    if (art.frameWidth % m.resolution !== 0 || art.frameHeight % m.resolution !== 0) errors.push(`${at}: quadro precisa ser múltiplo de resolution`);
+    for (const id of Object.keys(art.outfits)) {
+      if (!option(data, 'top', id)) errors.push(`${at}: roupa "${id}" não existe em top.styles`);
+      // As mãos são medidas por roupa (data/hand_anchors.json): cada corpo tem as suas.
+      if (outfitsSeen.has(id)) errors.push(`${at}: roupa "${id}" já é de outro corpo`);
+      outfitsSeen.add(id);
+    }
+    for (const id of Object.keys(art.hair)) if (!option(data, 'hairStyle', id)) errors.push(`${at}: cabelo "${id}" não existe em hair.styles`);
+    if (!art.outfits[art.fallback.outfit]) errors.push(`${at}: roupa de reserva "${art.fallback.outfit}" precisa ter todas as animações`);
+    if (!art.hair[art.fallback.hair]) errors.push(`${at}: cabelo de reserva "${art.fallback.hair}" precisa ter todas as animações`);
+  }
   if (!(m.brow > 0 && m.brow <= 1)) errors.push(`character: mannequin.brow "${m.brow}" (maior que 0, até 1)`);
   const hexes = (v: unknown): v is string[] => Array.isArray(v) && v.every((c) => typeof c === 'string' && /^[0-9a-f]{6}$/.test(c));
   if (!hexes(m.iris) || m.iris.length === 0) errors.push('character: mannequin.iris precisa ser uma lista de cores (6 dígitos hex)');

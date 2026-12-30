@@ -1607,7 +1607,35 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Escovação: toalha em 288 x 96 (`towel_large.png`), desenhada em 2x. Fantasia: gato no dobro do tamanho; as 16 peças não aderem ao corpo e serão refeitas (ROADMAP).
 - Arte: 310 gerações (20 por pelagem gerada, 14 com o filhote branco, mais o ruivo e a toalha). A bicolor preta e a marrom, e os filhotes preto e frajola, são pintados por código (`assets/_pixellab/gatos/pelagens_scripts/grandes/`, fora do Git). O olho da escaminha ficou âmbar em todas as poses, na folha comum e na de perto (`escaminha_olho.cjs`).
 
-## 340. Fantasias novas do concurso, vestidas no gato grande (30/12/2026)
+## 338. Protagonista masculino: arte pronta, falta entrar no jogo (30/12/2026)
+- Arte aprovada pela Beatriz em `assets/_pixellab/personagens/protagonista_v2/masculino/` (fora do Git), no mesmo esquema da feminina: corpo, roupa e cabelo em camadas, 8 direções, com o lado esquerdo sendo o espelho do direito (decisão 320).
+- Poses: parado, andar, bandeja, trabalhar, sentado e varrer.
+- Roupas (4): moletom azul, moletom laranja, jaqueta college e jaqueta marrom.
+- Cabelos (7): topete espetado, penteado de lado, tranças rasteiras, crespo com degradê, black power, repicado com franja e cacheado com franja. Todos usam os 7 castanhos do topete, para a troca de cor ser uma só. Nas tranças, o couro cabeludo é transparente e mostra a pele do corpo.
+- Só a roupa é gerada em cada pose. O cabelo é gerado parado e encaixado nas poses por código (`13_cabelos/encaixa.cjs`), na posição medida com o topete; no trabalhar, a frente estica 2 px, porque a cabeça inclina.
+- Limpeza por script: `12_roupas/limpa_pecas.cjs`, `12_roupas/furos.cjs` e `13_cabelos/limpa.cjs`.
+- Falta: montar as folhas no `npm run mannequin`, a roupa na respiração da parada e a escolha no criador.
+
+## 339. Protagonista masculino no jogo (30/12/2026)
+- O criador tem a linha **Corpo** (feminino ou masculino). Cada corpo oferece só as suas roupas e os seus cabelos; pele, olhos e cor do cabelo valem para os dois e ficam ao trocar. O pronome acompanha o corpo até a pessoa escolher à mão, e continua livre.
+- Dados: `bodies` e `mannequin.bodies.<corpo>` em `data/character.json` (pasta, tamanho do quadro, roupas, cabelos e reserva). As do corpo feminino continuam em `mannequin`. Cada roupa é de um corpo só, porque as mãos são medidas por roupa.
+- O quadro do masculino é 132 x 136 (o da feminina é 112 x 128): o black power e a vassoura não cabiam.
+- Save v44: `player.appearance.body`. Save antigo com aparência fica com o feminino.
+- Folhas: `masculino/14_jogo/monta.cjs` junta as camadas aprovadas em `masculino/pronto/`, e `npm run mannequin -- male` gera `player_mannequin_m` (sem o nome do corpo, gera os dois). Depois, `npm run hands`.
+- Parada: a roupa respira com a mesma conta do corpo. Trabalhar: a sobrancelha tinha vindo na cor do contorno e passou para a cor própria, para seguir o cabelo.
+
+## 340. Programa de computador com saves em arquivo, e o jogo todo no controle (30/12/2026)
+- Pedidos: salvar em arquivo no computador; e jogar 100% com o controle (a criação de personagem e os campos de texto não funcionavam).
+- Computador: o jogo abre como programa (Electron, `electron/`) e salva sozinho em `%APPDATA%\Biscuit Paws\saves`, um arquivo por slot, no mesmo formato de sempre. Escolha dela, em vez da pasta escolhida no navegador, que só funciona no Chrome e no Edge e não serve para a Steam.
+- Cada gravação é por inteiro (arquivo provisório e troca de nome): faltar luz no meio não estraga o save anterior. Se não der para gravar, o jogo avisa, em qualquer aparelho.
+- Exportar guarda uma cópia na subpasta `copias`; Importar lista as cópias, para dar para usar com o controle (a janela de arquivos do Windows não obedece a ele).
+- Abre em tela cheia; F11 ou Opções troca. A Home ganha "Sair do jogo". Uma janela só por vez, para duas não gravarem uma por cima da outra.
+- Navegador e celular: continuam salvando na memória do navegador, e o jogo pede para ela não ser apagada. No celular, Exportar abre o Compartilhar quando o aparelho aceita.
+- Controle: teclado na tela (`PadKeyboard.ts`) em qualquer campo de texto, com a primeira letra de cada palavra maiúscula. O destaque anda também pelos menus. Estavam sem saída e foram corrigidos: a caixa de nome do gato, o volume e o "Pular" dos mini games. LB e RB giram a personagem no criador.
+- Para os lados, o destaque prefere o que está na mesma linha.
+- Correção que só aparecia na versão final: as estrelas da nota do café não carregavam (caminho errado).
+
+## 341. Fantasias novas do concurso, vestidas no gato grande (30/12/2026)
 - Pedido: refazer as peças no gato grande, sem as repetidas e com coisas nerds e de anime. São 24 (10 de cabeça, 7 de pescoço, 7 de costas), com um conjunto completo para cada tema; entram os temas Escola ninja e Garota mágica. Nada copia personagem ou símbolo de obra existente: o capacete de robô veio parecido demais com um famoso e foi redesenhado por código.
 - Método: cada peça é gerada VESTIDA no gato cinza sentado (128 px) e `npm run fantasias` (`scripts/import-costumes.ts`) separa a peça em camadas (na frente e atrás do gato). Os adultos têm quase a mesma silhueta, então a mesma peça serve em todos. O equipamento do PixelLab não serve: em gatos, só arreio, sela, armadura e pernas.
 - Alças: o braço (pata da frente) fica por fora, por cima da peça; a alça some na axila.

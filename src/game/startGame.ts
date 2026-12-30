@@ -7,7 +7,10 @@ import { AUTO_SLOT, type ManualSlot, type SlotId } from '../core/saveSlots';
 import { newGameState, type PlayerState } from '../core/state';
 import { buildPlayerTextures } from './playerLook';
 import { content } from './content';
+import { keepStorage } from '../platform/createStorage';
+import { t } from './i18n';
 import { services } from './services';
+import { menuToast } from './ui/menu/MenuKit';
 
 /** Intervalo mínimo entre autosaves (ms). */
 const AUTOSAVE_MS = 1500;
@@ -44,6 +47,7 @@ export async function startGame(scene: Phaser.Scene, req: StartRequest): Promise
   // A personagem: junta as camadas da aparência (caminhada e poses) antes de abrir o mundo.
   await buildPlayerTextures(scene, session.appearance());
   await saves.setCurrentSlot(slot);
+  keepStorage();
   attachSaving(session, slot);
   // A foto do começo do dia: a que já existe, se for de hoje; senão, a de agora (o save carregado no meio do dia).
   const dayStart = await saves.readDayStart(slot);
@@ -51,6 +55,15 @@ export async function startGame(scene: Phaser.Scene, req: StartRequest): Promise
   // Veio da Home (ela clicou em Continuar/Jogar): o F5 já passou pelo menu, então o jogo não abre pausado.
   scene.scene.start('World', { session, isNew, slot, fromHome: scene.scene.key === 'MainMenu' });
   return { ok: true };
+}
+
+/** Não deu para gravar (disco cheio, pasta protegida): avisa, no máximo uma vez por minuto. */
+let warnedAt = -Infinity;
+function saveFailed(e: unknown): void {
+  console.error('[save]', e);
+  if (performance.now() - warnedAt < 60_000) return;
+  warnedAt = performance.now();
+  menuToast(document.getElementById('ui')!, t('slots.saveFailed'));
 }
 
 /** Autosave a cada mudança (no máximo um a cada AUTOSAVE_MS) e o slot manual no fim do dia. */
@@ -62,7 +75,7 @@ function attachSaving(session: GameSession, slot: ManualSlot): void {
     timer = null;
     if (!dirty) return;
     dirty = false;
-    void saves.autosave(session.state, slot);
+    saves.autosave(session.state, slot).catch(saveFailed);
   };
   session.bus.onAny((name) => {
     if (name === 'dialogue.requested') return;
@@ -74,10 +87,10 @@ function attachSaving(session: GameSession, slot: ManualSlot): void {
     }
   });
   session.bus.on('day.ended', () => {
-    void saves.write(slot, session.state);
-    void saves.writeDayStart(slot, session.state);
+    saves.write(slot, session.state).catch(saveFailed);
+    saves.writeDayStart(slot, session.state).catch(saveFailed);
   });
-  // Fechou ou recarregou a página: grava o que ainda estava esperando o intervalo (o localStorage grava na hora).
+  // Fechou ou recarregou a página: grava o que ainda estava esperando o intervalo (no pagehide, o armazenamento grava na hora).
   window.addEventListener('pagehide', () => {
     if (dirty) void saves.autosave(session.state, slot);
   });
@@ -101,6 +114,12 @@ export async function restartDay(slot: ManualSlot): Promise<boolean> {
 /** Salva agora no slot manual (pausa: "Salvar"; antes de voltar ao menu). */
 export async function saveNow(session: GameSession, slot: ManualSlot): Promise<void> {
   const { saves } = services();
-  await saves.write(slot, session.state);
-  await saves.autosave(session.state, slot);
+  try {
+    await saves.write(slot, session.state);
+    await saves.autosave(session.state, slot);
+  } catch (e) {
+    warnedAt = -Infinity; // ela pediu para salvar: avisa sempre
+    saveFailed(e);
+    throw e;
+  }
 }

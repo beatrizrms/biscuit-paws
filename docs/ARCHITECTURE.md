@@ -8,7 +8,7 @@ Objetivo: o jogo pode crescer por anos sem quebrar saves nem o código antigo.
 data/            conteúdo em JSON (mapas, gatos, itens, falas)
 src/core/        regras puras, sem Phaser/DOM/window
 src/game/        Phaser: cenas, sprites, entrada, animação
-src/platform/    armazenamento, arquivos (exportar/importar save) e saída (navegador hoje, Electron/Steam depois)
+src/platform/    armazenamento, arquivos (exportar/importar save) e saída (navegador ou programa de computador)
 tests/           unitários (core) + fumaça visual (Playwright)
 scripts/         validadores e geradores (catálogo de tiles, check do mapa)
 ```
@@ -152,7 +152,12 @@ na frente, sem se perder. A pendência de verdade fica no save, no núcleo (`cli
 a cena termina. Momento novo: o núcleo guarda a pendência e `syncMoments` ganha uma linha.
 
 ## Plataforma
-`src/platform/storage.ts` define a interface (`load(key)`, `save(key, json)`, `remove(key)`, `list()`), **assíncrona** (o Electron vai ler arquivos de forma assíncrona). Hoje a implementação usa `localStorage`. No empacotamento para a Steam (Electron), troca-se por arquivos em disco, sem mexer no `core`.
+`src/platform/storage.ts` define a interface (`load(key)`, `save(key, json)`, `remove(key)`, `list()`), **assíncrona** (o Electron vai ler arquivos de forma assíncrona). `createStorage.ts` escolhe: `localStorage` no navegador, arquivos no programa de computador (`fileStorage.ts`).
+
+O programa (`electron/`): `main.cjs` abre a janela, entrega `dist/` pelo endereço `app://biscuit-paws/` e atende os pedidos do jogo; `preload.cjs` é a única ponte (`src/platform/desktop.ts` tem os tipos); `saveFiles.cjs` grava os arquivos, sem Electron, para ser testado. Cada gravação é por inteiro: arquivo provisório e troca de nome. Ao fechar a janela, o que estava pendente é gravado na hora.
+
+## Controle de videogame
+`src/game/gamepad.ts` lê os botões e `src/game/padNav.ts` anda com o destaque pelas janelas e pelos menus: qualquer botão novo numa janela já funciona. Campo de texto (`input` de texto ou `textarea`) abre o teclado da tela (`ui/menu/PadKeyboard.ts`) sozinho. Janela nova que não seja `.panel.catalog`, `.confirm-layer` ou `.menu-layer` precisa entrar na lista de `padNav.ts` ou de `gamepad.ts` (`navLayer`). Teste: `tests/e2e/gamepad.spec.ts`.
 
 ## Renderização
 - Resolução interna 640 x 360; a escala ocupa a tela (decisões 216 e 336). No computador, quando ela não é inteira, `ScreenView` mantém os pixels do mesmo tamanho (decisão 329).

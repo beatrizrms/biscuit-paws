@@ -2,10 +2,12 @@
 // "new": escolher o slot do jogo novo (confirma antes de sobrescrever um slot ocupado).
 // Save corrompido não trava: aparece como "corrompido" com restaurar backup ou apagar.
 import { AUTO_SLOT, MANUAL_SLOTS, type ManualSlot, type SlotId, type SlotStatus } from '../../../core/saveSlots';
-import { downloadText, pickTextFile } from '../../../platform/files';
+import { desktop } from '../../../platform/desktop';
+import { exportText, pickTextFile } from '../../../platform/files';
 import { gameInfo, t } from '../../i18n';
 import { services } from '../../services';
 import { icon, type IconName } from '../icons';
+import { openCopies } from './CopiesPanel';
 import { confirmBox, esc, menuToast, popLayer, pushLayer, slotName, slotText, type MenuLayer } from './MenuKit';
 
 export interface SlotsHandlers {
@@ -90,10 +92,10 @@ export function openSlots(root: HTMLElement, mode: 'load' | 'new', handlers: Slo
       const json = await saves.exportJson(slot);
       if (!json) return;
       const day = statuses[slot].kind === 'ok' ? `-dia${statuses[slot].summary.day}` : '';
-      downloadText(`${gameInfo.title.toLowerCase().replace(/\W+/g, '-')}-${slot}${day}.json`, json);
-      menuToast(root, t('slots.exported', { slot: name }));
+      const file = await exportText(`${gameInfo.title.toLowerCase().replace(/\W+/g, '-')}-${slot}${day}.json`, json);
+      if (file !== null) menuToast(root, file ? t('slots.copied', { slot: name, file }) : t('slots.exported', { slot: name }));
     } else if (action === 'import') {
-      const json = await pickTextFile();
+      const json = await (desktop() ? openCopies(root) : pickTextFile());
       if (json === null) return;
       if (statuses[slot].kind !== 'empty' && !(await confirmBox(root, t('confirm.importOver', { slot: name })))) return;
       const r = await saves.importJson(slot, json);

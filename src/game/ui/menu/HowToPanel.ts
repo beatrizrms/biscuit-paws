@@ -31,7 +31,7 @@ export function openHowTo(root: HTMLElement, onClose?: () => void): void {
   el.className = 'menu-layer';
   let mode: Mode = touch.mode;
   const render = () => {
-    const tabs = MODES.map((m) => `<button class="menu-btn ht-tab${m === mode ? ' on' : ''}" data-mode="${m}" aria-pressed="${m === mode}">${esc(t(`howTo.modes.${m}`))}</button>`).join('');
+    const tabs = MODES.map((m) => `<button class="menu-btn ht-tab${m === mode ? ' on' : ''}" data-mode="${m}" data-tab="${m}" aria-pressed="${m === mode}">${esc(t(`howTo.modes.${m}`))}</button>`).join('');
     const blocks = SECTIONS.map((s) => {
       const list = rows(s, mode);
       return list ? `<section class="ht-card"><h3>${esc(t(`howTo.sections.${s}`))}</h3><ul>${list}</ul></section>` : '';

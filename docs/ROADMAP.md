@@ -113,8 +113,10 @@ Marque as caixas conforme concluir. Cada marco precisa de print conferido, teste
 - [x] Conquista "Primeira CED" com o vale-castração (decisão 310)
 
 ## Marco 7: empacotar para a Steam
-- [ ] Electron + integração Steamworks
-- [ ] Salvar em arquivos (a camada `src/platform/` já está pronta para a troca)
+- [x] Programa de computador (Electron) com os saves em arquivo (decisão 340)
+- [ ] Integração com a Steam (Steamworks): conquistas e saves na nuvem
+- [ ] Ícone próprio no `.exe` (hoje é o do Electron) e instalador
+- [x] Jogar só com o controle, com teclado na tela (decisão 340)
 - [ ] Ícone e página da loja (`CREDITS.md` já existe; declarar o uso de IA na arte)
 - [x] Testes do navegador passando (`E2E_PORT` para rodar fora do 5173; decisão 309)
 - [x] Robô de teste dá o remédio em todo gato que precisa e gasta moedas em mesa e cadeira (decisão 309)
@@ -134,8 +136,9 @@ Marque as caixas conforme concluir. Cada marco precisa de print conferido, teste
 - [ ] NPCs em 8 direções, com as animações agrupadas (docs/TUTORIAL_PERSONAGENS_PIXELLAB.md, a partir de 08/12)
 - [ ] Diagonais no jogo: personagem e NPCs virando para 8 direções (código; sem arte, usa a de lado)
 - [x] Trocar os placeholders desenhados por código: chuva e neve, pegadas, balão "Fuzzzz!", carrinho do Market, mãozinha da barra, ícones do clima, ícone da SocialVilla, ponto de ônibus, cartaz e fita da inauguração, foto e lata do seu Antônio, pão de domingo, mistura de chocolate quente e ícone do app (decisão 318)
+- [x] Protagonista masculino no jogo: folhas, roupa na respiração da parada e escolha no criador (decisões 338 e 339)
 - [ ] Pose sentada no sofá (o último `PLACEHOLDER(arte)`) e a protagonista sentada de costas
-- [x] Refazer a arte das peças do concurso de fantasia no gato grande: 24 peças novas (decisão 340)
+- [x] Refazer a arte das peças do concurso de fantasia no gato grande: 24 peças novas (decisão 341)
 - [ ] Ilustração do "Mapa da vila" (280x448), quando a etapa B da CED existir
 - [ ] Interior das casas dos personagens (a sala da Dona Neusa começada no PixelLab)
 

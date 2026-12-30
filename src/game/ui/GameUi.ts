@@ -136,7 +136,7 @@ export class GameUi {
     root.innerHTML = `
       <div class="panel hud-goals"></div>
       <div class="panel hud-stack"><div class="hud-money"><span class="hud-weather-icon" hidden></span><span class="day"></span><span class="clock"></span><span class="coin"></span><span class="amount"></span></div>
-      <div class="hud-rep"><span class="label">${uiText.reputation.ratingLabel}</span><span class="stars" style="--star:url(${serviceArt.review.star})"><span class="fill"></span></span><span class="value"></span></div>
+      <div class="hud-rep"><span class="label">${uiText.reputation.ratingLabel}</span><span class="stars" style="--star:url(${new URL(serviceArt.review.star, document.baseURI).href})"><span class="fill"></span></span><span class="value"></span></div>
       <div class="hud-energy"><span class="label">${uiText.energy.label}</span><span class="bar"><span class="fill"></span></span><span class="value"></span></div></div>
       <div class="panel hud-cart" hidden></div>
       <div class="hint"></div>
