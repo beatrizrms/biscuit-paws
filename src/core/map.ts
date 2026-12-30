@@ -86,6 +86,8 @@ export interface MapTrim {
   repeat?: [number, number];
   /** Pixels para a direita. */
   dx?: number;
+  /** Espelhada (a parede da direita usa a peça da esquerda). */
+  flipX?: boolean;
   /** Por cima dos outros acabamentos (o pilar, na frente da moldura). */
   front?: boolean;
   when?: DoorCondition;
@@ -193,8 +195,8 @@ export interface MapData {
   trims?: MapTrim[];
   /** Depois do reparo interno, estes tiles (velhos) viram estes (novos), na legenda, nos objetos e nos acabamentos. */
   renewed?: Record<string, string>;
-  /** Quantos pixels de acabamento sobram para fora da grade: a câmera do café mostra até aí. */
-  margin?: { left: number; bottom: number };
+  /** Quantos pixels de acabamento sobram para fora da grade: a câmera mostra até aí. */
+  margin?: { left?: number; bottom?: number };
 }
 
 export type SurfaceKind = 'floor' | 'wall' | 'wainscot' | 'facade';
@@ -424,8 +426,9 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
     for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
       const at: Cell = [t.at[0] + i * def.w, t.at[1] + j * def.h];
       for (const [col, row] of cellsOf(at, def)) {
-        const frame = frameOf(catalog, def, col - at[0], row - at[1], variantAt(def, col, row));
-        sprites.push({ tile: t.tile, sheet: def.sheet, frame, col, row, depth, ...(t.dx ? { dx: t.dx } : {}) });
+        const artCol = t.flipX ? def.w - 1 - (col - at[0]) : col - at[0];
+        const frame = frameOf(catalog, def, artCol, row - at[1], variantAt(def, col, row));
+        sprites.push({ tile: t.tile, sheet: def.sheet, frame, col, row, depth, ...(t.dx ? { dx: t.dx } : {}), ...(t.flipX ? { flipX: true } : {}) });
       }
     }
   }
