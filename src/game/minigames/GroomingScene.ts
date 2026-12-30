@@ -3,10 +3,12 @@
 // sensíveis e gostosas, paciência) mora em src/core/grooming.ts; aqui só se desenha e se lê o mouse.
 import Phaser from 'phaser';
 import { FULL_PATIENCE, groomingOutcome, groomingProgress, newGrooming, stepGrooming, type GroomingEvents, type GroomingParams, type GroomingState, type MatDef, type ZoneDef } from '../../core/grooming';
+import { isKittenLook } from '../../core/cats';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
-import { CatSprite, catAnim, catFrameSize, catScale, catTexture } from '../entities/Cat';
+import { CatSprite, catAnim, catFrameSize, catScale, catTexture, playStartle, playStartleOut } from '../entities/Cat';
+import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { GROOMING, loadSheets } from './assets';
 import { fillBarPart } from './bar';
@@ -74,10 +76,12 @@ export class GroomingScene extends MiniGameScene {
   protected buildGame(): void {
     this.p = paramsOf<GroomingParams>(content.minigames, 'grooming', this.launch.params.difficulty);
     // O gato da arte nova (64 px) tem o corpo noutro lugar do quadro: nós e zonas próprios.
-    const art = catScale(this.launch.catVariant) < 1 && this.def.art64 ? this.def.art64 : this.def;
+    const kitten = isKittenLook(content.catSprites, this.launch.catVariant) ? this.def.kitten : undefined;
+    const own = kitten ?? (catScale(this.launch.catVariant) < 1 ? this.def.art64 : undefined);
+    const art = own ?? this.def;
     this.mats = art.mats ?? [];
     this.zones = art.zones ?? [];
-    this.zoom = (art === this.def.art64 ? this.def.art64.bodyScale : undefined) ?? this.def.bodyScale ?? 8;
+    this.zoom = own?.bodyScale ?? this.def.bodyScale ?? 8;
     this.s = newGrooming(this.mats, this.p);
     this.ended = false;
     this.reactAt = { sensitive: -Infinity, comfort: -Infinity };
@@ -99,6 +103,7 @@ export class GroomingScene extends MiniGameScene {
     const row = sprites.animations.find((a) => a.name === SIDE_ANIM)?.row ?? 3;
     this.sideFrame = row * sprites.columns;
     this.cat = this.add.sprite(this.origin.x, this.origin.y, catTexture(variant), this.sideFrame).setOrigin(0, 0).setScale(this.zoom * catScale(variant));
+    addGroundShadow(this, this.cat);
     this.furTop = this.topContour(catTexture(variant), row * sprites.columns, catFrameSize(variant));
     this.fuzzing = false;
     this.furRes = Math.max(1, Math.round(catFrameSize(variant) / 32));
@@ -303,19 +308,23 @@ export class GroomingScene extends MiniGameScene {
     const startle = catAnim(this, this.launch.catVariant, STARTLE_ANIM);
     if (!startle.endsWith('-sit')) {
       this.fuzzing = true;
-      this.cat.play({ key: startle, repeat: -1 });
+      const variant = this.launch.catVariant;
+      const intoMs = playStartle(this.cat, variant, 'right') ?? 0;
       // Os nós sobem junto com o corpo (curvado, ele fica mais alto) e voltam quando ele relaxa.
       const lifted = this.mats.flatMap((m) => {
         const img = this.matImgs.get(m.id);
         return img && img.visible ? [{ img, base: this.toScreen(m.at[1], true), lift: this.startleLift(m.at[0], m.at[1]) }] : [];
       });
-      for (const n of lifted) this.tweens.add({ targets: n.img, y: n.base + n.lift, duration: 90, ease: 'Quad.Out' });
-      this.time.delayedCall(STARTLE_MS, () => {
-        this.fuzzing = false;
-        for (const n of lifted) this.tweens.add({ targets: n.img, y: n.base, duration: 140, ease: 'Quad.In' });
-        if (this.ended) return;
-        this.cat.stop();
-        this.cat.setFrame(this.sideFrame);
+      for (const n of lifted) this.tweens.add({ targets: n.img, y: n.base + n.lift, duration: Math.max(90, intoMs), ease: 'Quad.Out' });
+      this.time.delayedCall(intoMs + STARTLE_MS, () => {
+        const outMs = playStartleOut(this.cat, variant, 'right');
+        for (const n of lifted) this.tweens.add({ targets: n.img, y: n.base, duration: Math.max(140, outMs), ease: 'Quad.In' });
+        this.time.delayedCall(outMs, () => {
+          this.fuzzing = false;
+          if (this.ended) return;
+          this.cat.stop();
+          this.cat.setFrame(this.sideFrame);
+        });
       });
       return;
     }

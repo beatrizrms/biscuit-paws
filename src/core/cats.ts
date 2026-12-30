@@ -1,5 +1,5 @@
 // Gatos: definições (data/cats.json) e sprites (data/cat_sprites.json). Puro: sem Phaser, DOM ou window.
-import type { FixedRepro } from './repro';
+import type { AgeBand, FixedRepro } from './repro';
 
 export interface CatDef {
   id: string;
@@ -37,11 +37,41 @@ export interface CatSpritesData {
   variants: Record<string, string>;
   /** Pixels da folha por pixel do jogo, por variante (2 = arte em 64 px; quadro de frameSize x 2). Sem entrada, 1. */
   resolutions?: Record<string, number>;
+  /** A folha de filhote de cada pelagem (pelagem -> variante). Pelagem sem folha de filhote usa a de adulto. */
+  kittens?: Record<string, string>;
+}
+
+/** A folha que desenha o gato: a de filhote enquanto ele é filhote (se a pelagem tem), senão a da pelagem. */
+export function catLook(sprites: CatSpritesData, variant: string, age: AgeBand): string {
+  return (age === 'kitten' && sprites.kittens?.[variant]) || variant;
+}
+
+/** A folha é de filhote? */
+export function isKittenLook(sprites: CatSpritesData, look: string): boolean {
+  return Object.values(sprites.kittens ?? {}).includes(look);
 }
 
 /** Resolução da folha de uma variante (1 = folha em 32 px; 2 = arte em 64 px, a de todos os gatos hoje). */
 export function catResolution(sprites: CatSpritesData, variant: string): number {
   return sprites.resolutions?.[variant] ?? 1;
+}
+
+/** Metade da faixa de uma diagonal: tangente de 22,5 graus (cada uma das 8 direções vale 45 graus). */
+const DIAGONAL_MIN = Math.tan(Math.PI / 8);
+
+/**
+ * A animação de andar para quem se move em (dx, dy), em 8 direções (y cresce para baixo). `has` diz se a folha tem a
+ * linha: sem a diagonal, vale a direção que mais pesa.
+ */
+export function catWalkAnim(dx: number, dy: number, has: (name: string) => boolean = () => true): string {
+  const [ax, ay] = [Math.abs(dx), Math.abs(dy)];
+  const side = dx > 0 ? 'right' : 'left';
+  const vertical = dy > 0 ? 'down' : 'up';
+  if (Math.min(ax, ay) > Math.max(ax, ay) * DIAGONAL_MIN) {
+    const diagonal = `walk_${vertical}_${side}`;
+    if (has(diagonal)) return diagonal;
+  }
+  return `walk_${ax > ay ? side : vertical}`;
 }
 
 export function validateCats(data: CatsData, sprites: CatSpritesData): string[] {
@@ -56,6 +86,10 @@ export function validateCats(data: CatsData, sprites: CatSpritesData): string[] 
   for (const [variant, r] of Object.entries(sprites.resolutions ?? {})) {
     if (!sprites.variants[variant]) errors.push(`cat_sprites: resolução para variante inexistente "${variant}"`);
     if (r !== 1 && r !== 2) errors.push(`cat_sprites: resolução de "${variant}" deve ser 1 ou 2`);
+  }
+  for (const [variant, look] of Object.entries(sprites.kittens ?? {})) {
+    if (!sprites.variants[variant]) errors.push(`cat_sprites: filhote de variante inexistente "${variant}"`);
+    if (!sprites.variants[look]) errors.push(`cat_sprites: filhote de "${variant}" sem a folha "${look}"`);
   }
   const ids = new Set<string>();
   for (const cat of data.cats) {

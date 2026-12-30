@@ -270,7 +270,7 @@ export class NewsPanel {
     if (!a || !step || !('poster' in step)) return '';
     const def = s.catDef(a.catId);
     const sprites = content.catSprites;
-    const sheet = def ? sprites.variants[def.variant] : undefined;
+    const sheet = def ? sprites.variants[s.catLook(a.catId)!] : undefined;
     const t = uiText.arrivals.poster;
     const pic = sheet ? `<span class="cat-sprite" style="background-image:url(${sheet});background-size:${sprites.columns * sprites.frameSize}px auto;--frames:4;--end:${-4 * sprites.frameSize}px"></span>` : '';
     return `<div class="cat-card poster">${pic}<div class="cat-info"><strong>${esc(t.title)}</strong><span class="routine">${esc(fillNames(s, t.text))}</span>

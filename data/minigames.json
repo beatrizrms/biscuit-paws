@@ -354,6 +354,27 @@
           {"id":"cheeks","kind":"comfort","rect":[22,10,6,6]}
         ]
       },
+      "kitten": {
+        "_comment": "O filhote (cat_sprites.json: kittens): corpo menor no quadro, ampliado mais.",
+        "bodyScale": 13,
+        "mats": [
+          {"id":"back","at":[13,21],"radius":1.7,"need":40},
+          {"id":"shoulder","at":[16,21.5],"radius":1.7,"need":40},
+          {"id":"cheek","at":[18,18],"radius":1.7,"need":30},
+          {"id":"hip","at":[11,22.5],"radius":1.7,"need":40},
+          {"id":"chest","at":[19,22.5],"radius":1.7,"need":40},
+          {"id":"belly","at":[14.5,24],"radius":1.7,"need":35},
+          {"id":"tail","at":[9.5,16],"radius":1.7,"need":35},
+          {"id":"paw","at":[19,26.5],"radius":1.7,"need":30}
+        ],
+        "zones": [
+          {"id":"belly","kind":"sensitive","rect":[12,23.5,6,2]},
+          {"id":"tail","kind":"sensitive","rect":[7,12,4,8]},
+          {"id":"paws","kind":"sensitive","rect":[10,25.5,12,3.5]},
+          {"id":"back","kind":"comfort","rect":[11,19.5,6,2]},
+          {"id":"cheeks","kind":"comfort","rect":[19,16,5,5]}
+        ]
+      },
       "rewards": {
         "easy": {"ok":4,"great":8},
         "normal": {"ok":6,"great":12},

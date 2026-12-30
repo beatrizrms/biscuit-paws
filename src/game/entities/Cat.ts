@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { catResolution, nextCatGoal, type CatGoal, type CatSpot } from '../../core/cats';
+import { catResolution, catWalkAnim, isKittenLook, nextCatGoal, type CatGoal, type CatSpot } from '../../core/cats';
 import type { Cell } from '../../core/map';
 import type { Rng } from '../../core/rng';
 import { ySortDepth } from '../../core/map';
@@ -10,6 +10,8 @@ const ARRIVE_PX = 2;
 const STUCK_MS = 1500;
 /** Comendo de lado: quanto ele chega mais perto do pote e sobe (px do jogo), para a boca cair na abertura do pote. */
 const EAT_NUDGE = 21;
+/** O filhote é mais curto: chega mais perto. */
+const KITTEN_EAT_NUDGE = 24;
 const EAT_RISE = 10;
 
 /** Os objetos dos gatos no mapa (caminha, arranhador, árvore) e quais estão ocupados (um gato por lugar). */
@@ -34,6 +36,41 @@ export const catTexScale = (texture: string) => catScale(texture.replace(/^cat\.
 export function catAnim(scene: Phaser.Scene, variant: string, name: string): string {
   const key = `${catTexture(variant)}-${name}`;
   return scene.anims.exists(key) ? key : `${catTexture(variant)}-sit`;
+}
+
+/** Chave da animação de andar para quem vai em (dx, dy): em 8 direções, ou em 4 se a folha da variante não tem as diagonais. */
+export function catWalkKey(scene: Phaser.Scene, variant: string, dx: number, dy: number): string {
+  const tex = catTexture(variant);
+  return `${tex}-${catWalkAnim(dx, dy, (name) => scene.anims.exists(`${tex}-${name}`))}`;
+}
+
+/**
+ * Estranhar: a passagem (em pé, costas subindo) uma vez e depois a pose, repetindo. Folha sem a passagem: direto na pose.
+ * Devolve quanto a passagem dura (ms); null se a folha nem tem a pose.
+ */
+export function playStartle(cat: Phaser.GameObjects.Sprite, variant: string, side: 'left' | 'right'): number | null {
+  const anims = cat.scene.anims;
+  const pose = `${catTexture(variant)}-startle_${side}`;
+  const into = `${catTexture(variant)}-startle_in_${side}`;
+  if (!anims.exists(pose)) return null;
+  cat.anims.chain();
+  if (!anims.exists(into)) {
+    cat.play(pose);
+    return 0;
+  }
+  cat.play({ key: into, repeat: 0 }).chain(pose);
+  return anims.get(into).duration;
+}
+
+/** Relaxa: a mesma passagem de trás para a frente. Devolve quanto dura (ms); 0 se a folha não tem a passagem. */
+export function playStartleOut(cat: Phaser.GameObjects.Sprite, variant: string, side: 'left' | 'right'): number {
+  const into = `${catTexture(variant)}-startle_in_${side}`;
+  cat.anims.chain();
+  if (!cat.scene.anims.exists(into)) return 0;
+  // Ainda no meio da passagem: volta dali mesmo, sem pular para o fim dela.
+  if (cat.anims.isPlaying && cat.anims.currentAnim?.key === into) cat.anims.reverse();
+  else cat.playReverse({ key: into, repeat: 0 });
+  return cat.scene.anims.get(into).duration;
 }
 
 /** Carrega a folha de uma variante com o quadro do tamanho dela. */
@@ -156,7 +193,8 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
             // A cabeça baixa vai até o pote: chega meio passo para o lado dele (o corpo não encosta no pote).
             // Os pés ficam 6 px acima da base da célula; o pote é desenhado pela base: um acima dela fica na frente.
             this.eatBaseY = this.y + 6;
-            this.x += this.eatFacing === 'right' ? EAT_NUDGE : -EAT_NUDGE;
+            const nudge = isKittenLook(content.catSprites, this.variant) ? KITTEN_EAT_NUDGE : EAT_NUDGE;
+            this.x += this.eatFacing === 'right' ? nudge : -nudge;
             this.y -= EAT_RISE;
             this.play(eat, true);
           } else this.play(`${catTexture(this.variant)}-sit`, true);
@@ -164,8 +202,7 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
         } else this.pickGoal(now);
       } else {
         this.setVelocity((dx / dist) * SPEED, (dy / dist) * SPEED);
-        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-        this.play(`${catTexture(this.variant)}-walk_${dir}`, true);
+        this.play(catWalkKey(this.scene, this.variant, dx, dy), true);
         // Sem progresso por um tempo (bateu em algo): escolhe outra coisa.
         if (dist < this.lastDistance - 0.5) {
           this.lastDistance = dist;
@@ -176,6 +213,11 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
     // Em cima do objeto: na frente dele (a profundidade da base do objeto); no chão, pelos pés.
     if (this.eatBaseY !== null && now >= this.eatingUntil) this.eatBaseY = null;
     this.setDepth(this.perched && this.using?.perch ? ySortDepth(this.using.perch.baseY) + 1 : this.eatBaseY !== null ? ySortDepth(this.eatBaseY) + 1 : ySortDepth(this.y));
+  }
+
+  /** Em cima de um móvel (sem sombra no chão). */
+  onTop(): boolean {
+    return this.perched;
   }
 
   /** Indo até o lugar do objeto (ainda não chegou). */

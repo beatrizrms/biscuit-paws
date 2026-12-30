@@ -219,7 +219,7 @@ export class CutsceneView {
     if (!cat || !anim) return '';
     const size = sprites.frameSize;
     const style = [
-      `background-image:url(${sprites.variants[cat.variant]})`,
+      `background-image:url(${sprites.variants[this.session.catLook(catId)!]})`,
       // Folha em 64 px: encolhida para o tamanho do jogo (o detalhe volta com o scale).
       `background-size:${sprites.columns * size}px auto`,
       ...this.animStyle(anim),

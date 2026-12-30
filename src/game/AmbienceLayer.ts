@@ -6,25 +6,16 @@ import type { Ambience, AmbienceConfig } from '../core/ambience';
 import { hexToRgb, rgbToHex } from '../core/time';
 import { frameOf } from '../core/tiles';
 import { content } from './content';
+import { ensureShadowTexture, FLOOR_FX_DEPTH, placeShadow, SHADOW_TEXTURE, type GroundShadow } from './groundShadow';
 import { fixedScreenRect } from './screen';
 
-const SHADOW_TEXTURE = 'ambience-shadow';
 const VIGNETTE_TEXTURE = 'ambience-vignette';
-/** Acima do piso, dos tapetes e da sujeira (0 a 0.6), abaixo das paredes (1) e de tudo que usa y-sort (>= 32). */
-const FLOOR_FX_DEPTH = 0.7;
 /** Abaixo da cor do dia/noite (150 000): a vinheta escurece junto com a noite. */
 const VIGNETTE_DEPTH = 149_000;
 /** A base de uma peça é a faixa desenhada mais baixa: até esta fração da altura do quadro acima do último pixel. */
 const FOOT_BAND = 0.12;
 /** Camadas da luz da janela (de fora para dentro): mais camadas = borda mais macia. */
 const WINDOW_STEPS = 4;
-
-export interface AmbienceActor {
-  x: number;
-  y: number;
-  w: number;
-  visible: boolean;
-}
 
 export class AmbienceLayer {
   private statics: Phaser.GameObjects.GameObject[] = [];
@@ -60,18 +51,7 @@ export class AmbienceLayer {
   /** Texturas macias geradas uma vez (gradientes; não são arte do pacote). */
   private static createTextures(scene: Phaser.Scene): void {
     const tex = scene.textures;
-    if (!tex.exists(SHADOW_TEXTURE)) {
-      // Elipse escura no meio, sumindo nas bordas (desenhada redonda e achatada pela escala).
-      const c = tex.createCanvas(SHADOW_TEXTURE, 64, 64)!;
-      const ctx = c.getContext();
-      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, 'rgba(40,24,30,1)');
-      g.addColorStop(0.55, 'rgba(40,24,30,0.6)');
-      g.addColorStop(1, 'rgba(40,24,30,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 64, 64);
-      c.refresh();
-    }
+    ensureShadowTexture(scene);
     if (!tex.exists(VIGNETTE_TEXTURE)) {
       const w = 320;
       const h = 180;
@@ -130,13 +110,12 @@ export class AmbienceLayer {
    * A cada quadro: sombras de quem anda (personagem, gatos, NPCs, clientes) e a luz das janelas pela hora
    * (`daylight`: 1 de dia, 0 à noite).
    */
-  update(actors: readonly AmbienceActor[], daylight: number): void {
+  update(actors: readonly GroundShadow[], daylight: number): void {
     while (this.actorShadows.length < actors.length) this.actorShadows.push(this.shadowImage(0, 0, 16));
     this.actorShadows.forEach((img, i) => {
       const a = actors[i];
-      if (!a || !a.visible) return void img.setVisible(false);
-      const act = this.cfg.actorShadow;
-      img.setVisible(true).setPosition(Math.round(a.x), Math.round(a.y)).setDisplaySize(a.w, act.height ?? this.cfg.shadowHeight).setAlpha(act.alpha ?? this.cfg.shadowAlpha);
+      if (a) placeShadow(img, a);
+      else img.setVisible(false);
     });
     this.windowGfx?.setAlpha(this.cfg.windowAlpha * Math.max(0, Math.min(1, daylight)));
   }

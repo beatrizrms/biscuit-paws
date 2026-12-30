@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ambienceOf } from '../../src/core/ambience';
+import { ambienceOf, footSpan } from '../../src/core/ambience';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
 import type { MapData } from '../../src/core/map';
@@ -86,3 +86,12 @@ describe('passagem fechada na parede', () => {
   });
 });
 
+describe('sombra das patas', () => {
+  it('vai da pata mais à esquerda à mais à direita, somando os quadros; o rabo levantado não conta', () => {
+    // Dois quadros de 8 px: patas em 2 e 5 no primeiro, em 3 e 6 no segundo; o rabo (coluna 0) só no alto.
+    const px = new Set(['2,7', '5,7', '11,6', '14,7', '0,1']);
+    const solid = (x: number, y: number) => px.has(`${x},${y}`);
+    expect(footSpan(solid, 8, 2, 6, 7)).toEqual({ left: 2, right: 7 });
+    expect(footSpan(solid, 8, 2, 3, 4)).toBeNull();
+  });
+});

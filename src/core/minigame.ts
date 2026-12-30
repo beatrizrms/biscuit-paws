@@ -122,6 +122,8 @@ export interface MiniGameDef {
   zones?: ZoneDef[];
   /** Os nós e as zonas no gato da arte nova (folha de 64 px; o corpo fica noutro lugar do quadro). */
   art64?: { mats: MatDef[]; zones: ZoneDef[]; bodyScale?: number };
+  /** grooming: os mesmos nós e zonas no corpo do filhote. */
+  kitten?: { mats: MatDef[]; zones: ZoneDef[]; bodyScale?: number };
   bodyScale?: number;
   /** Área de jogo em px lógicos (x, y, largura, altura), quando o jogo é numa tela fixa sem mapa (ex.: a varinha). */
   arena?: [number, number, number, number];
@@ -275,6 +277,7 @@ export function validateMiniGames(cfg: MiniGamesConfig, refs: { maps: ReadonlySe
     const matCounts = DIFFICULTIES.map((d) => Number(g.difficulties[d]?.mats ?? 0));
     if (g.mats || g.zones) errors.push(...validateGrooming(g.mats ?? [], g.zones ?? [], matCounts));
     if (g.art64) errors.push(...validateGrooming(g.art64.mats, g.art64.zones, matCounts).map((e) => `art64: ${e}`));
+    if (g.kitten) errors.push(...validateGrooming(g.kitten.mats, g.kitten.zones, matCounts).map((e) => `kitten: ${e}`));
   }
   return errors;
 }

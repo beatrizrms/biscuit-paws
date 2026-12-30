@@ -5,7 +5,8 @@ import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { FULL_EXCITEMENT, newWand, stepWand, wandOutcome, type WandEvents, type WandParams, type WandState } from '../../core/wand';
 import { content, uiText } from '../content';
-import { CatSprite, catScale, catTexture } from '../entities/Cat';
+import { CatSprite, catScale, catTexture, catWalkKey } from '../entities/Cat';
+import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { loadSheets, WAND } from './assets';
 import { fillBarPart } from './bar';
@@ -63,6 +64,7 @@ export class WandScene extends MiniGameScene {
     this.s = newWand(start, tip);
     CatSprite.createAnimations(this, this.launch.catVariant);
     this.cat = this.add.sprite(start.x, start.y, catTexture(this.launch.catVariant), 0).setOrigin(0.5, 28 / 32).setScale(CAT_SCALE * catScale(this.launch.catVariant));
+    addGroundShadow(this, this.cat);
     this.stick = this.add.graphics().setDepth(1e4);
     this.toy = this.add.image(tip.x, tip.y, WAND_KEYS.toy).setDepth(1e4 + 1);
     if (this.toy.width < WAND.toy.frameWidth) this.toy.setScale(1.5); // o desenhado por código é menor
@@ -104,11 +106,12 @@ export class WandScene extends MiniGameScene {
     // Gato: anda na direção em que vai; devagar, senta; agachado, sentado achatado; no salto, brincando.
     const v = s.catVel;
     const speed = Math.hypot(v.x, v.y);
-    let anim = 'sit';
-    if (s.mode === 'leap') anim = 'play';
-    else if (s.mode === 'chase' && speed > 18) anim = Math.abs(v.x) >= Math.abs(v.y) ? (v.x < 0 ? 'walk_left' : 'walk_right') : v.y < 0 ? 'walk_up' : 'walk_down';
+    const tex = catTexture(this.launch.catVariant);
+    let anim = `${tex}-sit`;
+    if (s.mode === 'leap') anim = `${tex}-play`;
+    else if (s.mode === 'chase' && speed > 18) anim = catWalkKey(this, this.launch.catVariant, v.x, v.y);
     if (anim !== this.lastAnim) {
-      this.cat.play(`${catTexture(this.launch.catVariant)}-${anim}`);
+      this.cat.play(anim);
       this.lastAnim = anim;
     }
     // Agachado: achata e balança o traseiro (sinal de que o bote vem aí).

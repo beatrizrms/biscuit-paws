@@ -11,8 +11,9 @@ import { paramsOf } from '../../core/minigame';
 import { crowded, FULL_TRUST, newTrust, stepTrust, trustOutcome, useTreat, type CatMood, type TrustParams, type TrustState } from '../../core/trust';
 import { content, uiText } from '../content';
 import { keyless } from '../touch';
-import { catAnim, CatSprite, catScale, catTexture } from '../entities/Cat';
+import { catAnim, CatSprite, catScale, catTexture, playStartle, playStartleOut } from '../entities/Cat';
 import { Player } from '../entities/Player';
+import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
 import { ART_SCALE, CHASE, ensurePlaceholders, loadSheets, TRUST } from './assets';
@@ -93,6 +94,8 @@ export class TrustScene extends MiniGameScene {
     this.player = new Player(this, this.catX - this.s.distance, feet + 2);
     (this.player.body as Phaser.Physics.Arcade.Body).enable = false;
     this.player.face('right');
+    addGroundShadow(this, this.player, personShadow, true);
+    addGroundShadow(this, this.cat, catShadow, true);
     // De perto: a câmera chega mais (def.zoom) e centra entre ela e o gato, um pouco acima dos pés (os dois inteiros).
     if (def.zoom && def.zoom !== 1) {
       const cam = this.cameras.main;
@@ -174,11 +177,15 @@ export class TrustScene extends MiniGameScene {
     this.lastTrust = s.trust;
     // Humor: muda a pose e os balões só quando troca (a animação não reinicia a cada quadro).
     if (mood !== this.lastMood) {
-      if (mood === 'calm') this.cat.play(`${catTexture(this.launch.catVariant)}-sit`).clearTint();
+      const variant = this.launch.catVariant;
+      const sit = `${catTexture(variant)}-sit`;
+      // Parando de estranhar: as costas baixam (a passagem ao contrário) e ele senta.
+      if (this.lastMood === 'hissing' && this.startle && playStartleOut(this.cat, variant, 'left') > 0) this.cat.chain(sit);
+      else if (mood === 'calm') this.cat.play(sit);
       else this.cat.stop().setFrame(0);
       if (mood === 'hissing') {
         // Folha com a pose de estranhar (costas arqueadas, virado para ela); sem ela, treme avermelhado.
-        if (this.startle) this.cat.play(this.startle);
+        if (this.startle) playStartle(this.cat, variant, 'left');
         else this.cat.setTint(0xffb0b0);
         this.sfx(this.def.sounds?.hiss);
       } else this.cat.clearTint();

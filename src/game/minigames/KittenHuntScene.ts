@@ -45,7 +45,7 @@ export class KittenHuntScene extends MiniGameScene {
 
   preload(): void {
     loadSheets(this, [CHASE.hideBox, CHASE.hideTrash, CHASE.hideBush, CHASE.hideCar, ...Object.values(KITTEN_HUNT)]);
-    loadCatVariants(this, Object.keys(content.catSprites.variants)); // filhotes de cores variadas
+    loadCatVariants(this, Object.values(content.catSprites.kittens ?? {}));
   }
 
   protected buildGame(): void {
@@ -153,7 +153,7 @@ export class KittenHuntScene extends MiniGameScene {
   /** O filhote sai do esconderijo (sentado, um pouco acima). */
   private showKitten(spot: Phaser.GameObjects.Sprite, faded = false): void {
     // Só os gatos com a folha já carregada (o Boot carrega os que o jogo usa).
-    const variants = Object.keys(content.catSprites.variants).filter((v) => this.textures.exists(catTexture(v)));
+    const variants = Object.values(content.catSprites.kittens ?? {}).filter((v) => this.textures.exists(catTexture(v)));
     const variant = variants[this.rng.int(0, variants.length - 1)] ?? this.launch.catVariant;
     CatSprite.createAnimations(this, variant);
     const kitten = this.add.sprite(spot.x, spot.y - 6, catTexture(variant), 0).setOrigin(0.5, 28 / 32).setScale(KITTEN_SCALE * catScale(variant)).setDepth(spot.depth + 1);

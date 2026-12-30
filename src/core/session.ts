@@ -15,7 +15,7 @@ import type { HandItem } from './carry';
 import { cellHash, createRng } from './rng';
 import { CafeService } from './service';
 import { moveBetween, stackInto, storeProblem, type StorageContents, type StorageDef, type StorageProblem } from './storage';
-import { cleanCatName, suggestCatName, type CatDef } from './cats';
+import { catLook, cleanCatName, suggestCatName, type CatDef } from './cats';
 import { addPoints, hearts, PLAYER } from './relationships';
 import { AdoptionOnlineFlow } from './adoptionOnline';
 import { CedCampaign } from './cedCampaign';
@@ -52,7 +52,7 @@ import { ArrivalSystem } from './arrivalSystem';
 import { ClinicFlow, type ArrivalReproInput } from './clinicFlow';
 import { CedFlow } from './ced';
 import { clinicBill, type ClinicDelivery } from './clinic';
-import { ageMonths, sexText } from './repro';
+import { ageBandOf, ageMonths, sexText } from './repro';
 import { crowdLayout, crowdStays, type CrowdLayout } from './festivalCrowd';
 import { ambientLayout, ambientPasses, passesNow, type AmbientLayout, type AmbientPass } from './ambientPeople';
 import { trafficOfDay, trafficStarting, type TrafficPass } from './traffic';
@@ -2836,6 +2836,15 @@ export class GameSession {
     return this.content.cats[catId] ?? this.state.catDefs[catId];
   }
 
+  /** A folha que desenha o gato hoje: filhote até 6 meses (antes de ser abrigado, pela idade da definição), depois a de adulto. */
+  catLook(catId: string): string | undefined {
+    const def = this.catDef(catId);
+    if (!def) return undefined;
+    const repro = this.state.cats[catId]?.repro;
+    const age = repro ? ageBandOf(this.content.clinic.repro, repro, this.state.day) : def.adoptionTraits?.age === 'kitten' ? 'kitten' : 'adult';
+    return catLook(this.content.catSprites, def.variant, age);
+  }
+
   /** Nome do gato: o escolhido, o fixo dos dados, ou vazio. */
   catName(catId: string): string {
     return this.state.cats[catId]?.name || this.catDef(catId)?.name || '';
@@ -2869,7 +2878,7 @@ export class GameSession {
       return {
         id,
         name: this.catName(id),
-        variant: def?.variant ?? '',
+        variant: this.catLook(id) ?? '',
         personality: def?.personality ?? '',
         hearts: this.catHearts(id),
         maxHearts: this.content.relationships.maxHearts,
@@ -5992,7 +6001,7 @@ export class GameSession {
       .filter((id) => this.catDef(id))
       .map((id) => {
         const def = this.catDef(id)!;
-        return { id, name: this.catName(id), variant: def.variant, personality: def.personality, ...(def.adoptionTraits ? { adoptionTraits: def.adoptionTraits } : {}) };
+        return { id, name: this.catName(id), variant: this.catLook(id)!, personality: def.personality, ...(def.adoptionTraits ? { adoptionTraits: def.adoptionTraits } : {}) };
       });
     const all = cafeAdoptCats(this.content.adoption, cats);
     if (game === 'fair_setup') return { adoptCats: all };
@@ -6008,7 +6017,7 @@ export class GameSession {
   /** O que o concurso de fantasia precisa: os gatos do café (com o nome dado) e as peças liberadas pela reputação. */
   contestExtras(): Pick<MiniGameParams, 'contestCats' | 'costumePieces'> {
     const contestCats = this.shelteredCats()
-      .map((id) => ({ id, name: this.catName(id), variant: this.catDef(id)?.variant ?? '' }))
+      .map((id) => ({ id, name: this.catName(id), variant: this.catLook(id) ?? '' }))
       .filter((c) => c.variant);
     return { contestCats, costumePieces: unlockedPieces(this.content.costume, this.state.reputation.reached).map((p) => p.id) };
   }

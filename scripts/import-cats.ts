@@ -1,11 +1,12 @@
 // Gatos na arte nova (PixelLab, 64 px): monta a folha de cada gato no layout do Cosy Cats (data/cat_sprites.json),
 // com quadros de 64x64 e pés na linha 56 (= 28 de 32). Variante com `resolutions: 2` no cat_sprites.json.
-// Linhas: 0 sentado, 1-4 andar (baixo, cima, direita, esquerda), 5 dormir, 6 brincar (bote) e, só nas folhas novas,
-// 7-8 comer (pote à direita/à esquerda) e 9-10 estranhar (virado para a direita/esquerda).
+// Linhas: 0 sentado, 1-4 andar (baixo, cima, direita, esquerda), 5 dormir, 6 brincar (bote),
+// 7-8 comer (pote à direita/à esquerda), 9-10 estranhar (virado para a direita/esquerda) e 11-14 andar na diagonal (baixo
+// direita/esquerda, cima direita/esquerda) e 15-16 a passagem de em pé para estranhar.
 // Cada linha anda inteira junto: os pés da animação vão para a linha 56 e o centro para o meio do quadro.
-// O lado esquerdo é o direito espelhado. Dormir respira por código (o alto do corpo sobe 1 px); estranhar treme 1 px.
-// Fonte: o ruivo, dos quadros exportados em assets/_pixellab/gatos/ruivo_* (personagens e imagens do PixelLab); as outras
-// pelagens, de base_<pelagem>/ (fromBase).
+// O lado esquerdo é o direito espelhado. Dormir respira por código (o alto do corpo sobe 1 px); estranhar eriça (bristle).
+// Fonte: o ruivo, dos quadros em assets/_pixellab/gatos/ruivo_novo/ e ruivo_sentado/; as outras
+// pelagens, de pelagens/<pelagem>/ (fromCoat).
 // Rodar: npm run gatos. Saída em public/assets/characters/cats/ (fora do git, como toda a arte).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ const OUT = 'public/assets/characters/cats';
 const S = 64;
 const COLS = 6;
 const FEET = 56;
+const PLACED_FROM = 15;
 
 const read = (f: string) => PNG.sync.read(fs.readFileSync(path.join(SRC, f)));
 const frames = (dir: string, idx: number[]) => idx.map((i) => read(`${dir}/frame_${String(i).padStart(3, '0')}.png`));
@@ -42,7 +44,7 @@ function mirror(p: PNG): PNG {
   return o;
 }
 
-/** Respira/treme: a parte de cima do corpo (até 60% da altura) sobe 1 px; a linha da emenda se repete. */
+/** Respira: a parte de cima do corpo (até 60% da altura) sobe 1 px; a linha da emenda se repete. */
 function breathe(p: PNG): PNG {
   const [, y0, , y1] = bbox([p]);
   const seam = Math.round(y0 + (y1 - y0) * 0.6);
@@ -52,54 +54,103 @@ function breathe(p: PNG): PNG {
   return o;
 }
 
-/** O ruivo (o primeiro gato, cat.first_stray): quadros escolhidos de cada animação do PixelLab. */
+/** Medidas do eriçado (px): até onde vai o rabo, onde começam as costas (acima dos pés) e a faixa das costas. */
+const BRISTLE = { adult: { tail: 13, top: 46, back: [14, 34] }, kitten: { tail: 9, top: 29, back: [10, 23] } } as const;
+
+/** Eriçado: a ponta do rabo vai 1 px para o lado e os pelos mais altos das costas crescem 1 px; corpo, cabeça e patas não mexem. */
+function bristle(p: PNG, m: (typeof BRISTLE)['adult' | 'kitten'] = BRISTLE.adult): PNG {
+  const [x0, , , y1] = bbox([p]);
+  const o = new PNG({ width: p.width, height: p.height });
+  p.data.copy(o.data);
+  const at = (x: number, y: number) => (y * p.width + x) * 4;
+  const filled = (x: number, y: number) => y >= 0 && p.data[at(x, y) + 3]! > 0;
+  for (let y = 0; y <= y1 - m.top; y++)
+    for (let x = x0 + m.tail; x > 0; x--) p.data.copy(o.data, at(x, y), at(x - 1, y), at(x - 1, y) + 4);
+  const top = (x: number) => {
+    for (let y = y1 - m.top; y < p.height; y++) if (filled(x, y)) return y;
+    return p.height;
+  };
+  for (let x = x0 + m.back[0]; x <= x0 + m.back[1]; x++) {
+    const t = top(x);
+    if (t < top(x - 1) && t <= top(x + 1)) p.data.copy(o.data, at(x, t - 1), at(x, t), at(x, t) + 4);
+  }
+  return o;
+}
+
+/** O ruivo (o primeiro gato, cat.first_stray): quadros escolhidos de cada animação do PixelLab (decisão 334). */
 function ruivo(): PNG[][] {
-  const pe = 'ruivo_em_pe/Idle/animations';
-  const sentado = frames('ruivo_sentado/Idle/animations/sentado/south', [0, 2, 4, 6]);
-  const east = frames(`${pe}/andar/east`, [0, 1, 3, 4]);
-  const dormir = read('ruivo_dormir_enrolado.png');
-  const comer = frames(`${pe}/comer/east`, [1, 2, 3, 4, 5, 6]);
-  const estranhar = read('ruivo_estranhar.png');
+  const pick = (dir: string, idx: number[]) => idx.map((i) => read(`ruivo_novo/${dir}/${i}.png`));
+  const right = pick('andar_lado', [4, 6, 8, 2]);
+  const downRight = pick('andar_diagonal_frente', [2, 4, 6, 8]);
+  const upRight = pick('andar_diagonal_costas', [2, 4, 6, 8]);
+  const dormir = read('ruivo_novo/dormir.png');
+  const comer = pick('comer', [1, 2, 3, 4, 5, 6]);
+  const estranhar = read('ruivo_novo/estranhar.png');
+  const entrada = pick('estranhar_entrada', [0, 1, 2, 3]);
   return [
-    sentado,
-    frames(`${pe}/andar/south`, [0, 1, 3, 4]),
-    frames(`${pe}/andar_cima_v2/north`, [0, 1, 3, 4]),
-    east,
-    east.map(mirror),
+    frames('ruivo_sentado/Idle/animations/sentado/south', [0, 2, 4, 6]),
+    pick('andar_frente', [2, 4, 6, 8]),
+    pick('andar_costas', [2, 4, 6, 8]),
+    right,
+    right.map(mirror),
     [dormir, breathe(dormir), breathe(dormir), dormir],
-    // Bote: agacha, balança, sobe e dá o tapa com a pata.
-    frames(`${pe}/bote_v3/south`, [0, 1, 2, 5, 6, 7]),
+    // Bote: agacha, abre a pata, dá o tapa e volta.
+    pick('brincar', [1, 2, 3, 4, 5, 6]),
     comer,
     comer.map(mirror),
-    [estranhar, breathe(estranhar)],
-    [mirror(estranhar), breathe(mirror(estranhar))],
+    [estranhar, bristle(estranhar)],
+    [mirror(estranhar), mirror(bristle(estranhar))],
+    downRight,
+    downRight.map(mirror),
+    upRight,
+    upRight.map(mirror),
+    entrada,
+    entrada.map(mirror),
   ];
 }
 
+/** Empurra a imagem para a direita. */
+function shift(p: PNG, dx: number): PNG {
+  const o = new PNG({ width: p.width, height: p.height });
+  for (let y = 0; y < p.height; y++) for (let x = dx; x < p.width; x++) p.data.copy(o.data, (y * p.width + x) * 4, (y * p.width + x - dx) * 4, (y * p.width + x - dx) * 4 + 4);
+  return o;
+}
+
 /**
- * As outras pelagens: os 30 quadros únicos da folha do ruivo (base_ruivo/, tirados da folha pronta) repintados pelo
- * transfer_outfit do PixelLab em base_<pelagem>/, na mesma ordem dos nomes (00_sit_0 ... 29_startle_right_0).
- * Vêm já no lugar (mesmo quadro de 64); a montagem só espelha os lados esquerdos e refaz respiração e tremor.
+ * As outras pelagens: os 37 quadros únicos do ruivo repintados pelo transfer_outfit do PixelLab em pelagens/<pelagem>/
+ * (00_andar_lado_2 ... 36_brincar_6), com a silhueta do ruivo e rosto e tronco travados como nele, e o sentado
+ * (37_sentado, a referência de cada pelagem, parado). Os filhotes (kitten_*) têm os mesmos 38 quadros, no corpo de filhote. A montagem espelha os lados esquerdos e refaz respiração e pelo eriçado.
  */
-function fromBase(coat: string): () => PNG[][] {
+function fromCoat(coat: string): () => PNG[][] {
   return () => {
-    const dir = `base_${coat}`;
+    const dir = `pelagens/${coat}`;
     const f = fs.readdirSync(path.join(SRC, dir)).filter((n) => n.endsWith('.png')).sort().map((n) => read(`${dir}/${n}`));
-    if (f.length !== 30) throw new Error(`${dir}: esperava 30 quadros, achei ${f.length}`);
-    const right = f.slice(12, 16);
-    const [sleep, play, eat, startle] = [f[16]!, f.slice(17, 23), f.slice(23, 29), f[29]!];
+    if (f.length !== 38) throw new Error(`${dir}: esperava 38 quadros, achei ${f.length}`);
+    const right = [f[1]!, f[2]!, f[3]!, f[0]!];
+    const [startle, eat, sleep] = [f[7]!, f.slice(8, 14), f[14]!];
+    const [downRight, upRight] = [f.slice(15, 19), f.slice(19, 23)];
+    // O começo da passagem é o de lado, 2 px à frente (como no ruivo).
+    const kitten = coat.startsWith('kitten_');
+    const into = [shift(f[1]!, kitten ? 1 : 2), ...f.slice(4, 7)];
+    const fuzz = bristle(startle, kitten ? BRISTLE.kitten : BRISTLE.adult);
     return [
-      f.slice(0, 4),
-      f.slice(4, 8),
-      f.slice(8, 12),
+      [f[37]!, f[37]!, f[37]!, f[37]!],
+      f.slice(27, 31),
+      f.slice(23, 27),
       right,
       right.map(mirror),
       [sleep, breathe(sleep), breathe(sleep), sleep],
-      play,
+      f.slice(31, 37),
       eat,
       eat.map(mirror),
-      [startle, breathe(startle)],
-      [mirror(startle), breathe(mirror(startle))],
+      [startle, fuzz],
+      [mirror(startle), mirror(fuzz)],
+      downRight,
+      downRight.map(mirror),
+      upRight,
+      upRight.map(mirror),
+      into,
+      into.map(mirror),
     ];
   };
 }
@@ -108,7 +159,8 @@ function sheet(rows: PNG[][]): PNG {
   const out = new PNG({ width: S * COLS, height: S * rows.length });
   rows.forEach((imgs, r) => {
     const [x0, , x1, y1] = bbox(imgs);
-    const dx = Math.round(S / 2 - (x0 + x1 + 1) / 2);
+    // A passagem para o estranhar já vem no lugar (os pés dela casam com os da pose final).
+    const dx = r >= PLACED_FROM ? 0 : Math.round(S / 2 - (x0 + x1 + 1) / 2);
     const dy = FEET - y1;
     imgs.forEach((p, c) => {
       for (let y = 0; y < p.height; y++)
@@ -124,29 +176,30 @@ function sheet(rows: PNG[][]): PNG {
 }
 
 /** Pelo escuro: a borda sai do próprio pelo, não dos olhos nem do rosa da orelha. */
-const DARK_COATS = new Set(['preto', 'frajola', 'escaminha']);
+const DARK_COATS = new Set(['preto', 'frajola', 'escaminha', 'bicolor_preto', 'kitten_preto', 'kitten_frajola']);
 /** Contorno da cor do pelo (decisão 325), quadro a quadro. */
 function outline(png: PNG, variant: string): PNG {
   const dark = DARK_COATS.has(variant);
+  const yellowEyes = variant === 'preto' || variant === 'kitten_preto';
   const skip = (r: number, g: number, b: number) => {
     const max = Math.max(r, g, b), sat = max ? (max - Math.min(r, g, b)) / max : 0;
     const pink = r === max && r - g > 25 && b >= g - 6;
     const eye = (g === max || b === max) && sat > 0.3 && variant !== 'cinza';
-    return pink || eye || (variant === 'preto' && sat > 0.3);
+    return pink || eye || (yellowEyes && sat > 0.3);
   };
   // Olhos: verde, azul ou, no preto, amarelo. O cinza e o blue point têm o pelo azulado: só o que é bem mais vivo.
   const vivid = variant === 'cinza' || variant === 'blue_point' ? 0.45 : 0.3;
   const eye = (r: number, g: number, b: number) => {
     const max = Math.max(r, g, b), sat = max ? (max - Math.min(r, g, b)) / max : 0;
-    return max > 60 && ((g === max || b === max) && r < max && sat > vivid || (variant === 'preto' && sat > 0.4));
+    return max > 60 && ((g === max || b === max) && r < max && sat > vivid || (yellowEyes && sat > 0.4));
   };
   for (let y = 0; y < png.height; y += S) for (let x = 0; x < png.width; x += S) selfOutline(png, x, y, S, S, { minFill: dark ? 22 : 45, skip, eye, allLines: y === 2 * S });
   return png;
 }
 
-// O ruivo é a âncora; cada pasta base_<pelagem> (fora a do ruivo) vira a folha cat_<pelagem>.png.
-const coats = fs.readdirSync(SRC).filter((d) => d.startsWith('base_') && d !== 'base_ruivo').map((d) => d.slice(5));
-const cats: Record<string, () => PNG[][]> = { ruivo, ...Object.fromEntries(coats.map((c) => [c, fromBase(c)])) };
+// O ruivo é a âncora; cada pasta pelagens/<pelagem> vira a folha cat_<pelagem>.png.
+const coats = fs.readdirSync(path.join(SRC, 'pelagens'));
+const cats: Record<string, () => PNG[][]> = { ruivo, ...Object.fromEntries(coats.map((c) => [c, fromCoat(c)])) };
 fs.mkdirSync(OUT, { recursive: true });
 for (const [variant, build] of Object.entries(cats)) {
   const file = path.join(OUT, `cat_${variant}.png`);

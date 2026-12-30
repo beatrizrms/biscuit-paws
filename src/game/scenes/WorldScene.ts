@@ -16,7 +16,7 @@ import type { GameSession } from '../../core/session';
 import { frameOf, sheetResolution } from '../../core/tiles';
 import { snowCapDepth, snowCapPixels } from '../../core/snowCap';
 import { Player } from '../entities/Player';
-import { CatSprite, catScale, catTexture, type CatPlaces } from '../entities/Cat';
+import { CatSprite, catScale, catTexture, catWalkKey, type CatPlaces } from '../entities/Cat';
 import { NpcSprite } from '../entities/Npc';
 import { findPath, pathCorners, smoothPath } from '../../core/path';
 import { pickETarget, type ECandidate } from '../../core/eTarget';
@@ -50,7 +50,8 @@ import { pageWasReloaded } from '../../platform/navigation';
 import { t } from '../i18n';
 import { darkness, formatClock, tintAt } from '../../core/time';
 import { ambienceOf } from '../../core/ambience';
-import { AmbienceLayer, type AmbienceActor } from '../AmbienceLayer';
+import { AmbienceLayer } from '../AmbienceLayer';
+import { catShadow, personShadow } from '../groundShadow';
 import type { Pose } from '../../core/appearance';
 import { poseHoldsTool, poseTexture } from '../playerLook';
 import { RoomView } from '../rooms/RoomView';
@@ -1319,7 +1320,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       else {
         cat.setVisible(true).setPosition(slot.x, slot.y).setDepth(slot.depth);
         // Esperando a consulta: sentado; voltou da cirurgia: dormindo.
-        const anim = `${catTexture(this.session.catDef(id)?.variant ?? '')}-${this.session.state.cats[id]?.clinic?.stage === 'isolation' ? 'sleep' : 'sit'}`;
+        const anim = `${catTexture(this.session.catLook(id) ?? '')}-${this.session.state.cats[id]?.clinic?.stage === 'isolation' ? 'sleep' : 'sit'}`;
         if (cat.anims.currentAnim?.key !== anim) cat.play(anim, true);
       }
       if (place === 'isolated' && inBox.has(id) && !this.isoBoxes.has(id)) this.isoBoxes.set(id, this.boxImage(id));
@@ -1528,7 +1529,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const rng = createRng(cellHash(catId.length, this.cats.length + 1) ^ 0x9e37);
     const [c, r] = this.freeCellNear(near ?? this.map.spawn, rng);
     const ts = this.map.tileSize;
-    const cat = new CatSprite(this, catId, def.variant, c * ts + ts / 2, (r + 1) * ts - 6, rng, ts, () => this.catWalkGrid(), this.catPlaces);
+    const cat = new CatSprite(this, catId, this.session.catLook(catId)!, c * ts + ts / 2, (r + 1) * ts - 6, rng, ts, () => this.catWalkGrid(), this.catPlaces);
     this.cats.push(cat);
     this.catColliders.push(...this.catCollidersOf(cat));
   }
@@ -2087,14 +2088,15 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   /** Sombras de quem anda e a luz das janelas pela hora (de dia forte, à noite some). */
   private updateAmbience(): void {
     const { content } = this.session;
-    const sh = content.dayNight.ambience.actorShadow;
+    const player = personShadow(this.player);
     // Sentada no sofá: sem sombra no chão (os pés estão escondidos).
-    const up = sh.personLift ?? 1;
-    const catUp = sh.catLift ?? 1;
-    const actors: AmbienceActor[] = [{ x: this.player.x, y: this.player.y - up, w: sh.person, visible: this.player.visible && !this.session.resting() }];
-    for (const c of this.cats) actors.push({ x: c.x, y: c.y - catUp, w: sh.cat, visible: c.visible });
-    for (const n of this.npcs.values()) actors.push({ x: n.x, y: n.y - up, w: sh.person, visible: n.visible });
-    for (const v of this.customerViews.values()) actors.push({ x: v.sprite.x, y: v.sprite.y - up, w: sh.person, visible: v.sprite.visible });
+    const actors = [{ ...player, visible: player.visible && !this.session.resting() }];
+    // Gatos do café e os da rua (colônia, os que esperam ou guiam e os do passeio); em cima de um móvel, sem sombra no chão.
+    for (const c of [...this.cats, ...this.cedCats.values()]) if (!c.onTop()) actors.push(catShadow(c));
+    for (const a of this.arrivalActors) if (a instanceof Phaser.GameObjects.Sprite && a.texture.key.startsWith('cat.') && !a.getData('lifted')) actors.push(catShadow(a));
+    for (const w of this.neighborWalks.values()) for (const s of w.actors()) actors.push(s.texture.key.startsWith('cat.') ? catShadow(s) : personShadow(s));
+    for (const n of this.npcs.values()) actors.push(personShadow(n));
+    for (const v of this.customerViews.values()) actors.push(personShadow(v.sprite));
     const daylight = 1 - darkness(tintAt(this.session.state.time, content.dayNight, this.session.season(), false));
     this.ambience.update(actors, daylight);
   }
@@ -3586,14 +3588,14 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if (!a || !step || a.def.place.map !== this.map.id) return;
     const who = actorsOf(a.def);
     const sitCat = (catId: string | undefined, [c, r]: [number, number], lift = 0, pose: 'sit' | 'sleep' = 'sit') => {
-      const variant = catId ? this.session.catDef(catId)?.variant : undefined;
+      const variant = catId ? this.session.catLook(catId) : undefined;
       if (!variant || !this.textures.exists(catTexture(variant))) return null;
       CatSprite.createAnimations(this, variant);
       const feet = (r + 1) * ts - 4 - lift;
       const cat = this.add.sprite((c + 0.5) * ts + (a.def.place.dx ?? 0), feet, catTexture(variant), 0).setOrigin(0.5, 28 / 32).setScale(catScale(variant)).setDepth(ySortDepth(feet));
       cat.play(`${catTexture(variant)}-${pose}`);
       // Em cima de um móvel (o banco): na frente dele.
-      if (lift > 0) cat.setDepth(ySortDepth((r + 1) * ts) + 2);
+      if (lift > 0) cat.setDepth(ySortDepth((r + 1) * ts) + 2).setData('lifted', true);
       this.arrivalActors.push(cat);
       return cat;
     };
@@ -3645,7 +3647,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if ('lead' in step && route && route.length > 0) {
       sitCat(a.catId, route[route.length - 1]!); // o gato novo espera no fim do caminho
       const guide = sitCat(a.leaderId, at ?? route[0]!);
-      if (guide) this.arrivalGuide = { sprite: guide, next: 0, variant: this.session.catDef(a.leaderId!)!.variant };
+      if (guide) this.arrivalGuide = { sprite: guide, next: 0, variant: this.session.catLook(a.leaderId!)! };
     }
   }
 
@@ -3687,8 +3689,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       if (g.next >= route.length) g.sprite.play(`${tex}-sit`, true);
     } else {
       g.sprite.setPosition(g.sprite.x + (dx / dist) * step, g.sprite.y + (dy / dist) * step);
-      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'walk_right' : 'walk_left') : dy > 0 ? 'walk_down' : 'walk_up';
-      g.sprite.play(`${tex}-${dir}`, true);
+      g.sprite.play(catWalkKey(this, g.variant, dx, dy), true);
     }
     g.sprite.setDepth(ySortDepth(g.sprite.y));
   }
@@ -4245,7 +4246,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       // Fora do café (rua, clínica) o gato não está entre os gatos do mapa, mas continua no colo.
       if (catId) {
         for (const cat of this.cats) if (cat.catId === catId) cat.setVisible(false).setVelocity(0, 0);
-        const variant = this.session.catDef(catId)?.variant ?? '';
+        const variant = this.session.catLook(catId) ?? '';
         CatSprite.createAnimations(this, variant); // fora do café o gato pode não ter aparecido no mapa ainda
         // Fora do café (indo ou voltando da clínica), ele vai na caixinha de transporte.
         // No café também, se ele está na caixinha (castrado sem vaga): só sai dela no cercadinho.
@@ -5470,7 +5471,7 @@ const COIN_BURST = 3;
 /** Variante do gato do mini game: o pedido, ou o primeiro abrigado, ou o gato de rua do prólogo. */
 function miniGameCatVariant(scene: WorldScene, catId?: string): string {
   const id = catId ?? scene.session.shelteredCats()[0] ?? 'cat.first_stray';
-  return scene.session.catDef(id)?.variant ?? 'ruivo';
+  return scene.session.catLook(id) ?? 'ruivo';
 }
 
 /** Já abriu a pausa do F5 neste carregamento da página (voltar ao mundo depois não pausa de novo). */

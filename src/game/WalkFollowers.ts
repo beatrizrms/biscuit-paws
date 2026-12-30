@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { ySortDepth } from '../core/map';
 import type { WalkCat } from '../core/neighborWalks';
 import type { NpcDef } from '../core/script';
-import { catAnim, catScale, catTexture } from './entities/Cat';
+import { catAnim, catScale, catTexture, catWalkKey } from './entities/Cat';
 import { NpcSprite, npcTexture } from './entities/Npc';
 
 /** Distância (px do mundo) entre o líder e o primeiro gato, e entre um gato e o próximo. */
@@ -67,7 +67,7 @@ export class WalkFollowers {
         else if (this.scene.anims.exists(`${key}-sentado`)) s.play(`${key}-sentado`, true);
         else s.stop();
       } else if (variant) {
-        if (moving) s.play(catAnim(this.scene, variant, `walk_${dir}`), true);
+        if (moving) s.play(catWalkKey(this.scene, variant, dx, dy), true);
         else s.play(catAnim(this.scene, variant, 'sit'), true);
       }
       s.setDepth(ySortDepth(s.y));
@@ -85,6 +85,11 @@ export class WalkFollowers {
       left -= seg;
     }
     return this.trail[this.trail.length - 1]!;
+  }
+
+  /** Quem está na fila agora (para as sombras no chão). */
+  actors(): readonly Phaser.GameObjects.Sprite[] {
+    return this.sprites;
   }
 
   /** Somem junto com o líder (esmaecendo). */

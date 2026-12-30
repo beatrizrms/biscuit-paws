@@ -10,7 +10,8 @@ import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
 import { addTileImage } from '../tileArt';
 import { Player } from '../entities/Player';
-import { catScale, catTexture, CatSprite } from '../entities/Cat';
+import { catScale, catTexture, catWalkKey, CatSprite } from '../entities/Cat';
+import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
 import { ART_SCALE, CHASE, ensurePlaceholders, HIDE_SHEETS, loadSheets } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 
@@ -96,6 +97,8 @@ export class ChaseScene extends MiniGameScene {
     const body = this.cat.body as Phaser.Physics.Arcade.Body;
     body.setSize(14 * res, 6 * res).setOffset(9 * res, 23 * res).setCollideWorldBounds(true);
     this.cat.play(`${catTexture(this.launch.catVariant)}-sit`);
+    addGroundShadow(this, this.player, personShadow, true);
+    addGroundShadow(this, this.cat, catShadow, true);
     this.physics.add.collider(this.player, solids);
     this.physics.add.collider(this.cat, solids);
 
@@ -230,8 +233,7 @@ export class ChaseScene extends MiniGameScene {
 
   private animateCat(): void {
     const v = this.catDir;
-    const anim = Math.abs(v.x) > Math.abs(v.y) ? (v.x > 0 ? 'walk_right' : 'walk_left') : v.y > 0 ? 'walk_down' : 'walk_up';
-    this.cat.play(`${catTexture(this.launch.catVariant)}-${anim}`, true);
+    this.cat.play(catWalkKey(this, this.launch.catVariant, v.x, v.y), true);
   }
 
   // ---------- Efeitos ----------

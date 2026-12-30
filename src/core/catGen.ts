@@ -36,6 +36,8 @@ export interface CatProfilesData {
   cold?: ColdConfig;
   generated: {
     variants: string[];
+    /** Pelagens dos filhotes (as que têm folha de filhote: cat_sprites.json, kittens); sem ela, qualquer uma. */
+    kittenVariants?: string[];
     names: string[];
     personalityWeights: Record<string, number>;
     conditionWeights: Record<string, number>;
@@ -60,13 +62,16 @@ const SUGGESTIONS = 3;
  */
 export function generateCat(rng: Rng, profiles: CatProfilesData, spec: GenerateSpec, seq: number): { def: CatDef; condition: string } {
   const g = profiles.generated;
-  const variant = spec.variant ?? g.variants[rng.int(0, g.variants.length - 1)]!;
+  const drawn = rng.int(0, g.variants.length - 1);
   const personality = spec.personality ?? pickWeighted(rng, g.personalityWeights);
   const condition = spec.condition ?? pickWeighted(rng, g.conditionWeights);
+  const age = profiles.conditions[condition]?.age ?? 'adult';
+  // O mesmo sorteio serve às duas listas: filhote só nas pelagens com folha de filhote.
+  const coats = age === 'kitten' && g.kittenVariants?.length ? g.kittenVariants : g.variants;
+  const variant = spec.variant ?? coats[drawn % coats.length]!;
   const pool = [...g.names];
   const nameSuggestions: string[] = [];
   for (let i = 0; i < SUGGESTIONS && pool.length > 0; i++) nameSuggestions.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!);
-  const age = profiles.conditions[condition]?.age ?? 'adult';
   const def: CatDef = {
     id: `cat.gen.${seq}`,
     variant,
@@ -95,7 +100,7 @@ export function validateCatProfiles(
   for (const p of refs.catPersonalities) if (!data.personalities[p]) err(`personalidade "${p}" (data/cats.json) sem perfil`);
   const g = data.generated;
   if (g.variants.length === 0 || g.names.length === 0) err('generated precisa de variantes e nomes');
-  for (const v of [...g.variants, ...Object.keys(g.coat)]) if (!refs.variants.has(v)) err(`variante inexistente "${v}"`);
+  for (const v of [...g.variants, ...(g.kittenVariants ?? []), ...Object.keys(g.coat)]) if (!refs.variants.has(v)) err(`variante inexistente "${v}"`);
   for (const k of Object.keys(g.personalityWeights)) if (!data.personalities[k]) err(`personalityWeights com personalidade inexistente "${k}"`);
   for (const k of Object.keys(g.conditionWeights)) if (!data.conditions[k]) err(`conditionWeights com condição inexistente "${k}"`);
   return errors;

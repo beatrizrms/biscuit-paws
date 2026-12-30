@@ -77,7 +77,7 @@ export class NamingBox {
     const sprites = content.catSprites;
     const sit = sprites.animations.find((a) => a.name === 'sit')!;
     (this.el.querySelector('.naming-cat') as HTMLElement).innerHTML = `<div class="cs-cat" style="background-image:url(${
-      sprites.variants[cat.variant]
+      sprites.variants[this.session.catLook(id)!]
     });background-size:${sprites.columns * sprites.frameSize}px auto;background-position-y:${-sit.row * sprites.frameSize}px;--frames:${sit.frames};--frame-size:${sprites.frameSize}px;animation-duration:${
       sit.frames / sit.fps
     }s;animation-timing-function:steps(${sit.frames});transform:scale(3)"></div>`;

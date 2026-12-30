@@ -10,6 +10,7 @@ import { coverage, FULL_SUSPICION, newPill, offer, pillOutcome, spread, startOff
 import { content, uiText } from '../content';
 import { keyless, touch } from '../touch';
 import { CatSprite, catScale, catTexture } from '../entities/Cat';
+import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { loadSheets, PILL as PILL_ART } from './assets';
 import { fillBarPart } from './bar';
@@ -87,6 +88,7 @@ export class PillScene extends MiniGameScene {
     const anim = (name: string) => content.catSprites.animations.find((a) => a.name === name)?.row ?? 0;
     this.catRows = { front: anim('sit'), back: anim('walk_up') };
     this.cat = this.add.sprite(CAT.x, CAT.y, catTexture(variant), this.catRows.front * content.catSprites.columns).setOrigin(0.5, 28 / 32).setScale(CAT.scale * catScale(variant));
+    addGroundShadow(this, this.cat);
     this.mark = this.add
       .text(CAT.x + 34, CAT.y - 128, '', { fontFamily: FONT, fontSize: '24px', color: '#d9475d', stroke: '#fff4e0', strokeThickness: 4, resolution: 4 })
       .setOrigin(0.5);

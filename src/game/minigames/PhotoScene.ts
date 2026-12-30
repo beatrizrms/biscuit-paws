@@ -8,6 +8,7 @@ import { paramsOf } from '../../core/minigame';
 import { frameOf } from '../../core/tiles';
 import { content, uiText } from '../content';
 import { CatSprite, catScale, catTexture } from '../entities/Cat';
+import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
 import { loadCatVariants } from './assets';
@@ -98,6 +99,7 @@ export class PhotoScene extends MiniGameScene {
     for (const c of chosen) {
       CatSprite.createAnimations(this, c.variant);
       const sprite = this.add.sprite(0, 0, catTexture(c.variant), 0).setScale(CAT_SCALE * catScale(c.variant)).setOrigin(0.5, 0.65);
+      addGroundShadow(this, sprite);
       const art = this.textures.get(SPARKLE_KEY).getSourceImage().width > 12 ? 0.5 : 1;
       const sparkles = [0, 1].map(() => this.add.image(0, 0, SPARKLE_KEY).setScale(art).setVisible(false).setDepth(2000));
       this.views.set(c.id, { sprite, sparkles, variant: c.variant, anim: '' });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_comment": "Gatos na arte do PixelLab (64 px, npm run pixellab / scripts/import-cats.ts): uma folha por pelagem, 6 colunas x 7 linhas de 64x64, pés na linha de pixel 56 (o layout veio do Cosy Cats, que saiu do jogo). resolutions: 2 = quadro de 64 desenhado em meia escala. optional: linhas que nem toda folha tem (comer e estranhar); sem a linha, o gato senta.",
+  "_comment": "Gatos na arte do PixelLab (64 px, npm run pixellab / scripts/import-cats.ts): uma folha por pelagem, 6 colunas x até 17 linhas de 64x64, pés na linha de pixel 56 (o layout veio do Cosy Cats, que saiu do jogo). resolutions: 2 = quadro de 64 desenhado em meia escala. optional: linhas que nem toda folha tem (comer, estranhar, a passagem até ele e andar na diagonal); sem a linha, o gato senta, ou anda de lado, de frente ou de costas. kittens: a folha de filhote de cada pelagem (até 6 meses; repro.ts: ageBandOf); pelagem sem folha de filhote usa a de adulto.",
   "frameSize": 32,
   "columns": 6,
   "animations": [
@@ -73,6 +73,48 @@
       "frames": 2,
       "fps": 8,
       "optional": true
+    },
+    {
+      "name": "walk_down_right",
+      "row": 11,
+      "frames": 4,
+      "fps": 8,
+      "optional": true
+    },
+    {
+      "name": "walk_down_left",
+      "row": 12,
+      "frames": 4,
+      "fps": 8,
+      "optional": true
+    },
+    {
+      "name": "walk_up_right",
+      "row": 13,
+      "frames": 4,
+      "fps": 8,
+      "optional": true
+    },
+    {
+      "name": "walk_up_left",
+      "row": 14,
+      "frames": 4,
+      "fps": 8,
+      "optional": true
+    },
+    {
+      "name": "startle_in_right",
+      "row": 15,
+      "frames": 4,
+      "fps": 12,
+      "optional": true
+    },
+    {
+      "name": "startle_in_left",
+      "row": 16,
+      "frames": 4,
+      "fps": 12,
+      "optional": true
     }
   ],
   "variants": {
@@ -88,7 +130,18 @@
     "blue_point": "assets/characters/cats/cat_blue_point.png",
     "red_point": "assets/characters/cats/cat_red_point.png",
     "creme": "assets/characters/cats/cat_creme.png",
-    "lynx_point": "assets/characters/cats/cat_lynx_point.png"
+    "lynx_point": "assets/characters/cats/cat_lynx_point.png",
+    "bicolor_cinza": "assets/characters/cats/cat_bicolor_cinza.png",
+    "bicolor_preto": "assets/characters/cats/cat_bicolor_preto.png",
+    "bicolor_marrom": "assets/characters/cats/cat_bicolor_marrom.png",
+    "kitten_branco": "assets/characters/cats/cat_kitten_branco.png",
+    "kitten_preto": "assets/characters/cats/cat_kitten_preto.png",
+    "kitten_frajola": "assets/characters/cats/cat_kitten_frajola.png"
+  },
+  "kittens": {
+    "branco": "kitten_branco",
+    "preto": "kitten_preto",
+    "frajola": "kitten_frajola"
   },
   "resolutions": {
     "ruivo": 2,
@@ -103,6 +156,12 @@
     "blue_point": 2,
     "red_point": 2,
     "creme": 2,
-    "lynx_point": 2
+    "lynx_point": 2,
+    "bicolor_cinza": 2,
+    "bicolor_preto": 2,
+    "bicolor_marrom": 2,
+    "kitten_branco": 2,
+    "kitten_preto": 2,
+    "kitten_frajola": 2
   }
 }

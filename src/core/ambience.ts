@@ -12,10 +12,10 @@ export interface AmbienceConfig {
   shadowWidth: number;
   /** Sombra dos que andam (personagem, gatos, NPCs): largura em px. */
   /**
-   * Sombra de quem anda: largura (pessoa, gato); quanto ela sobe a partir da base do quadro (lift: a sola fica dentro
+   * Sombra de quem anda: largura (pessoa; no gato, a mínima: a dele é a das patas na pose, mais catPad); quanto ela sobe a partir da base do quadro (lift: a sola fica dentro
    * da sombra, sem parecer flutuando), a opacidade e a altura (mais fina e escura que a dos móveis).
    */
-  actorShadow: { person: number; cat: number; personLift?: number; catLift?: number; alpha?: number; height?: number };
+  actorShadow: { person: number; cat: number; catPad?: number; personLift?: number; catLift?: number; alpha?: number; height?: number };
   /** Oclusão onde a parede encontra o chão: largura da faixa (px) e opacidade junto da parede. */
   edgeSize: number;
   edgeAlpha: number;
@@ -138,4 +138,21 @@ export function ambienceOf(map: MapData, catalog: TileCatalog, cfg: AmbienceConf
     }
   }
   return { shadows, edges, windows };
+}
+
+/**
+ * Onde as patas começam e terminam numa linha da folha (px do quadro; right é a borda de fora): o que está desenhado
+ * na faixa [top, bottom] em qualquer um dos quadros, para a sombra não mudar de tamanho a cada passo. null = nada ali.
+ */
+export function footSpan(solid: (x: number, y: number) => boolean, size: number, frames: number, top: number, bottom: number): { left: number; right: number } | null {
+  let left = size;
+  let right = -1;
+  for (let f = 0; f < frames; f++)
+    for (let y = top; y <= bottom; y++)
+      for (let x = 0; x < size; x++)
+        if (solid(f * size + x, y)) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+  return right < 0 ? null : { left, right: right + 1 };
 }

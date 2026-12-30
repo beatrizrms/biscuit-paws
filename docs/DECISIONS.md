@@ -1553,3 +1553,17 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - A neve do inverno também mudou (`facadeSnow`): a antiga seguia a silhueta de um telhado recortado; agora é um manto que desce da cumeeira e deixa ver as telhas.
 - Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
 - A entrada do beco e o portão da praça vieram depois, no mesmo ângulo (`alleyFront` e `parkFront`, folha `pixellab_beco`). O beco virou dois prédios de tijolo com pilar e beiral, para emendar com a veterinária, e um vão com o prédio do fundo; a praça ganhou uma fileira de árvores atrás. Uma primeira versão, vista mais de cima, foi recusada: a parede fica sempre de frente. A luz da noite do poste do beco (`street.json`) acompanha o desenho novo.
+
+## 334. Gatos refeitos no mesmo traço, diagonais e pelagem bicolor (30/12/2026)
+- Pedido: os gatos não pareciam do mesmo estilo entre as poses. O ruivo sentado virou a referência e todas as poses do ruivo foram refeitas; depois as outras 12 pelagens, repintadas em cima dele. Folha com 17 linhas: entram o andar na diagonal (4) e a passagem de em pé para estranhar (2).
+- Movimento: rosto e tronco são os mesmos em todos os quadros da caminhada; mudam só patas e rabo. O que não muda no ruivo também não muda na pelagem. O sentado das pelagens é um quadro parado.
+- Andar: `catWalkAnim` (`src/core/cats.ts`) escolhe entre 8 direções; folha sem diagonal usa a direção mais próxima. Vale no café, nos gatos que seguem ou guiam na rua, na perseguição e na varinha.
+- Estranhar: `playStartle` / `playStartleOut` (`Cat.ts`) tocam a passagem na ida e na volta, na confiança e na escovação. O tremor antigo, que cortava o corpo ao meio, saiu: agora mexem a ponta do rabo e os pelos das costas.
+- Pelagem nova, de fotos da Beatriz: branca com capuz, duas manchas e rabo escuros, em `bicolor_cinza`, `bicolor_preto` e `bicolor_marrom`. Entram no sorteio de gatos. As fotos não foram enviadas ao PixelLab.
+- Refazer: `npm run gatos`. Fontes em `assets/_pixellab/gatos/ruivo_novo/` e `pelagens/`, com os scripts dos retoques junto (fora do Git).
+
+## 335. Sombra dos gatos e filhotes (30/12/2026)
+- Sombra: a do gato ficava escondida atrás do corpo (16 px fixos) e faltava em vários lugares. Agora ela tem a largura das patas na pose, medida na folha (`footSpan` em `src/core/ambience.ts`), mais `catPad` (`data/daynight.json`). `src/game/groundShadow.ts` serve ao café, à rua (colônia, chegadas, guia, passeios dos vizinhos) e aos mini games em que o gato está no chão. Em cima de um móvel, sem sombra.
+- Filhotes: folhas próprias em branco, preto e frajola (`kittens` em `data/cat_sprites.json`), com as mesmas poses do adulto. O filhote é desenhado com ela até os 6 meses e depois passa sozinho para a de adulto (`session.catLook`). O save guarda só a pelagem.
+- Gato gerado como filhote nasce só nessas pelagens (`kittenVariants` em `data/cat_profiles.json`); em outra (save antigo, gatos fixos), usa a folha de adulto. A caça aos filhotes sorteia só filhotes. Escovação: nós e zonas próprios (`kitten` em `data/minigames.json`).
+- Arte: 35 gerações. O branco foi feito no PixelLab sobre moldes tirados do adulto; o preto e o frajola são pintados por código com as marcas dos adultos. Fontes em `assets/_pixellab/gatos/pelagens/kitten_*`, scripts em `pelagens_scripts/filhote/` (fora do Git).
