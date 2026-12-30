@@ -1514,3 +1514,24 @@ Consequência:
 - De lado, a protagonista usa o desenho do olho da Núbia (na cor dela) e o nariz da cliente 08, em todas as poses. De frente e na diagonal não muda.
 - Ação (`work`) de lado: a cabeça, o pescoço e o cabelo são os da parada, encaixados nos ombros de cada quadro; antes o pescoço curvava demais. A gola do casaco caramelo foi acertada.
 - A arte anterior está em `assets/_pixellab/_historico/2026-12-30_feminina_antes_rosto_nubia/` e os scripts em `protagonista_v2/rosto_nubia/` (fora do Git).
+
+## 331. Olhos com base castanha e andar com sobe e desce (30/12/2026)
+
+- Cada geração saía com o olho de uma cor (verde, cinza-azulado). Os dois protagonistas passam a usar a mesma íris castanha
+  em todas as poses: `4a2412`, `6e3a1c`, `96582c` e `b87a44`. A sombra do branco do olho usa `d8cdc8`, `c2b2ac` e `a39490`.
+- Esses tons só existem nos olhos. É a base para a escolha da cor do olho no criador de personagem (decisão 332): basta
+  trocar os quatro tons da íris. Toda arte nova de protagonista precisa passar por essa troca.
+- O importador (`scripts/import-mannequin.ts`) deixa esses tons fora da máscara da pele, para o olho não mudar com a cor da pele.
+- Andar: o corpo acima da coxa desce 1 px nos quadros de passada (2, 3, 5 e 6), nas 8 direções, com cabelo e roupa juntos.
+  Antes a cabeça ficava parada.
+
+## 332. Cor do olho no criador; olhos e cabelos prontos em cada cor (30/12/2026)
+
+- "Sua personagem" ganhou a linha **Olhos**: castanhos, pretos, azuis, verdes e mel (`mannequin.eyes`).
+- Olhos, sobrancelha e cabelo não são mais pintados com o jogo aberto. `npm run mannequin` grava cada cor em arquivo
+  (`hair/<penteado>/<cor>/`, `eyes/<cor>/`, `brows/<cor do cabelo>/`), para a Beatriz revisar o que o jogo mostra. São PNGs com
+  paleta: 8 cores de cabelo no mesmo espaço total de antes. O jogo carrega só as cores escolhidas.
+- A arte de origem do cabelo continua uma só (castanha): consertar um pixel nela e rodar o script conserta todas as cores.
+- A **pele** continua pintada pelo jogo, junto com a bochecha e a boca.
+- Sobras na beirada do cabelo (1 ou 2 px de roupa que não mudavam de cor) viraram cabelo em 278 quadros.
+- Saves antigos já guardavam `eyes`: a cor guardada passa a valer.

@@ -17,7 +17,7 @@ function scene(novo) { const f = novo ? self : id, W = 720, H = 512, o = new PNG
   at(T('bookshelf'), X0 + 335, 244, 26); at(T('sofa'), X0 + 500, 262, 56);
   at(T('chair_left'), X0 + 70, 370, 18); at(T('table_round'), X0 + 125, 372, 22); at(T('chair_right'), X0 + 180, 370, 18); at(T('table_round'), X0 + 430, 420, 22); at(T('chair_front'), X0 + 490, 420, 18);
   at(T('cushion_pink'), X0 + 585, 345, 0); at(cat('cat_branco'), X0 + 585, 344, 0); at(cat('cat_branco'), X0 + 375, 345, 16); at(cat('cat_ruivo'), X0 + 250, 440, 16); at(cat('cat_preto'), X0 + 560, 440, 16); at(cat('cat_cinza'), X0 + 60, 440, 16);
-  const me = crop(rd(CH + 'player_mannequin/outfit_hoodie_front.png'), 0, 0, 112, 128), hair = rd(CH + 'player_mannequin/hair_braids_front.png'); at(me, X0 + 300, 400, 18); put(hair, X0 + 244, 272);
+  const me = crop(rd(CH + 'player_mannequin/outfit_hoodie_front.png'), 0, 0, 112, 128), hair = rd(CH + 'player_mannequin/hair/braids/brown/front.png'); at(me, X0 + 300, 400, 18); put(hair, X0 + 244, 272);
   at(npc('npc_gabi'), X0 + 240, 345, 18); at(npc('npc_jacque'), X0 + 620, 440, 18);
   const mur = rd(D + 'final_mureta.png'); for (const c of [0, 2]) put(mur, X0 + c * 64, 448); put(crop(mur, 0, 0, 64, 64), X0 + 256, 448); for (const c of [6, 8]) put(mur, X0 + c * 64, 448); put(T('doormat'), X0 + 320, 448); return o; }
 const up = (p, z) => { const o = new PNG({ width: p.width * z, height: p.height * z }); for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++) { const i = ((y / z | 0) * p.width + (x / z | 0)) * 4; p.data.copy(o.data, (y * o.width + x) * 4, i, i + 4); } return o; };

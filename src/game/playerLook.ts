@@ -1,5 +1,5 @@
 // Desenha a personagem (decisões 077, 083 e 087): o manequim com a roupa (figura inteira + máscara da pele) e o
-// cabelo por cima, com a pele e a cor do cabelo escolhidas. Uma folha por animação (4 colunas; linhas baixo,
+// cabelo por cima. Cabelo, sobrancelha e olhos já vêm prontos em cada cor (decisão 332); só a pele é pintada aqui. Uma folha por animação (4 colunas; linhas baixo,
 // esquerda, direita, cima). As regras (quais peças, quais cores) moram em src/core/appearance.ts.
 import Phaser from 'phaser';
 import { layerPieces, layerRamps, POSES, type Appearance, type Pose } from '../core/appearance';
@@ -57,7 +57,9 @@ const mqKey = (file: string) => `mq:${file}`;
 const mqUrl = (file: string) => `${M.basePath}/${file}`;
 const outfitFile = (id: string, anim: string) => `outfit_${id}_${anim}.png`;
 const maskFile = (id: string, anim: string) => `outfit_${id}_${anim}_mask.png`;
-const hairFile = (id: string, anim: string) => `hair_${id}_${anim}.png`;
+const hairFile = (id: string, color: string, anim: string) => `hair/${id}/${color}/${anim}.png`;
+const eyesFile = (color: string, anim: string) => `eyes/${color}/${anim}.png`;
+const browsFile = (hairColor: string, anim: string) => `brows/${hairColor}/${anim}.png`;
 const heldFile = (anim: string) => `held_${anim}.png`;
 /** A animação tem o objeto da mão desenhado em camada própria (mannequin.held: a vassoura do varrer). */
 const hasHeld = (anim: string) => (M.held ?? []).includes(anim);
@@ -67,11 +69,56 @@ export function poseHoldsTool(pose: Pose): boolean {
   return hasHeld(M.poseAnim[pose]);
 }
 
-/** No Boot: o que o criador precisa, a frente de toda peça (+ máscara) e a caminhada das completas. */
+/** Camadas do rosto e do cabelo da aparência, de baixo para cima (já nas cores escolhidas). */
+const readyFiles = (a: Appearance, hair: string | null, anim: string): string[] => [
+  browsFile(a.hairColor, anim),
+  eyesFile(a.eyes, anim),
+  ...(hair ? [hairFile(hair, a.hairColor, anim)] : []),
+];
+
+/**
+ * Imagens prontas (olhos, sobrancelha, cabelo). Fora do Phaser: são muitas cores, e uma textura do Phaser ficaria
+ * guardada na placa de vídeo sem uso, porque o jogo só desenha a folha já montada.
+ */
+const ready = new Map<string, HTMLImageElement>();
+const loading = new Map<string, Promise<void>>();
+function loadReady(files: string[]): Promise<void> {
+  const one = (f: string): Promise<void> => {
+    if (ready.has(f)) return Promise.resolve();
+    const going = loading.get(f);
+    if (going) return going;
+    const p = new Promise<void>((resolve) => {
+      const img = new Image();
+      const end = () => {
+        loading.delete(f);
+        resolve();
+      };
+      img.onload = () => {
+        ready.set(f, img);
+        end();
+      };
+      // Arquivo que falha fica de fora (a personagem aparece sem essa camada) e pode ser pedido de novo.
+      img.onerror = () => {
+        console.warn(`camada da personagem não carregou: ${f}`);
+        end();
+      };
+      img.src = mqUrl(f);
+    });
+    loading.set(f, p);
+    return p;
+  };
+  return Promise.all(files.map(one)).then(() => undefined);
+}
+
+/** Carrega o que a prévia do criador precisa para esta aparência (só as cores escolhidas). */
+export function loadPreview(a: Appearance): Promise<void> {
+  return loadReady(readyFiles(a, layerPieces(M, a).hair, previewAnimates(a) ? 'walk' : 'front'));
+}
+
+/** No Boot: as roupas do criador, a frente de cada uma (+ máscara) e a caminhada das completas. */
 export function preloadCreatorLayers(load: Phaser.Loader.LoaderPlugin): void {
   const files: string[] = [];
   for (const [id, full] of Object.entries(M.outfits)) files.push(outfitFile(id, 'front'), maskFile(id, 'front'), ...(full ? [outfitFile(id, 'walk'), maskFile(id, 'walk')] : []));
-  for (const [id, full] of Object.entries(M.hair)) files.push(hairFile(id, 'front'), ...(full ? [hairFile(id, 'walk')] : []));
   for (const f of files) load.image(mqKey(f), mqUrl(f));
 }
 
@@ -92,36 +139,39 @@ function pixelsOf(img: CanvasImageSource, w: number, h: number): { canvas: HTMLC
 }
 
 /**
- * Junta roupa e cabelo de uma animação (ou "front", a prévia de frente) nas cores da aparência.
+ * Junta roupa, rosto e cabelo de uma animação (ou "front", a prévia de frente) nas cores da aparência.
+ * As camadas prontas precisam estar carregadas (loadPreview, buildPlayerTextures).
  * `inGame`: usa as peças que o jogo anima (a de reserva quando a escolhida só tem a frente).
- * A faixa de luz de cada região vem da imagem de frente da peça: a mesma cor em todas as folhas.
+ * A faixa de luz da pele vem da imagem de frente da roupa: a mesma cor em todas as folhas.
  */
 export function composeLayers(textures: Phaser.Textures.TextureManager, a: Appearance, anim: string, inGame: boolean): HTMLCanvasElement {
   const p = layerPieces(M, a);
   const outfit = inGame ? p.outfitInGame : p.outfit;
   const hair = inGame ? p.hairInGame : p.hair;
-  const ramps = layerRamps(M, a);
   const w = anim === 'front' ? M.frameWidth : M.frameWidth * C.sheet.columns;
   const h = anim === 'front' ? M.frameHeight : M.frameHeight * C.sheet.rows.length;
   const out = document.createElement('canvas');
   out.width = w;
   out.height = h;
   const ctx = out.getContext('2d')!;
-  const piece = (file: string, mask: string | null, front: string, frontMask: string | null) => {
-    const img = sourceOf(textures, file);
-    if (!img) return;
-    const px = pixelsOf(img, w, h);
-    const mk = mask ? sourceOf(textures, mask) : null;
-    const mkData = mk ? pixelsOf(mk, w, h).data.data : null;
-    const fImg = sourceOf(textures, front);
-    const fMk = frontMask ? sourceOf(textures, frontMask) : null;
-    const ranges = fImg ? lightRanges(pixelsOf(fImg, M.frameWidth, M.frameHeight).data.data, fMk ? pixelsOf(fMk, M.frameWidth, M.frameHeight).data.data : null) : undefined;
-    recolor(px.data.data, mask ? mkData : null, ramps, ranges);
-    px.canvas.getContext('2d')!.putImageData(px.data, 0, 0);
+  const cloth = sourceOf(textures, outfitFile(outfit, anim));
+  const mask = sourceOf(textures, maskFile(outfit, anim));
+  if (cloth) {
+    const px = pixelsOf(cloth, w, h);
+    if (mask) {
+      const front = sourceOf(textures, outfitFile(outfit, 'front'));
+      const frontMask = sourceOf(textures, maskFile(outfit, 'front'));
+      const small = (img: CanvasImageSource) => pixelsOf(img, M.frameWidth, M.frameHeight).data.data;
+      const ranges = front && frontMask ? lightRanges(small(front), small(frontMask)) : undefined;
+      recolor(px.data.data, pixelsOf(mask, w, h).data.data, layerRamps(M, a), ranges);
+      px.canvas.getContext('2d')!.putImageData(px.data, 0, 0);
+    }
     ctx.drawImage(px.canvas, 0, 0);
-  };
-  piece(outfitFile(outfit, anim), maskFile(outfit, anim), outfitFile(outfit, 'front'), maskFile(outfit, 'front'));
-  if (hair) piece(hairFile(hair, anim), null, hairFile(hair, 'front'), null);
+  }
+  for (const f of readyFiles(a, hair, anim)) {
+    const img = ready.get(f);
+    if (img) ctx.drawImage(img, 0, 0);
+  }
   // O objeto na mão por último (por cima do cabelo), nas cores do desenho.
   const held = hasHeld(anim) ? sourceOf(textures, heldFile(anim)) : null;
   if (held) ctx.drawImage(held, 0, 0);
@@ -164,12 +214,8 @@ export async function buildPlayerTextures(scene: Phaser.Scene, a: Appearance): P
   outfitInUse = p.outfitInGame;
   const files = [outfitFile(p.outfitInGame, 'front'), maskFile(p.outfitInGame, 'front')];
   for (const anim of M.anims) files.push(outfitFile(p.outfitInGame, anim), maskFile(p.outfitInGame, anim));
-  if (p.hairInGame) {
-    files.push(hairFile(p.hairInGame, 'front'));
-    for (const anim of M.anims) files.push(hairFile(p.hairInGame, anim));
-  }
   for (const anim of M.anims) if (hasHeld(anim)) files.push(heldFile(anim));
-  await loadMq(scene, files);
+  await Promise.all([loadMq(scene, files), loadReady(M.anims.flatMap((anim) => readyFiles(a, p.hairInGame, anim)))]);
   const sheets = new Map<string, HTMLCanvasElement>();
   const sheet = (anim: string) => sheets.get(anim) ?? sheets.set(anim, composeLayers(scene.textures, a, anim, true)).get(anim)!;
   sheetFromCanvas(scene.textures, PLAYER_TEXTURE, sheet('walk'));

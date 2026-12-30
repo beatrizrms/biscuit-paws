@@ -1,6 +1,6 @@
 // Criar personagem (Novo jogo, depois do slot): nome e aparência, com prévia animada que gira.
 // Mouse, toque e teclado (setas para cima/baixo trocam de linha; para os lados trocam a opção).
-// Mostra o manequim com roupa e cabelo (decisões 077, 083 e 087): pele, penteado, cor do cabelo e roupa.
+// Mostra o manequim com roupa e cabelo (decisões 077, 083 e 087): pele, olhos, penteado, cor do cabelo e roupa.
 // As regras (opções, peça de reserva, sorteio) moram em src/core/appearance.ts.
 import type Phaser from 'phaser';
 import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, isBald, randomAppearance, type Appearance } from '../../../core/appearance';
@@ -9,7 +9,7 @@ import { createRng } from '../../../core/rng';
 import type { PlayerState } from '../../../core/state';
 import { content } from '../../content';
 import { t } from '../../i18n';
-import { composeLayers, previewAnimates } from '../../playerLook';
+import { composeLayers, loadPreview, previewAnimates } from '../../playerLook';
 import { esc, popLayer, pushLayer, type MenuLayer } from './MenuKit';
 
 const C = content.character;
@@ -106,9 +106,14 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
   };
 
   const changed = () => {
-    redrawSheet();
-    drawFrame();
     renderRows();
+    // As cores vêm de arquivos: a prévia antiga fica até a nova carregar (e só a última escolha vale).
+    const wanted = look;
+    void loadPreview(wanted).then(() => {
+      if (wanted !== look || !el.isConnected) return;
+      redrawSheet();
+      drawFrame();
+    });
   };
 
   const change = (key: keyof Appearance, step: 1 | -1) => {
