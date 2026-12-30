@@ -291,7 +291,7 @@ function brushIcon(): Canvas {
 }
 writeWithBackup(wandIcon(), 'public/assets/objects/placeholders/icon_wand.png');
 writeWithBackup(brushIcon(), 'public/assets/objects/placeholders/icon_brush.png');
-// PLACEHOLDER(arte): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
+// Reserva (a arte do jogo é pixellab_inauguracao): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
 // não mudar o layout da folha de cima.
 /** Ponto de ônibus: poste de metal com a placa azul redonda (ônibus branco) e o quadrinho de horários embaixo. */
 function busStop(): Canvas {
@@ -311,7 +311,7 @@ function busStop(): Canvas {
   for (let y = 32; y < 41; y += 3) c.hline(12, y, 9, at(P.cream, 2));
   return c.outline();
 }
-// PLACEHOLDER(arte): o cartaz da inauguração colado na fachada (1x1): papel creme com a borda rosa, a xícara com a
+// Reserva (a arte do jogo é pixellab_inauguracao): o cartaz da inauguração colado na fachada (1x1): papel creme com a borda rosa, a xícara com a
 // patinha, as letras (riscos) e as fitas adesivas nos cantos.
 /** Cartaz da inauguração: retrato, com a xícara do café no meio e as linhas do texto. */
 function openingPoster(): Canvas {
@@ -331,7 +331,7 @@ function openingPoster(): Canvas {
   c.rect(23, 3, 3, 2, at(P.butter, 4));
   return c.outline();
 }
-// PLACEHOLDER(arte): a fita da inauguração na porta do café (3x1): dois pedestais dourados nas pontas e a fita vermelha
+// Reserva (a arte do jogo é pixellab_inauguracao): a fita da inauguração na porta do café (3x1): dois pedestais dourados nas pontas e a fita vermelha
 // entre eles, com o laço no meio (o tile do meio, na frente da porta). No corte, cada terço cai para um lado.
 /** Fita da inauguração: pedestais, a fita um pouco caída e o laço com as pontas soltas. */
 function openingRibbon(): Canvas {

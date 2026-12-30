@@ -750,6 +750,18 @@ const SHEETS: Sheet[] = [
     },
   },
   {
+    // Ponto de ônibus e inauguração (cartaz e fita): trocam os provisórios ph_* de placeholders_extra.
+    image: 'public/assets/objects/pixellab/tile_pixellab_inauguracao.png',
+    pieces: 'data/tilesets/pixellab_inauguracao.json',
+    columns: 4,
+    auto: true,
+    layout: {
+      bus_stop: { file: 'lote_inauguracao/ponto_onibus.png', w: 1, h: 2 },
+      opening_poster: { file: 'lote_inauguracao/cartaz.png', w: 1, h: 1, aliases: ['opening_poster_post'] },
+      opening_ribbon: { file: 'lote_inauguracao/fita.png', w: 3, h: 1 },
+    },
+  },
+  {
     // Montar a feira (fase 4f), gerados no PixelLab: cercadinho 2x2, cartaz 'adote' (edição da placa da feira) e mesa
     // de petiscos. Nomes novos fair_* (data/fair_setup.json).
     image: 'public/assets/objects/pixellab/tile_pixellab_feira.png',
@@ -2492,7 +2504,7 @@ const OUTLINE_ADD = new Set([
  */
 const SELF_OUTLINE_SHEETS = new Set([
   'pixellab_lote01', 'pixellab_cafe', 'pixellab_cafe_cores', 'pixellab_mesas', 'pixellab_comodos', 'pixellab_comodos_portas',
-  'pixellab_feira', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
+  'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
   'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
   'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
 ]);
@@ -2658,6 +2670,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const cols = 8;
   const out = new PNG({ width: cols * TS, height: Math.ceil(names.length / cols) * TS });
   names.forEach(({ file }, i) => paste(out, readPng(file), i % cols, Math.floor(i / cols)));
+  // Contorno da cor da peça, como nos móveis (as folhas massas, barra e variants já estão com ele no arquivo).
+  names.forEach((_, i) => selfOutline(out, (i % cols) * TS, Math.floor(i / cols) * TS, TS, TS));
   const image = 'public/assets/icons/sheets/icon_sheet_pixellab.png';
   writeFileSync(image, PNG.sync.write(out));
   console.log(`${image}: ${names.length} ícones`);
@@ -2896,7 +2910,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   // da barra (64 x 64).
   for (const d of ['south', 'north', 'east', 'west']) writeFileSync(`${dir}/robo_garcom_${d}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/direcoes/${d}_48x74.png`))));
   mkdirSync('public/assets/icons', { recursive: true });
-  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/mao_icone_64.png`)));
+  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/mao_icone_64.png`))));
   // O churu do mini game do remédio (148 x 148, a ponta aberta embaixo à esquerda; PillScene: TUBE_TIP).
   writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/churu.png`)));
   console.log(`${dir}: robô garçom, mãozinha e churu`);

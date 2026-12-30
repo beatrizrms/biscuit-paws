@@ -362,20 +362,6 @@
       "plate": "prato_sujo"
     }
   },
-  "dishes": {
-    "image": "assets/objects/dishes/tile_dishes_16.png",
-    "tile": 16,
-    "rows": {
-      "cup": 0,
-      "plate": 1,
-      "glass": 2
-    },
-    "cols": {
-      "clean": 0,
-      "full": 1,
-      "dirty": 2
-    }
-  },
   "readyMarker": [
     "assets/ui/hud/ui_ready_marker_1.png",
     "assets/ui/hud/ui_ready_marker_2.png"

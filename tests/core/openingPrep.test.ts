@@ -126,6 +126,8 @@ describe('preparativos da inauguração', () => {
     // Na parede, o tile e a altura de sempre; nos postes, o tile de objeto (ordenado com o poste), com a altura e o deslocamento do ponto.
     expect(drawn.find((o) => o.id === 'obj.' + cfg.posters[0])).toMatchObject({ tile: cfg.posterTile, lift: cfg.posterLift });
     expect(drawn.find((o) => o.id === 'obj.pt.opening_poster_3')).toMatchObject({ tile: 'ph_opening_poster_post', shiftX: 16 });
+    // Papel colado não junta neve (a neve não acompanhava o deslocamento e ficava solta ao lado do poste).
+    expect(drawn.some((o) => o.snowCap)).toBe(false);
   });
 
   it('antes do primeiro cliente ou depois de inaugurar, não há cartazes nem convites', () => {

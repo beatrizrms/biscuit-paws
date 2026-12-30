@@ -44,7 +44,7 @@ Boa parte das 86 está certa (flores claras, plantas pendentes, cercas vivas) ou
 | Gatos | branco, cinza, blue point (3) | azulado |
 | Retratos | 9 | preto; arte grande, só no diálogo |
 | Provisórios em 32 px | ponto de ônibus, cartaz e fita da inauguração (3) | vinho **e** estilo antigo |
-| Louça nas mesas | `tile_dishes_16` (9 desenhos de 16 px) | vinho **e** estilo antigo |
+| Louça nas mesas | `tile_dishes_16` (9 desenhos de 16 px) | o jogo não usava mais (a louça vem dos ícones); apagada em 30/12 |
 | Interface | carrinho (2), balões de pedido e espera (4), moldura do celular, ícone de classificados, 2 ícones de ação (10) | vinho |
 | Protagonista | roupa atual | contorno da cor da roupa; **parada até a Beatriz liberar** |
 
@@ -59,7 +59,7 @@ dos arquivos antigos (`characters/npcs/*.png`, `characters/customers/`), que o j
 | 2 | 11 fachadas, com as versões de cada estação | troca do vinho escuro por marrom, também nas linhas de dentro; regra própria para as cores rosa, menta e céu | 0 |
 | 3 | 4 NPCs e 3 gatos | troca de cor só na borda, em todos os quadros; conferir animado | 0 |
 | 4 | Ponto de ônibus (1x2), cartaz (1x1), fita (3x1) | arte nova no PixelLab, com os móveis do jogo como referência | 17 |
-| 5 | Louça das mesas | arte nova; orçar antes, com a lista dos 9 desenhos | a orçar (até 45, uma a uma) |
+| 5 | Louça das mesas e todos os ícones | regra da cor da peça; sem arte nova (a louça já era do PixelLab) | 0 |
 | 6 | Interface: 10 peças | troca de cor; a moldura do celular pede o ok da Beatriz | 0 |
 | 7 | Roupas da protagonista | decidir depois da limpeza dela: contorno marrom ou da cor da roupa | 0 |
 | 8 | Arquivos sem uso (NPCs e clientes antigos, botões e painéis antigos) | confirmar um a um, guardar em `biscuit-paws-bkp`, só com o ok dela | 0 |
@@ -76,4 +76,7 @@ Retratos ficam como estão, a não ser que ela peça.
 - Cópia da arte de antes: `Documents/biscuit-paws-bkp/2026-12-29_antes_contorno`.
 - 30/12/2026: aplicada nos 13 gatos e nas folhas de NPCs e clientes, em todos os quadros.
 - 30/12/2026: aplicada no mercado, na clínica, no quintal, na praça, no beco, nos objetos da rua, nos veículos e nos robôs.
-- Próximo: arte nova do ponto de ônibus, cartaz, fita e louça; depois ícones, itens de minigame e interface. Fachadas feitas com a arte nova (decisão 330); faltam a entrada do beco e o portão da praça.
+- 30/12/2026: ponto de ônibus, cartaz e fita da inauguração com arte nova do PixelLab (17 gerações, `assets/_pixellab/lote_inauguracao`, folha `pixellab_inauguracao`; a patinha do cartaz foi redesenhada à mão).
+- 30/12/2026: aplicada nos 196 ícones (4 folhas) e na mãozinha da barra; a louça e os pedidos nas mesas usam esses mesmos desenhos. Cópia de antes: `Documents/biscuit-paws-bkp/2026-12-30_antes_contorno_icones`. As folhas antigas `tile_dishes_16` e `icon_sheet_dishes`, sem uso, foram apagadas.
+- 30/12/2026: fachadas feitas com a arte nova (decisão 330); faltam a entrada do beco e o portão da praça.
+- Próximo: itens de minigame e interface.

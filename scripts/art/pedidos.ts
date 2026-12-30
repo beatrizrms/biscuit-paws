@@ -347,7 +347,7 @@ const sheets = [
   'interiors/cafe/tile_cafe.png', 'interiors/market/tile_market.png', 'interiors/vet_clinic/tile_vet_clinic.png', 'interiors/cafe/tile_rooms_placeholder.png',
   'env/backyard/tile_backyard_hedge.png', 'env/backyard/tile_backyard_brick.png', 'objects/dirt/tile_dirt.png',
   'objects/furniture/tile_counter_wood.png', 'objects/equipment/anim_coffee_maker.png', 'objects/equipment/anim_kitchen_equipment.png', 'objects/equipment/anim_sink.png',
-  'objects/dishes/tile_dishes_16.png', 'icons/sheets/icon_sheet_dishes.png', 'icons/sheets/icon_sheet_shop.png', 'icons/sheets/icon_sheet_ingredients.png',
+  'icons/sheets/icon_sheet_shop.png', 'icons/sheets/icon_sheet_ingredients.png',
   'icons/sheets/icon_sheet_drinks.png', 'icons/sheets/icon_sheet_food.png',
   ...['winter', 'spring', 'summer', 'autumn'].flatMap((s) => [`env/street/${s}/tile_street_facades_${s}.png`, `env/street/${s}/tile_street_props_${s}.png`, `env/street/${s}/tile_street_ground_${s}.png`]),
   'env/street/winter/tile_street_vet_clinic_winter.png',
