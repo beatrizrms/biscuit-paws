@@ -1,7 +1,7 @@
 # Biscuit Paws
 
 Simulador 2D de café de gatos, no estilo Stardew Valley, para a Steam.
-Phaser 3 + TypeScript + Vite. Resolução interna 640 x 360, escala inteira (no celular, ocupa a tela; decisão 216), grade de 32 px.
+Phaser 3 + TypeScript + Vite. Resolução interna 640 x 360, escala inteira (no celular, ocupa a tela; decisão 216; com o Windows em 125% ou 150%, os pixels saem do mesmo tamanho: decisão 329), grade de 32 px.
 
 Estado atual: **Marco 0.5, a chegada.** Você compra a velha padaria vazia (sem balcão, paredes e piso gastos), começa com pouco dinheiro, compra e posiciona móveis, chama o Tião para as obras e segue as primeiras metas da história. O jogo salva sozinho.
 

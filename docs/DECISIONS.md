@@ -1522,3 +1522,9 @@ Consequência:
 - O reparo interno entrega o lambri sálvia. No pintor entraram também o creme, o azul e o terracota; o envernizado continua à venda. Save já reformado guarda o lambri que tinha.
 - Os acabamentos (`trims`) são só desenho e podem ficar fora da grade: nenhuma célula mudou, então móveis e saves continuam valendo. `margin` diz à câmera quanto mostrar para fora; com 8 px embaixo, o salão tem os 360 px da tela e não rola na vertical.
 - As paredes lisas do pintor ficaram com menos manchas (de perto parecia mofo); a velha não mudou.
+
+## 329. Pixels do mesmo tamanho com a tela em 125% ou 150% (dez/2026)
+- Pedido: os gatos pareciam pixelados. Com a escala do Windows em 150%, cada pixel do canvas (1280 x 720) ocupava 1,5 pixel da tela, e o navegador ampliava uns pixels para 2 e outros para 1. Valia para o jogo todo; aparecia mais nos gatos, pequenos e listrados.
+- Quando a escala não é inteira em pixels de verdade da tela, `ScreenView` (`src/game/screenView.ts`) põe um canvas por cima do canvas do Phaser: cada quadro é ampliado em escala inteira e reduzido, suavizando, para o tamanho exato da tela, alinhado aos pixels dela. A conta fica em `src/core/screenScale.ts`. O canvas do Phaser continua embaixo e recebe o mouse.
+- Com escala inteira (tela em 100% ou 200%) a camada nem é criada. No celular também não: a tela tem muitos pixels e copiar cada quadro gasta bateria.
+- Só o mundo e os mini games passam por aqui; os ícones da interface HTML continuam ampliados pelo navegador.
