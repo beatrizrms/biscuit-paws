@@ -97,7 +97,7 @@ Comidas e bebidas têm fundo transparente e ficam centradas no tile: colocar sob
 ## Personagem
 Manequim do PixelLab com roupa e cabelo em camadas (decisões 077, 083 e 087), em `public/assets/characters/player_mannequin/` (de `npm run mannequin`): quadros de **80 x 128** em **64 px por tile** (resolução 2), 4 colunas x 4 linhas (`down`, `left`, `right`, `up`). Peças: 6 roupas e 10 penteados, cada um com caminhada, parada, bandeja, colo e ação; só pele e cabelo mudam de cor. Os originais e os personagens do PixelLab (cor-chave verde nos cabelos) ficam em `assets/_pixellab/personagens/protagonista/manequim/`.
 O pacote antigo `personagem_principal` (camadas de 32 x 64, decisão 045) saiu do jogo; o original saiu do projeto em 30/12/2026 (zip guardado fora dele).
-A folha provisória antiga (`mulher_placeholder_32x64.png`) saiu do jogo e está guardada em `assets/_fora_do_jogo/characters/`.
+A folha provisória antiga (`mulher_placeholder_32x64.png`) saiu do jogo e foi apagada em 30/12/2026.
 Humanos na grade de 32 px devem ter 32 x 48 ou 32 x 64.
 
 ## Lacunas de arte (decidir depois)
@@ -159,7 +159,7 @@ Em uso também (originais em `assets/_originais_pacotes/`): `mercado_interior/` 
 Auditoria em `docs/ASSET_AUDIT.md`; estrutura, convenção de nomes (inglês, `prefixo_assunto_estado_estação`), checklist para novos assets e o mapa da migração em `docs/ASSET_REORGANIZATION.md`. Arquivos que saíram da pasta do jogo sem uso ficam guardados em `assets/_fora_do_jogo/`. Itens de fato pequenos (moeda, ícones pequenos) podem ser 16x16 (decisão 046).
 
 ## Estilo novo desenhado por código (decisão 051)
-Arte original nossa, gerada por `scripts/art/` (sem IA e sem pacote de terceiros). Mesmas posições das folhas antigas; as antigas ficam em `assets/_estilo_antigo/` (fora do Git). Pronto: folha do café (`npm run art:cafe`, 60 peças, inclui cadeiras de lado); balcão de madeira (`npm run art:kitchen`; cafeteira, equipamentos e pia são do PixelLab; o `import-fluxo.ts` não grava mais essas folhas). Regras: paleta de `scripts/art/palette.ts`, luz de cima à esquerda, contorno marrom-escuro de 1 px, volume (tampo visível) nos móveis.
+Arte original nossa, gerada por `scripts/art/` (sem IA e sem pacote de terceiros). Mesmas posições das folhas antigas; as antigas foram apagadas em 30/12/2026. Pronto: folha do café (`npm run art:cafe`, 60 peças, inclui cadeiras de lado); balcão de madeira (`npm run art:kitchen`; cafeteira, equipamentos e pia são do PixelLab; o `import-fluxo.ts` não grava mais essas folhas). Regras: paleta de `scripts/art/palette.ts`, luz de cima à esquerda, contorno marrom-escuro de 1 px, volume (tampo visível) nos móveis.
 
 ## Arte nova do PixelLab (decisão 065, nov/2026)
 Gerada por IA no PixelLab (https://www.pixellab.ai, assinatura Tier 1) em **64 px por tile**, desenhada em meia escala no grid de 32 (decisão 052). Os pedidos, as escolhas e o que foi ajustado por código ficam em `assets/_pixellab/<pasta>/escolhas.json` (fora do Git). `npm run pixellab` (`scripts/import-pixellab.ts`) monta as folhas em `public/assets/` e os JSONs de peças em `data/tilesets/`.

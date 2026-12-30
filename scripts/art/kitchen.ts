@@ -1,7 +1,7 @@
 // npx tsx scripts/art/kitchen.ts [--preview <png>]
 // Balcão de madeira no estilo novo (decisão 051), no tamanho e na ordem da folha antiga (data/tilesets.json). A cafeteira,
 // os equipamentos e a pia do jogo são do PixelLab (scripts/import-pixellab.ts).
-import { Canvas, preview, writeWithBackup } from './lib';
+import { Canvas, preview, writeSheet } from './lib';
 import { counter } from './parts';
 
 // ---------- montagem ----------
@@ -12,7 +12,7 @@ const out: [string, Canvas][] = [];
   out.push(['public/assets/objects/furniture/tile_counter_wood.png', c]);
 }
 
-for (const [path, c] of out) writeWithBackup(c, path);
+for (const [path, c] of out) writeSheet(c, path);
 const i = process.argv.indexOf('--preview');
 if (i > 0 && process.argv[i + 1]) {
   const W = Math.max(...out.map(([, c]) => c.w));

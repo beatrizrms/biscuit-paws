@@ -1432,7 +1432,7 @@ Motivo: a lista do `grep "PLACEHOLDER(arte)"` e das peças provisórias (plano e
 Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos ícones e na foto):
 - `npm run pixellab` leva tudo para `public/assets`:
   - Ícones da folha de 64 px: `lata_receitas` (`item.antonio_recipe_tin`), `pao_antonio` (`recipe.antonio_bread`) e `chocolate_quente_mix` (`item.hot_chocolate_mix`).
-  - Ponto de ônibus, cartaz e fita da inauguração: geradas também aqui, mas no jogo ficaram as de 30/12 (folha `pixellab_inauguracao`), que combinam com os postes da rua.
+  - Ponto de ônibus, cartaz e fita da inauguração: geradas também aqui, mas no jogo ficaram as de 30/12 (folha `pixellab_inauguracao`; as daqui foram apagadas), que combinam com os postes da rua.
   - Folha nova `pixellab_pendentes` (parede): `decor_foto_antonio`, o tile da foto do seu Antônio (`item.antonio_photo`). Ela ficou com as florzinhas no canto do quadro.
   - Peças soltas:
     - o carrinho do Market (`ui/quick/market.png`), pronto para quando o Market for para o losango; o desenho por código fica de reserva;

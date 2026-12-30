@@ -60,7 +60,7 @@ dos arquivos antigos (`characters/npcs/*.png`, `characters/customers/`), que o j
 | 3 | 4 NPCs e 3 gatos | troca de cor só na borda, em todos os quadros; conferir animado | 0 |
 | 4 | Ponto de ônibus (1x2), cartaz (1x1), fita (3x1) | arte nova no PixelLab, com os móveis do jogo como referência | 17 |
 | 5 | Louça das mesas e todos os ícones | regra da cor da peça; sem arte nova (a louça já era do PixelLab) | 0 |
-| 6 | Minigames (14 peças), balões, carrinho e interface | regra da cor da peça; nos balões e na carinha clara, cor fixa (`flatOutline`); o celular (moldura e ícones dos apps) fica à parte | 0 |
+| 6 | Minigames (14 peças), balões, carrinho e interface | regra da cor da peça; nos balões e na carinha clara, cor fixa (`flatOutline`); os ícones do celular entram por `phone-icons.ts` e a moldura fica como está | 0 |
 | 7 | Roupas da protagonista | decidir depois da limpeza dela: contorno marrom ou da cor da roupa | 0 |
 | 8 | Arquivos sem uso (NPCs e clientes antigos, botões e painéis antigos) | confirmar um a um, guardar em `biscuit-paws-bkp`, só com o ok dela | 0 |
 
@@ -80,4 +80,5 @@ Retratos ficam como estão, a não ser que ela peça.
 - 30/12/2026: aplicada nos 196 ícones (4 folhas) e na mãozinha da barra; a louça e os pedidos nas mesas usam esses mesmos desenhos. Cópia de antes: `Documents/biscuit-paws-bkp/2026-12-30_antes_contorno_icones`. As folhas antigas `tile_dishes_16` e `icon_sheet_dishes`, sem uso, foram apagadas.
 - 30/12/2026: aplicada nos minigames, balões de pedido e de espera (marrom e rosa-escuro), carrinho, avaliação, moeda, coração, mochila, metas, quadro do cardápio e ações de guardar. Saíram 61 arquivos que nenhuma branch usava (menus, minigames e equipamentos antigos). Ficam os 7 da branch `claude/art-pending-declared-85f38e`, ainda fora do main (chuva, neve, balão "Fuzzzz", ícone do app, atalho do Market e a foto do seu Antônio).
 - 30/12/2026: fachadas feitas com a arte nova (decisão 330); faltam a entrada do beco e o portão da praça.
-- Próximo: celular (moldura e ícones dos apps).
+- 30/12/2026: aplicada nos 7 ícones do celular e no celularzinho do atalho (`scripts/art/phone-icons.ts`, em `npm run outline`), com marrom ou rosa-escuro onde a regra daria cinza. A moldura fica como está: já é ameixa-escura.
+- Próximo: conferir as fachadas novas; refazer a entrada do beco e o portão da praça.

@@ -1,7 +1,7 @@
 // npx tsx scripts/art/placeholders.ts [--preview <png>]
 // Arte provisória desenhada por código (32 px, paleta Cosy), até a arte de verdade (PixelLab) chegar:
 // a caixa de areia do gato, o cocô do dia 2, a feira de adoção (placa, bandeirinhas, balões e a mesa) e as pegadas. Folha: data/tilesets.json "placeholders" (peças em data/tilesets/placeholders.json).
-import { Canvas, at, preview, rng, writeWithBackup } from './lib';
+import { Canvas, at, preview, rng, writeSheet } from './lib';
 import { P } from './palette';
 
 const T = 32;
@@ -254,7 +254,7 @@ sheet.blit(windowOpen(), (pieces.length + 2) * T, 0); // a janela com a cortina 
 sheet.blit(windowOpen(), (pieces.length + 4) * T, 0); // a mesma, de reserva para a vista com galhos
 sheet.blit(basementStairs(), 0, T); // 2x1, na segunda linha
 sheet.blit(fairSetup(), 2 * T, T); // o ponto de montar a feira, ao lado da escada
-writeWithBackup(sheet, 'public/assets/objects/placeholders/tile_placeholders.png');
+writeSheet(sheet, 'public/assets/objects/placeholders/tile_placeholders.png');
 
 // Reserva (a arte do jogo é pixellab_inauguracao): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
 // não mudar o layout da folha de cima.
@@ -328,7 +328,7 @@ const extra = new Canvas(5 * T, T * 2);
 extra.blit(busStop(), 0, 0);
 extra.blit(openingPoster(), T, 0);
 extra.blit(openingRibbon(), 2 * T, 0);
-writeWithBackup(extra, 'public/assets/objects/placeholders/tile_placeholders_extra.png');
+writeSheet(extra, 'public/assets/objects/placeholders/tile_placeholders_extra.png');
 console.log('placeholders: public/assets/objects/placeholders/tile_placeholders.png (caixa de areia, cocô, feira) e tile_placeholders_extra.png (ponto de ônibus, cartaz e fita da inauguração)');
 const i = process.argv.indexOf('--preview');
 if (i > 0) preview(sheet, 8, process.argv[i + 1]!);
