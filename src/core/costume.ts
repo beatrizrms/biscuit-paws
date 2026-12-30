@@ -13,14 +13,14 @@ export interface CostumePiece {
   id: string;
   slot: CostumeSlot;
   name: string;
-  /** O desenho (a cena desenha cada forma; data/costume.json: shapes). */
-  shape: string;
   color: string;
   style: string;
   /** Temas da peça (flor, estrela, mar...). */
   themes: string[];
   /** Liberada ao alcançar este limiar de reputação; sem isso, já vem liberada. */
   unlockReputation?: string;
+  /** Não serve em filhote (o desenho não assenta nele). */
+  adultOnly?: boolean;
 }
 
 export interface CostumeTheme {
@@ -32,9 +32,8 @@ export interface CostumeTheme {
 
 export interface CostumeData {
   schemaVersion: 1;
-  /** Onde cada lugar fica no gato sentado de frente (px do quadro de 32) e se vai atrás dele (costas). */
-  /** anchor: o ponto no quadro do gato (32 px); scale: tamanho da peça (1 = 1 px da peça por px do quadro). */
-  slots: Record<CostumeSlot, { name: string; anchor: [number, number]; scale?: number; behind?: boolean }>;
+  /** Os lugares das peças (a arte já vem na posição do gato sentado). */
+  slots: Record<CostumeSlot, { name: string }>;
   /** Cores: o nome na tela e o tom do desenho. */
   colors: Record<string, { name: string; hex: string }>;
   /** Pares de cores que combinam (além de cores iguais). */
@@ -63,6 +62,11 @@ export type Outfit = Partial<Record<CostumeSlot, string>>;
 /** Peças liberadas com os limiares de reputação já alcançados. */
 export function unlockedPieces(data: CostumeData, reached: readonly string[]): CostumePiece[] {
   return data.pieces.filter((p) => !p.unlockReputation || reached.includes(p.unlockReputation));
+}
+
+/** As peças que servem no gato: filhote não usa as adultOnly. */
+export function piecesFor(pieces: readonly CostumePiece[], kitten: boolean): CostumePiece[] {
+  return pieces.filter((p) => !kitten || !p.adultOnly);
 }
 
 export function drawTheme(data: CostumeData, rng: Rng): CostumeTheme {
@@ -119,7 +123,7 @@ export function contestOutcome(rank: number): Outcome {
   return rank === 1 ? 'great' : rank <= 3 ? 'ok' : 'fail';
 }
 
-export function validateCostume(data: CostumeData, refs: { thresholds: ReadonlySet<string>; shapes?: ReadonlySet<string> }, difficulties?: Record<string, CostumeParams>): string[] {
+export function validateCostume(data: CostumeData, refs: { thresholds: ReadonlySet<string> }, difficulties?: Record<string, CostumeParams>): string[] {
   const errors: string[] = [];
   const err = (m: string) => errors.push(`costume: ${m}`);
   const ids = new Set<string>();
@@ -129,7 +133,6 @@ export function validateCostume(data: CostumeData, refs: { thresholds: ReadonlyS
     ids.add(p.id);
     if (!COSTUME_SLOTS.includes(p.slot)) err(`peça "${p.id}" num lugar desconhecido "${p.slot}"`);
     if (!data.colors[p.color]) err(`peça "${p.id}" com cor desconhecida "${p.color}"`);
-    if (refs.shapes && !refs.shapes.has(p.shape)) err(`peça "${p.id}" com forma sem desenho "${p.shape}"`);
     if (p.unlockReputation && !refs.thresholds.has(p.unlockReputation)) err(`peça "${p.id}": limiar inexistente "${p.unlockReputation}"`);
   }
   for (const s of COSTUME_SLOTS) {

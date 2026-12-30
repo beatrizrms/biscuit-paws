@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contestOutcome, runContest, scoreOutfit, unlockedPieces, validateCostume, type CostumeParams, type CostumeTheme } from '../../src/core/costume';
+import { contestOutcome, piecesFor, runContest, scoreOutfit, unlockedPieces, validateCostume, type CostumeParams, type CostumeTheme } from '../../src/core/costume';
 import { makeResult } from '../../src/core/minigame';
 import { createRng } from '../../src/core/rng';
 import { GameSession } from '../../src/core/session';
@@ -30,10 +30,25 @@ describe('concurso de fantasia', () => {
     expect(3 * s.themeCap * s.theme + 3 * s.color + s.style + s.variety).toBe(100);
   });
 
+  it('cada tema tem um conjunto completo (cabeça, pescoço e costas) que bate o teto do tema', () => {
+    const all = unlockedPieces(data, content.reputation.thresholds.map((t) => t.id));
+    for (const t of data.themes) for (const slot of ['head', 'neck', 'back'] as const) {
+      const best = Math.max(...all.filter((p) => p.slot === slot).map((p) => scoreOutfit(data, t, { [slot]: p.id }).theme));
+      expect(best, `${t.id} ${slot}`).toBe(data.scoring.themeCap * data.scoring.theme);
+    }
+  });
+
+  it('filhote: sem as peças só de adulto, e ainda com escolha em todos os lugares', () => {
+    const small = piecesFor(unlockedPieces(data, []), true);
+    expect(small.map((p) => p.id)).not.toContain('costume.katana');
+    expect(new Set(small.map((p) => p.slot))).toEqual(new Set(['head', 'neck', 'back']));
+    expect(piecesFor(data.pieces, false)).toHaveLength(data.pieces.length);
+  });
+
   it('peças liberadas pela reputação', () => {
     const start = unlockedPieces(data, []).map((p) => p.id);
-    expect(start).not.toContain('costume.star_band');
-    expect(unlockedPieces(data, ['rep.noticed', 'rep.trusted']).map((p) => p.id)).toContain('costume.star_band');
+    expect(start).not.toContain('costume.rocket_pack');
+    expect(unlockedPieces(data, ['rep.noticed', 'rep.trusted']).map((p) => p.id)).toContain('costume.rocket_pack');
   });
 
   it('ranking: concorrentes sem repetir nome, nota na faixa, empate fica com ela; colocação vira o resultado', () => {
@@ -65,7 +80,7 @@ describe('concurso nos eventos', () => {
     return { session, state };
   }
 
-  it('Dia do Gato: o concurso de fofura (guarda a colocação) e depois a foto; com "De confiança", a tiara de estrela', () => {
+  it('Dia do Gato: o concurso de fofura (guarda a colocação) e depois a foto; com "De confiança", o foguetinho', () => {
     const { session, state } = cafe();
     const def = content.festivals.find((f) => f.id === 'fest.cat_day')!;
     const per = content.seasons.daysPerSeason;
@@ -83,7 +98,7 @@ describe('concurso nos eventos', () => {
     // Os gatos do café desfilam (os da história também) com as peças liberadas pela reputação de agora.
     const extras = session.miniGameExtras(stage);
     expect(extras.contestCats?.map((c) => c.id)).toEqual(session.shelteredCats());
-    expect(extras.costumePieces).toContain('costume.star_band');
+    expect(extras.costumePieces).toContain('costume.rocket_pack');
     const catId = session.shelteredCats()[0]!;
     session.finishMiniGame(makeResult(content.minigames, 'costume', 'normal', 'ok', 70, false, { bonusCoins: 10, contest: { catId, theme: 'theme.sea', rank: 2 } }), { difficulty: 'normal', jobPoint: stage });
     expect(state.festivals.active!.results[0]).toMatchObject({ game: 'costume', contest: { rank: 2 } });

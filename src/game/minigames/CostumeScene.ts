@@ -3,12 +3,12 @@
 // júri: a nota da fantasia contra a dos concorrentes, e o pódio aparece no palco antes do resultado.
 // A regra (nota, concorrentes, colocação) mora em src/core/costume.ts; aqui só se desenha.
 import Phaser from 'phaser';
-import { COSTUME_SLOTS, contestOutcome, drawTheme, runContest, scoreOutfit, type ContestEntry, type CostumeParams, type CostumePiece, type CostumeSlot, type CostumeTheme, type Outfit } from '../../core/costume';
+import { COSTUME_SLOTS, contestOutcome, drawTheme, piecesFor, runContest, scoreOutfit, type ContestEntry, type CostumeParams, type CostumePiece, type CostumeSlot, type CostumeTheme, type Outfit } from '../../core/costume';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { frameOf } from '../../core/tiles';
 import { content, uiText } from '../content';
-import { catCloseup } from '../../core/cats';
+import { catCloseup, isKittenLook } from '../../core/cats';
 import { catCloseupIn, catTexScale, catTexture } from '../entities/Cat';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
@@ -19,18 +19,20 @@ import { FONT, monoSize } from '../fonts';
 export const COSTUME_SCENE = 'MiniGame.costume';
 
 /**
- * As peças de fantasia vêm da arte do PixelLab (64 px, npm run pixellab -> public/assets/minigames/costume/<id>.png,
- * recortadas no contorno), com a chave costume_<id da peça sem "costume.">. Sem o arquivo, a peça é desenhada por
- * código no tamanho do quadro do gato (32 px) e ganha a escala do lugar (costume.json: slots.scale).
+ * As peças vêm de npm run fantasias (public/assets/minigames/costumes/<id>.png): folhas de 128 px, no mesmo quadro do
+ * gato de perto sentado, então basta desenhar por cima (e por trás) dele. Sem o arquivo, um quadrado da cor da peça.
  */
+const FRAME = { front: 0, back: 1, kittenFront: 2, kittenBack: 3, icon: 4 };
+const PIECE_PX = 128;
 const pieceKey = (p: CostumePiece) => `costume_${p.id.replace('costume.', '')}`;
-const pieceFile = (p: CostumePiece) => `assets/minigames/costume/${p.id.replace('costume.', '')}.png`;
+const pieceFile = (p: CostumePiece) => `assets/minigames/costumes/${p.id.replace('costume.', '')}.png`;
 
 /** Escala do gato no palco (e das peças vestidas nele): o quadro de 32 vira 256 px. */
 const ZOOM = 8;
 const CAT = { x: 236, y: 284 };
 const CATS = { x: 8, y: 64, w: 112, row: 34 };
-const SLOTS = { x: 362, y: 66, row: 84, btn: 40 };
+/** perRow: botões por linha; text: altura do nome da peça escolhida; title: altura do nome do lugar. */
+const SLOTS = { x: 362, y: 66, btn: 36, gap: 3, perRow: 7, title: 12, text: 18 };
 const REVIEW_MS = 2400;
 
 const C = { edge: 0x7f4b33, card: 0xfff7e6, pick: 0xe0a94e, on: 0xe4f2e8 };
@@ -59,8 +61,8 @@ export class CostumeScene extends MiniGameScene {
   private view!: Phaser.GameObjects.Container;
   private ranking: ContestEntry[] = [];
   private ended = false;
-  /** Peças desenhadas por código (sem a arte): estas usam a escala do lugar. */
-  private codeArt = new Set<string>();
+  /** Maior lado do ícone de cada peça (px da arte). */
+  private iconSize = new Map<string, number>();
 
   constructor() {
     super('costume', COSTUME_SCENE);
@@ -68,7 +70,7 @@ export class CostumeScene extends MiniGameScene {
 
   preload(): void {
     loadCatVariants(this, this.catList().flatMap((c) => [c.variant, catCloseup(content.catSprites, c.variant)]));
-    for (const p of content.costume.pieces) if (!this.textures.exists(pieceKey(p))) this.load.image(pieceKey(p), pieceFile(p));
+    for (const p of content.costume.pieces) if (!this.textures.exists(pieceKey(p))) this.load.spritesheet(pieceKey(p), pieceFile(p), { frameWidth: PIECE_PX, frameHeight: PIECE_PX });
   }
 
   /** Os gatos do café (params.contestCats); aberto pelo debug, alguns do abrigo da vila. */
@@ -83,8 +85,9 @@ export class CostumeScene extends MiniGameScene {
     this.cats = this.catList();
     const allowed = this.launch.params.costumePieces;
     this.pieces = data.pieces.filter((p) => !allowed || allowed.includes(p.id));
-    this.catId = this.cats.length === 1 ? this.cats[0]!.id : null;
+    this.catId = null;
     this.outfit = {};
+    if (this.cats.length === 1) this.pickCat(this.cats[0]!);
     this.ranking = [];
     this.ended = false;
     this.ensureArt();
@@ -127,7 +130,7 @@ export class CostumeScene extends MiniGameScene {
     if (x >= CATS.x && x <= CATS.x + CATS.w && y >= CATS.y) {
       const cat = this.cats[Math.floor((y - CATS.y) / CATS.row)];
       if (cat) {
-        this.catId = cat.id;
+        this.pickCat(cat);
         this.sfx(this.def.sounds?.drop);
         this.redraw();
       }
@@ -142,19 +145,42 @@ export class CostumeScene extends MiniGameScene {
     }
   }
 
+  /** O alto dos botões de cada lugar: a cabeça, com mais peças, ocupa duas linhas. */
+  private slotTop(slot: CostumeSlot): number {
+    let y = SLOTS.y;
+    for (const s of COSTUME_SLOTS) {
+      if (s === slot) return y;
+      y += this.slotHeight(s) + SLOTS.text + SLOTS.title;
+    }
+    return y;
+  }
+
+  private slotHeight(slot: CostumeSlot): number {
+    return Math.max(1, Math.ceil(this.slotPieces(slot).length / SLOTS.perRow)) * (SLOTS.btn + SLOTS.gap) - SLOTS.gap;
+  }
+
+  private buttonAt(slot: CostumeSlot, k: number): { x: number; y: number } {
+    const step = SLOTS.btn + SLOTS.gap;
+    return { x: SLOTS.x + (k % SLOTS.perRow) * step, y: this.slotTop(slot) + Math.floor(k / SLOTS.perRow) * step };
+  }
+
   private pieceAt(x: number, y: number): CostumePiece | null {
-    for (const [i, slot] of COSTUME_SLOTS.entries()) {
-      const top = SLOTS.y + i * SLOTS.row;
-      if (y < top || y > top + SLOTS.btn) continue;
-      const k = Math.floor((x - SLOTS.x) / (SLOTS.btn + 4));
-      const within = x - SLOTS.x - k * (SLOTS.btn + 4) <= SLOTS.btn;
-      return within && k >= 0 ? this.slotPieces(slot)[k] ?? null : null;
+    for (const slot of COSTUME_SLOTS) for (const [k, p] of this.slotPieces(slot).entries()) {
+      const b = this.buttonAt(slot, k);
+      if (x >= b.x && x <= b.x + SLOTS.btn && y >= b.y && y <= b.y + SLOTS.btn) return p;
     }
     return null;
   }
 
+  /** Escolhe quem desfila; a peça que não serve nele (filhote) sai. */
+  private pickCat(cat: ContestCat): void {
+    this.catId = cat.id;
+    for (const s of COSTUME_SLOTS) if (!this.slotPieces(s).some((p) => p.id === this.outfit[s])) this.outfit[s] = undefined;
+  }
+
   private slotPieces(slot: CostumeSlot): CostumePiece[] {
-    return this.pieces.filter((p) => p.slot === slot);
+    const cat = this.cats.find((c) => c.id === this.catId);
+    return piecesFor(this.pieces, !!cat && isKittenLook(content.catSprites, cat.variant)).filter((p) => p.slot === slot);
   }
 
   // ---------- Desfile ----------
@@ -165,7 +191,7 @@ export class CostumeScene extends MiniGameScene {
     // Sem gato escolhido: com o tempo acabando, vai o primeiro; antes disso, avisa.
     if (!this.catId) {
       if (!timeUp || this.cats.length === 0) return this.float(t.noCat);
-      this.catId = this.cats[0]!.id;
+      this.pickCat(this.cats[0]!);
     }
     this.ended = true;
     const cat = this.cats.find((c) => c.id === this.catId)!;
@@ -232,41 +258,37 @@ export class CostumeScene extends MiniGameScene {
     // O gato no palco, com as peças: costas atrás dele; cabeça e pescoço na frente.
     const cat = this.cats.find((c) => c.id === this.catId);
     if (cat) {
-      const at = (slot: CostumeSlot) => {
-        const [ax, ay] = data.slots[slot].anchor;
-        return { x: CAT.x + (ax - 16) * ZOOM, y: CAT.y + (ay - 28) * ZOOM };
-      };
-      const wear = (slot: CostumeSlot) => {
+      const kitten = isKittenLook(content.catSprites, cat.variant);
+      const wear = (slot: CostumeSlot, layer: 'front' | 'back') => {
         const piece = data.pieces.find((p) => p.id === this.outfit[slot]);
         if (!piece) return;
-        const { x, y } = at(slot);
-        add(this.add.image(x, y, pieceKey(piece)).setOrigin(0.5, slot === 'head' ? 1 : 0).setScale(this.codeArt.has(pieceKey(piece)) ? ZOOM * (data.slots[slot].scale ?? 1) : ZOOM / 2));
+        const frame = layer === 'front' ? (kitten ? FRAME.kittenFront : FRAME.front) : kitten ? FRAME.kittenBack : FRAME.back;
+        add(this.add.image(CAT.x, CAT.y, pieceKey(piece), frame).setOrigin(0.5, 28 / 32).setScale((ZOOM * 32) / PIECE_PX));
       };
-      for (const s of COSTUME_SLOTS) if (data.slots[s].behind) wear(s);
+      wear('back', 'back');
       const tex = this.catTex(catCloseupIn(this, cat.variant));
       add(this.add.sprite(CAT.x, CAT.y, tex, 0).setOrigin(0.5, 28 / 32).setScale(ZOOM * catTexScale(tex)));
-      for (const s of COSTUME_SLOTS) if (!data.slots[s].behind) wear(s);
+      for (const s of ['back', 'neck', 'head'] as const) wear(s, 'front');
     }
 
     // Peças por lugar.
-    COSTUME_SLOTS.forEach((slot, i) => {
-      const top = SLOTS.y + i * SLOTS.row;
+    COSTUME_SLOTS.forEach((slot) => {
+      const top = this.slotTop(slot);
       add(this.add.text(SLOTS.x, top - 12, data.slots[slot].name, textStyle(8, '#5c3428', true)));
       this.slotPieces(slot).forEach((p, k) => {
-        const x = SLOTS.x + k * (SLOTS.btn + 4);
+        const { x, y } = this.buttonAt(slot, k);
         const on = this.outfit[slot] === p.id;
         const g = add(this.add.graphics());
-        g.fillStyle(on ? C.on : C.card, 1).fillRoundedRect(x, top, SLOTS.btn, SLOTS.btn, 5);
-        g.lineStyle(on ? 2 : 1, on ? C.pick : C.edge, 1).strokeRoundedRect(x, top, SLOTS.btn, SLOTS.btn, 5);
-        const img = add(this.add.image(x + SLOTS.btn / 2, top + SLOTS.btn / 2, pieceKey(p)));
-        img.setScale(Math.min(2, (SLOTS.btn - 8) / img.width, (SLOTS.btn - 8) / img.height));
+        g.fillStyle(on ? C.on : C.card, 1).fillRoundedRect(x, y, SLOTS.btn, SLOTS.btn, 5);
+        g.lineStyle(on ? 2 : 1, on ? C.pick : C.edge, 1).strokeRoundedRect(x, y, SLOTS.btn, SLOTS.btn, 5);
+        add(this.add.image(x + SLOTS.btn / 2, y + SLOTS.btn / 2, pieceKey(p), FRAME.icon)).setScale(this.iconScale(p));
       });
       // A escolhida: nome, cor e estilo.
       const chosen = data.pieces.find((p) => p.id === this.outfit[slot]);
       const info = chosen
         ? `${chosen.name} · ${t.colors.replace('{color}', data.colors[chosen.color]?.name ?? chosen.color).replace('{style}', t.styles[chosen.style as keyof typeof t.styles] ?? chosen.style)}`
         : t.none;
-      add(this.add.text(SLOTS.x, top + SLOTS.btn + 4, info, { ...textStyle(7, chosen ? '#3b2a32' : '#8a7a80'), wordWrap: { width: 266 } }));
+      add(this.add.text(SLOTS.x, top + this.slotHeight(slot) + 2, info, { ...textStyle(7, chosen ? '#3b2a32' : '#8a7a80'), wordWrap: { width: 266 } }));
     });
     const n = COSTUME_SLOTS.filter((s) => this.outfit[s]).length;
     this.setHudInfo(t.hud.replace('{theme}', this.theme.name).replace('{n}', String(n)));
@@ -287,137 +309,32 @@ export class CostumeScene extends MiniGameScene {
     if (id) services().audio.sfx(id);
   }
 
-  /** As peças no tamanho do quadro do gato (1 px = 1 px do Cosy Cats), com contorno marrom como a arte do jogo. */
+  /** O ícone em tamanho nítido (1 px da arte = 1 ou 2 px da tela); só o que não cabe no botão encolhe. */
+  private iconScale(p: CostumePiece): number {
+    const size = this.iconSize.get(p.id) ?? PIECE_PX;
+    const room = SLOTS.btn - 4;
+    return size <= room ? 1 : Math.min(0.5, room / size);
+  }
+
+  /** Mede o desenho de cada ícone; sem o arquivo, faz um quadrado da cor da peça (assets fora do Git). */
   private ensureArt(): void {
-    const outline = 0x5c3428;
     for (const p of content.costume.pieces) {
       const key = pieceKey(p);
-      if (this.textures.exists(key)) continue;
-      this.codeArt.add(key);
-      const fill = Phaser.Display.Color.HexStringToColor(content.costume.colors[p.color]?.hex ?? '#ffffff').color;
-      const light = Phaser.Display.Color.IntegerToColor(fill).lighten(18).color;
-      const g = this.make.graphics({}, false);
-      const [w, h] = SHAPES[p.shape]?.(g, fill, light, outline) ?? [8, 8];
-      g.generateTexture(key, w, h);
-      g.destroy();
+      if (!this.textures.exists(key)) {
+        const canvas = this.textures.createCanvas(key, PIECE_PX * 5, PIECE_PX)!;
+        canvas.context.fillStyle = content.costume.colors[p.color]?.hex ?? '#ffffff';
+        for (let f = 0; f < 5; f++) {
+          canvas.add(f, 0, f * PIECE_PX, 0, PIECE_PX, PIECE_PX);
+          if (f % 2 === 0) canvas.context.fillRect(f * PIECE_PX + 52, p.slot === 'head' ? 12 : 60, 24, 16);
+        }
+        canvas.refresh();
+      }
+      if (this.iconSize.has(p.id)) continue;
+      let far = 0;
+      for (let y = 0; y < PIECE_PX; y += 1) for (let x = 0; x < PIECE_PX; x += 1) {
+        if ((this.textures.getPixelAlpha(x, y, key, FRAME.icon) ?? 0) > 0) far = Math.max(far, Math.abs(x - 63.5), Math.abs(y - 63.5));
+      }
+      this.iconSize.set(p.id, far * 2 + 1);
     }
   }
 }
-
-type Draw = (g: Phaser.GameObjects.Graphics, fill: number, light: number, outline: number) => [number, number];
-
-/** Cada forma desenha a peça e devolve o tamanho da textura (px do quadro do gato). */
-const SHAPES: Record<string, Draw> = {
-  bow: (g, f, l, o) => {
-    g.fillStyle(o).fillTriangle(0, 0, 0, 7, 6, 3.5).fillTriangle(12, 0, 12, 7, 6, 3.5);
-    g.fillStyle(f).fillTriangle(1, 1, 1, 6, 5, 3.5).fillTriangle(11, 1, 11, 6, 7, 3.5);
-    g.fillStyle(o).fillRect(5, 2, 2, 3);
-    g.fillStyle(l).fillRect(1, 1, 1, 1);
-    return [12, 7];
-  },
-  flower_crown: (g, f, _l, o) => {
-    g.fillStyle(o).fillRect(1, 4, 16, 2);
-    g.fillStyle(f).fillRect(1, 4, 16, 1);
-    for (const [x, c] of [[3, 0xe58fa4], [7, 0xfbf3e4], [11, 0xf2c45a], [15, 0xe58fa4]] as const) {
-      g.fillStyle(o).fillCircle(x, 3, 2);
-      g.fillStyle(c).fillCircle(x, 3, 1.4);
-    }
-    return [18, 6];
-  },
-  crown: (g, f, l, o) => {
-    g.fillStyle(o).fillRect(0, 3, 12, 6).fillTriangle(0, 4, 2, 0, 4, 4).fillTriangle(4, 4, 6, 0, 8, 4).fillTriangle(8, 4, 10, 0, 12, 4);
-    g.fillStyle(f).fillRect(1, 4, 10, 4).fillTriangle(1, 4, 2, 1, 3, 4).fillTriangle(5, 4, 6, 1, 7, 4).fillTriangle(9, 4, 10, 1, 11, 4);
-    g.fillStyle(0xd0614f).fillRect(5, 5, 2, 2);
-    g.fillStyle(l).fillRect(1, 4, 10, 1);
-    return [12, 9];
-  },
-  sailor_hat: (g, f, l, o) => {
-    g.fillStyle(o).fillEllipse(7, 6, 14, 4).fillEllipse(7, 4, 10, 6);
-    g.fillStyle(f).fillEllipse(7, 6, 12, 2.5).fillEllipse(7, 4, 8.5, 4.5);
-    g.fillStyle(0x6f9fd0).fillRect(3, 5, 8, 1);
-    g.fillStyle(l).fillRect(5, 2, 2, 1);
-    return [14, 8];
-  },
-  beret: (g, f, l, o) => {
-    g.fillStyle(o).fillEllipse(8, 4, 15, 6).fillRect(7, 0, 2, 2);
-    g.fillStyle(f).fillEllipse(8, 4, 13, 4.5);
-    g.fillStyle(l).fillRect(4, 2, 4, 1);
-    return [16, 7];
-  },
-  star_band: (g, f, l, o) => {
-    g.fillStyle(o).fillRect(0, 6, 16, 2);
-    g.fillStyle(f).fillRect(0, 6, 16, 1);
-    const star = (cx: number, cy: number, r: number, c: number) => {
-      const pts: Phaser.Types.Math.Vector2Like[] = [];
-      for (let i = 0; i < 10; i++) {
-        const a = -Math.PI / 2 + (i * Math.PI) / 5;
-        const rr = i % 2 === 0 ? r : r * 0.45;
-        pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
-      }
-      g.fillStyle(c).fillPoints(pts, true);
-    };
-    star(8, 4, 4.5, o);
-    star(8, 4, 3.3, 0xf2c45a);
-    g.fillStyle(l).fillRect(7, 2, 1, 1);
-    return [16, 8];
-  },
-  scarf: (g, f, l, o) => {
-    g.fillStyle(o).fillRoundedRect(0, 0, 14, 4, 2).fillRect(9, 2, 4, 7);
-    g.fillStyle(f).fillRoundedRect(1, 1, 12, 2, 1).fillRect(10, 3, 2, 5);
-    g.fillStyle(l).fillRect(2, 1, 3, 1);
-    return [14, 9];
-  },
-  bowtie: (g, f, l, o) => {
-    g.fillStyle(o).fillTriangle(0, 0, 0, 6, 5, 3).fillTriangle(10, 0, 10, 6, 5, 3);
-    g.fillStyle(f).fillTriangle(1, 1, 1, 5, 4, 3).fillTriangle(9, 1, 9, 5, 6, 3);
-    g.fillStyle(o).fillRect(4, 2, 2, 2);
-    g.fillStyle(l).fillRect(1, 1, 1, 1);
-    return [10, 6];
-  },
-  bell_collar: (g, f, l, o) => {
-    g.fillStyle(o).fillRect(0, 0, 14, 3);
-    g.fillStyle(0xd0614f).fillRect(0, 1, 14, 1);
-    g.fillStyle(o).fillCircle(7, 4.5, 2.5);
-    g.fillStyle(f).fillCircle(7, 4.5, 1.8);
-    g.fillStyle(l).fillRect(6, 3, 1, 1);
-    return [14, 8];
-  },
-  ruffle: (g, f, l, o) => {
-    for (let x = 2; x <= 14; x += 3) {
-      g.fillStyle(o).fillCircle(x, 2.5, 2.5);
-      g.fillStyle(f).fillCircle(x, 2.5, 1.7);
-    }
-    g.fillStyle(l).fillRect(1, 1, 14, 1);
-    return [16, 5];
-  },
-  cape: (g, f, l, o) => {
-    // Sai dos ombros e abre embaixo, para aparecer dos dois lados do corpo.
-    g.fillStyle(o).fillPoints([{ x: 7, y: 0 }, { x: 21, y: 0 }, { x: 28, y: 14 }, { x: 0, y: 14 }], true);
-    g.fillStyle(f).fillPoints([{ x: 8, y: 1 }, { x: 20, y: 1 }, { x: 26.5, y: 13 }, { x: 1.5, y: 13 }], true);
-    g.fillStyle(l).fillRect(8, 1, 12, 1);
-    return [28, 14];
-  },
-  wings: (g, f, l, o) => {
-    g.fillStyle(o).fillEllipse(6, 6, 12, 11).fillEllipse(20, 6, 12, 11);
-    g.fillStyle(f).fillEllipse(6, 6, 10, 9).fillEllipse(20, 6, 10, 9);
-    g.fillStyle(l).fillEllipse(5, 4, 5, 3).fillEllipse(21, 4, 5, 3);
-    return [26, 12];
-  },
-  backpack: (g, f, l, o) => {
-    g.fillStyle(o).fillRoundedRect(14, 0, 9, 9, 2).fillRect(2, 4, 20, 2);
-    g.fillStyle(f).fillRoundedRect(15, 1, 7, 7, 1);
-    g.fillStyle(0xfbf3e4).fillRect(15, 4, 7, 1).fillRect(18, 1, 1, 7);
-    g.fillStyle(l).fillRect(15, 1, 2, 1);
-    return [24, 10];
-  },
-  garland: (g, f, _l, o) => {
-    for (let i = 0; i <= 6; i++) {
-      const x = 2 + i * 3;
-      const y = 2 + Math.sin((i / 6) * Math.PI) * 4;
-      g.fillStyle(0x8fb87a).fillRect(x - 1, y + 1, 3, 1);
-      g.fillStyle(o).fillCircle(x, y, 2);
-      g.fillStyle(i % 2 ? 0xfbf3e4 : f).fillCircle(x, y, 1.3);
-    }
-    return [22, 9];
-  },
-};

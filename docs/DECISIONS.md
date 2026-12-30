@@ -1606,3 +1606,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Remédio: o gato tem o tamanho da escovação (`closeZoom`); o resto da cena não cresce, menos o pote, 40% maior. O pote vem no tamanho exato da tela (`scripts/art/pill-bowl.ts`), porque a escala quebrada serrilhava a borda.
 - Escovação: toalha em 288 x 96 (`towel_large.png`), desenhada em 2x. Fantasia: gato no dobro do tamanho; as 16 peças não aderem ao corpo e serão refeitas (ROADMAP).
 - Arte: 310 gerações (20 por pelagem gerada, 14 com o filhote branco, mais o ruivo e a toalha). A bicolor preta e a marrom, e os filhotes preto e frajola, são pintados por código (`assets/_pixellab/gatos/pelagens_scripts/grandes/`, fora do Git). O olho da escaminha ficou âmbar em todas as poses, na folha comum e na de perto (`escaminha_olho.cjs`).
+
+## 340. Fantasias novas do concurso, vestidas no gato grande (30/12/2026)
+- Pedido: refazer as peças no gato grande, sem as repetidas e com coisas nerds e de anime. São 24 (10 de cabeça, 7 de pescoço, 7 de costas), com um conjunto completo para cada tema; entram os temas Escola ninja e Garota mágica. Nada copia personagem ou símbolo de obra existente: o capacete de robô veio parecido demais com um famoso e foi redesenhado por código.
+- Método: cada peça é gerada VESTIDA no gato cinza sentado (128 px) e `npm run fantasias` (`scripts/import-costumes.ts`) separa a peça em camadas (na frente e atrás do gato). Os adultos têm quase a mesma silhueta, então a mesma peça serve em todos. O equipamento do PixelLab não serve: em gatos, só arreio, sela, armadura e pernas.
+- Alças: o braço (pata da frente) fica por fora, por cima da peça; a alça some na axila.
+- Filhote: as peças mudam de lugar por código. As que não assentam (colar de conchas, gola de uniforme, capa, foguetinho, katana, cajado) são `adultOnly` e somem da lista dele.
+- Saem 9 peças (ids em `data/costume.json`, não voltam a ser usados). O prêmio da reputação De confiança passa a ser o foguetinho; o sapinho e o casco vêm em Notada na vila.
+- Arte: 60 gerações (6 x `edit_image`). Fontes em `assets/_pixellab/fantasia_grande/` (fora do Git).

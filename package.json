@@ -27,6 +27,7 @@
     "mannequin": "tsx scripts/import-mannequin.ts",
     "npcs": "tsx scripts/import-npcs.ts",
     "gatos": "tsx scripts/import-cats.ts",
+    "fantasias": "tsx scripts/import-costumes.ts",
     "minigames": "tsx scripts/import-minigames.ts",
     "lineup": "tsx scripts/character-lineup.ts",
     "hands": "tsx scripts/measure-hands.ts",

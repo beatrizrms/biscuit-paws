@@ -30,6 +30,7 @@ npm run npcs        # monta as folhas dos NPCs na arte nova (Gabi, Corretora, Do
 npm run hands       # mede onde ficam as mãos da personagem em cada quadro das poses de segurar, por roupa (data/hand_anchors.json); rodar de novo depois de npm run mannequin
 npm run lineup      # todos os personagens lado a lado, alinhados pelos pés, para conferir a proporção da cabeça (assets/_lineup/lineup.png)
 npm run gatos       # monta as folhas dos gatos na arte nova (64 px, andar em 8 direções, comer e estranhar) em public/assets/characters/cats: o ruivo (âncora) e as pelagens e os filhotes de assets/_pixellab/gatos/pelagens/<pelagem>
+npm run fantasias   # separa as fantasias do concurso (geradas vestidas no gato) em folhas em public/assets/minigames/costumes
 npm run pixellab    # junta a arte aprovada do PixelLab (assets/_pixellab) em folhas de 64 px em public/assets (café, cômodos, mercado, clínica, rua, quintal, ícones e mini games)
                     # (sem dizer a folha, apaga os ajustes à mão de icon_sheet_pixellab e tile_pixellab_provisorios: use npm run pixellab -- <folha>)
 npm run outline     # contorno da cor da peça nas duas folhas com ajuste à mão (provisorios e cheios) e nos ícones do celular; nas outras, a regra já roda no import (decisão 325)

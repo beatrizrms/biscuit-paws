@@ -56,7 +56,7 @@
     { "id": "milestone.cats_6", "track": "cats", "name": "Família felina", "at": 6, "reward": { "kind": "item", "ids": ["item.cat_condo"] } },
 
     { "id": "milestone.reputation_20", "track": "reputation", "name": "Notada na vila", "at": 20, "reward": { "kind": "event", "ids": ["fest.cat_day"] } },
-    { "id": "milestone.reputation_40", "track": "reputation", "name": "De confiança", "at": 40, "reward": { "kind": "costume", "ids": ["costume.star_band"] } },
+    { "id": "milestone.reputation_40", "track": "reputation", "name": "De confiança", "at": 40, "reward": { "kind": "costume", "ids": ["costume.rocket_pack"] } },
 
     { "id": "milestone.no_gave_up_3", "track": "no_gave_up", "name": "Freguesia satisfeita", "at": 3, "reward": { "kind": "gift", "ids": ["item.flower_vase"] } },
     { "id": "milestone.no_gave_up_7", "track": "no_gave_up", "name": "Atendimento de primeira", "at": 7, "reward": { "kind": "gift", "ids": ["item.wall_clock"] } },

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "_comment": "Concurso de fofura (mini game costume, uma atividade dos eventos, como a foto; src/core/costume.ts). slots: cabeça, pescoço e costas, com o ponto do gato sentado de frente (px do quadro de 32 do Cosy Cats) onde a peça fica (cabeça: a base da peça; pescoço e costas: o alto dela), medido no gato da arte nova (64 px desenhado em 32); scale = tamanho da peça (a cabeça do gato novo tem uns 10 px); behind = atrás do gato. colors: nome na tela e tom do desenho. colorPairs: cores que combinam (além de iguais). pieces: id costume.*, lugar, nome, forma (o desenho da cena), cor, estilo, temas; unlockReputation = só depois desse limiar de data/reputation.json. themes: o tema do dia é sorteado; tags = o que o júri procura (cor, estilo ou tema das peças). scoring: theme por etiqueta do tema em cada peça (até themeCap por peça), color por par de peças que combina, style se todas têm o mesmo estilo, variety se tem mais de uma cor (os pesos foram escolhidos para o máximo dar 100). rivals: os concorrentes (gato e dono). prizes: moedas a mais pela colocação. Tempo, quantos concorrentes e a faixa da nota deles ficam em minigames.json (costume.difficulties).",
+  "_comment": "Concurso de fofura (mini game costume, uma atividade dos eventos, como a foto; src/core/costume.ts). slots: os lugares das peças (cabeça, pescoço e costas). A arte vem de npm run fantasias (scripts/import-costumes.ts): uma folha por peça, já no lugar certo do gato sentado, com frente, atrás, filhote e ícone (decisão 340). colors: nome na tela e tom do desenho. colorPairs: cores que combinam (além de iguais). pieces: id costume.*, lugar, nome, cor, estilo, temas; adultOnly = não serve em filhote (some da lista); unlockReputation = só depois desse limiar de data/reputation.json. IDs que já saíram e não voltam: bow_pink, beret_red, star_band, bowtie_blue, bell_gold, ruffle_pink, wings_white, garland_pink, cape_blue. themes: o tema do dia é sorteado; tags = o que o júri procura (cor, estilo ou tema das peças). scoring: theme por etiqueta do tema em cada peça (até themeCap por peça), color por par de peças que combina, style se todas têm o mesmo estilo, variety se tem mais de uma cor (os pesos foram escolhidos para o máximo dar 100). rivals: os concorrentes (gato e dono). prizes: moedas a mais pela colocação. Tempo, quantos concorrentes e a faixa da nota deles ficam em minigames.json (costume.difficulties).",
   "slots": {
-    "head": { "name": "Cabeça", "anchor": [15.5, 8], "scale": 0.75 },
-    "neck": { "name": "Pescoço", "anchor": [15.5, 13], "scale": 0.75 },
-    "back": { "name": "Costas", "anchor": [15.5, 14], "scale": 0.8, "behind": true }
+    "head": { "name": "Cabeça" },
+    "neck": { "name": "Pescoço" },
+    "back": { "name": "Costas" }
   },
   "colors": {
     "pink": { "name": "rosa", "hex": "#e58fa4" },
@@ -13,33 +13,44 @@
     "gold": { "name": "dourado", "hex": "#e2b54c" },
     "purple": { "name": "lilás", "hex": "#a48ac6" },
     "blue": { "name": "azul", "hex": "#6f9fd0" },
-    "red": { "name": "vermelho", "hex": "#d0614f" }
+    "red": { "name": "vermelho", "hex": "#d0614f" },
+    "orange": { "name": "laranja", "hex": "#e8923a" }
   },
-  "colorPairs": [["pink", "white"], ["pink", "green"], ["blue", "white"], ["gold", "purple"], ["red", "white"], ["red", "gold"], ["purple", "blue"]],
+  "colorPairs": [["pink", "white"], ["pink", "green"], ["blue", "white"], ["gold", "purple"], ["red", "white"], ["red", "gold"], ["purple", "blue"], ["pink", "gold"], ["orange", "white"], ["orange", "green"], ["blue", "gold"]],
   "pieces": [
-    { "id": "costume.bow_pink", "slot": "head", "name": "Laço", "shape": "bow", "color": "pink", "style": "cute", "themes": ["spring"] },
-    { "id": "costume.flower_crown", "slot": "head", "name": "Coroa de flores", "shape": "flower_crown", "color": "green", "style": "cute", "themes": ["flower", "spring"] },
-    { "id": "costume.crown_gold", "slot": "head", "name": "Coroa", "shape": "crown", "color": "gold", "style": "elegant", "themes": ["royal"] },
-    { "id": "costume.sailor_hat", "slot": "head", "name": "Chapéu de marinheiro", "shape": "sailor_hat", "color": "white", "style": "playful", "themes": ["sea"] },
-    { "id": "costume.beret_red", "slot": "head", "name": "Boina", "shape": "beret", "color": "red", "style": "elegant", "themes": ["autumn", "picnic"] },
-    { "id": "costume.star_band", "slot": "head", "name": "Tiara de estrela", "shape": "star_band", "color": "blue", "style": "playful", "themes": ["star", "night"], "unlockReputation": "rep.trusted" },
-    { "id": "costume.scarf_red", "slot": "neck", "name": "Cachecol", "shape": "scarf", "color": "red", "style": "cute", "themes": ["autumn", "picnic"] },
-    { "id": "costume.bowtie_blue", "slot": "neck", "name": "Gravata-borboleta", "shape": "bowtie", "color": "blue", "style": "elegant", "themes": ["night", "sea"] },
-    { "id": "costume.bell_gold", "slot": "neck", "name": "Coleira de sininho", "shape": "bell_collar", "color": "gold", "style": "cute", "themes": ["royal"] },
-    { "id": "costume.ruffle_white", "slot": "neck", "name": "Golinha de babado", "shape": "ruffle", "color": "white", "style": "elegant", "themes": ["royal", "spring"] },
-    { "id": "costume.ruffle_pink", "slot": "neck", "name": "Golinha rosa", "shape": "ruffle", "color": "pink", "style": "cute", "themes": ["flower", "spring"], "unlockReputation": "rep.noticed" },
-    { "id": "costume.cape_purple", "slot": "back", "name": "Capa de veludo", "shape": "cape", "color": "purple", "style": "elegant", "themes": ["royal", "night"] },
-    { "id": "costume.wings_white", "slot": "back", "name": "Asinhas", "shape": "wings", "color": "white", "style": "cute", "themes": ["spring", "star"] },
-    { "id": "costume.basket_red", "slot": "back", "name": "Mochila de piquenique", "shape": "backpack", "color": "red", "style": "playful", "themes": ["picnic", "autumn"] },
-    { "id": "costume.garland_pink", "slot": "back", "name": "Guirlanda", "shape": "garland", "color": "pink", "style": "cute", "themes": ["flower", "spring"] },
-    { "id": "costume.cape_blue", "slot": "back", "name": "Capa de marinheiro", "shape": "cape", "color": "blue", "style": "playful", "themes": ["sea", "star"], "unlockReputation": "rep.noticed" }
+    { "id": "costume.flower_crown", "slot": "head", "name": "Coroa de flores", "color": "green", "style": "cute", "themes": ["flower", "spring"] },
+    { "id": "costume.sailor_hat", "slot": "head", "name": "Quepe de marinheiro", "color": "white", "style": "playful", "themes": ["sea"] },
+    { "id": "costume.crown_gold", "slot": "head", "name": "Coroa", "color": "gold", "style": "elegant", "themes": ["royal"] },
+    { "id": "costume.nightcap_stars", "slot": "head", "name": "Touca de dormir", "color": "blue", "style": "cute", "themes": ["night", "star"] },
+    { "id": "costume.mushroom_hat", "slot": "head", "name": "Chapéu de cogumelo", "color": "red", "style": "cute", "themes": ["autumn", "picnic"] },
+    { "id": "costume.ninja_band", "slot": "head", "name": "Bandana ninja", "color": "blue", "style": "playful", "themes": ["ninja"] },
+    { "id": "costume.magic_tiara", "slot": "head", "name": "Tiara mágica", "color": "gold", "style": "cute", "themes": ["magic", "star"] },
+    { "id": "costume.gamer_headset", "slot": "head", "name": "Fone gamer", "color": "purple", "style": "playful", "themes": ["gamer", "night"] },
+    { "id": "costume.robot_helmet", "slot": "head", "name": "Capacete de robô", "color": "blue", "style": "playful", "themes": ["robot", "star"] },
+    { "id": "costume.frog_hat", "slot": "head", "name": "Chapéu de sapinho", "color": "green", "style": "playful", "themes": ["spring", "sea"], "unlockReputation": "rep.noticed" },
+    { "id": "costume.daisy_collar", "slot": "neck", "name": "Gola de margarida", "color": "white", "style": "cute", "themes": ["flower", "spring"] },
+    { "id": "costume.shell_necklace", "slot": "neck", "name": "Colar de conchas", "color": "white", "style": "cute", "themes": ["sea"], "adultOnly": true },
+    { "id": "costume.ruffle_white", "slot": "neck", "name": "Gola real", "color": "white", "style": "elegant", "themes": ["royal"] },
+    { "id": "costume.moon_pendant", "slot": "neck", "name": "Pingente de lua", "color": "purple", "style": "elegant", "themes": ["night", "star"] },
+    { "id": "costume.scarf_red", "slot": "neck", "name": "Cachecol", "color": "red", "style": "cute", "themes": ["autumn", "picnic"] },
+    { "id": "costume.school_collar", "slot": "neck", "name": "Gola de uniforme", "color": "blue", "style": "playful", "themes": ["school", "ninja"], "adultOnly": true },
+    { "id": "costume.magic_bow", "slot": "neck", "name": "Laço mágico", "color": "pink", "style": "cute", "themes": ["magic"] },
+    { "id": "costume.butterfly_wings", "slot": "back", "name": "Asas de borboleta", "color": "orange", "style": "cute", "themes": ["spring", "flower"] },
+    { "id": "costume.cape_purple", "slot": "back", "name": "Capa de veludo", "color": "purple", "style": "elegant", "themes": ["royal", "night"], "adultOnly": true },
+    { "id": "costume.basket_red", "slot": "back", "name": "Mochila de piquenique", "color": "red", "style": "cute", "themes": ["picnic", "autumn"] },
+    { "id": "costume.katana", "slot": "back", "name": "Katana", "color": "blue", "style": "playful", "themes": ["ninja"], "adultOnly": true },
+    { "id": "costume.star_wand", "slot": "back", "name": "Cajado de estrela", "color": "pink", "style": "cute", "themes": ["magic", "star"], "adultOnly": true },
+    { "id": "costume.turtle_shell", "slot": "back", "name": "Casco de tartaruga", "color": "green", "style": "playful", "themes": ["sea"], "unlockReputation": "rep.noticed" },
+    { "id": "costume.rocket_pack", "slot": "back", "name": "Foguetinho", "color": "red", "style": "playful", "themes": ["night", "star", "robot"], "unlockReputation": "rep.trusted", "adultOnly": true }
   ],
   "themes": [
     { "id": "theme.spring", "name": "Primavera florida", "tags": ["spring", "flower", "pink", "green"] },
     { "id": "theme.royal", "name": "Realeza felina", "tags": ["royal", "gold", "purple", "elegant"] },
     { "id": "theme.sea", "name": "Marinheiro", "tags": ["sea", "blue", "white", "playful"] },
     { "id": "theme.night", "name": "Noite estrelada", "tags": ["night", "star", "blue", "purple"] },
-    { "id": "theme.picnic", "name": "Piquenique de outono", "tags": ["picnic", "autumn", "red", "cute"] }
+    { "id": "theme.picnic", "name": "Piquenique de outono", "tags": ["picnic", "autumn", "red", "cute"] },
+    { "id": "theme.ninja", "name": "Escola ninja", "tags": ["ninja", "school", "blue", "playful"] },
+    { "id": "theme.magic", "name": "Garota mágica", "tags": ["magic", "star", "pink", "cute"] }
   ],
   "scoring": { "theme": 10, "themeCap": 2, "color": 8, "style": 10, "variety": 6 },
   "rivals": [
