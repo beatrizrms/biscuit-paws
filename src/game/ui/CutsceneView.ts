@@ -10,6 +10,8 @@ import { byInput } from '../touch';
 
 const TYPE_SPEED_MS = 26;
 const CAT_SCALE = 5;
+/** Quadro da folha de perto (px). */
+const CLOSEUP_PX = 128;
 
 export class CutsceneView {
   /** Toca um som da cena (jingle); quem cria a cena liga no áudio. */
@@ -115,6 +117,7 @@ export class CutsceneView {
         break;
       case 'cat':
         this.stage.innerHTML = this.catHtml(step.cat, step.animation, step.caption);
+        this.sharpenCat();
         this.startCatLoop(step.loop);
         break;
       case 'phone':
@@ -177,6 +180,13 @@ export class CutsceneView {
       </div>
       <img class="frame" src="${phone.frame}" alt="" />
     </div>`;
+  }
+
+  /** Ajusta de leve o tamanho do gato para cada pixel da folha de perto cair em pixels inteiros da tela (sem serrilhar). */
+  private sharpenCat(): void {
+    const el = this.stage.querySelector('.cs-cat') as HTMLElement | null;
+    const px = ((el?.getBoundingClientRect().width ?? 0) * window.devicePixelRatio) / CLOSEUP_PX;
+    if (el && px > 0) el.style.transform = `scale(${(CAT_SCALE * Math.max(1, Math.round(px))) / px})`;
   }
 
   /** Troca a pose do gato a cada etapa do loop; para sozinho quando o gato sai do palco. */
