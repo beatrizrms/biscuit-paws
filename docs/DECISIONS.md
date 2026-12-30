@@ -1676,3 +1676,9 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Na rua, a neve do chão (`overlay`) acompanha a pintura.
 - O chão só tira uma parede se a pincelada começar em cima dela, para não furar a parede sem querer.
 - **Café:** as letras das superfícies (papel de parede, lambri, pisos) continuam mudando com a reforma. Um tile pintado por cima delas é fixo: a reforma não muda.
+
+## 346. Moldura em volta da clínica e do mercado (30/12/2026)
+- Pedido: a clínica não tinha moldura, e a do mercado entrava nas janelas.
+- As duas salas usam a madeira do salão (decisão 328): teto, laterais, parede de baixo só com o topo e soleira nas portas. A peça da direita é a da esquerda espelhada (`flipX` nos `trims`). Nenhuma arte nova.
+- A primeira e a última coluna são só parede. No mercado, as janelas foram para os lados da prateleira pet. Na clínica, as janelas e as plantas das pontas vieram para dentro.
+- O `margin` do mapa agora vale para a câmera de qualquer lugar, não só do café. A clínica cabe inteira na tela.

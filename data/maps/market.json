@@ -52,8 +52,8 @@
       ".aaaaaaaaaaaaaaaaaa."
     ],
     "walls": [
-      "TTTTTTTTTTTTTTTTTTTT",
-      "RRRRRRRRRRRRRRRRRRRR",
+      "ETTTTTTTTTTTTTTTTTTD",
+      "ERRRRRRRRRRRRRRRRRRD",
       "E..................D",
       "E..................D",
       "E..................D",
@@ -80,9 +80,22 @@
       ".........mm........."
     ]
   },
+  "trims": [
+    { "id": "trim.crown", "tile": "trim_crown", "at": [1, 0], "repeat": [18, 1] },
+    { "id": "trim.side_left", "tile": "trim_side", "at": [0, 0], "repeat": [1, 12], "dx": 15 },
+    { "id": "trim.side_right", "tile": "trim_side", "at": [19, 0], "repeat": [1, 12], "dx": -15, "flipX": true },
+    { "id": "trim.corner_left", "tile": "trim_corner", "at": [0, 12], "dx": 15 },
+    { "id": "trim.corner_right", "tile": "trim_corner", "at": [19, 12], "dx": -15, "flipX": true },
+    { "id": "trim.bottom_left", "tile": "trim_bottom", "at": [1, 12], "repeat": [7, 1] },
+    { "id": "trim.bottom_end_right", "tile": "trim_bottom_end_right", "at": [8, 12] },
+    { "id": "trim.sill", "tile": "trim_sill", "at": [9, 12], "repeat": [2, 1] },
+    { "id": "trim.bottom_end_left", "tile": "trim_bottom_end_left", "at": [11, 12] },
+    { "id": "trim.bottom_right", "tile": "trim_bottom", "at": [12, 12], "repeat": [7, 1] }
+  ],
+  "margin": { "bottom": 8 },
   "objects": [
-    { "id": "obj.market_janela", "tile": "market_janela", "at": [0, 0] },
-    { "id": "obj.market_janela_2", "tile": "market_janela", "at": [19, 0] },
+    { "id": "obj.market_janela", "tile": "market_janela", "at": [7, 0] },
+    { "id": "obj.market_janela_2", "tile": "market_janela", "at": [11, 0] },
     { "id": "obj.market_placa_mercearia", "tile": "market_placa_mercearia", "at": [2, 0] },
     { "id": "obj.market_luminaria", "tile": "market_luminaria", "at": [6, 0] },
     { "id": "obj.market_placa_pet", "tile": "market_placa_pet", "at": [8, 0] },

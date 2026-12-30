@@ -1208,7 +1208,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const home = this.map.id === this.session.content.map.id;
     // Lugar à parte (o quintal): o que está em volta dele no mapa fica escuro (a sobra da tela não mostra o vizinho).
     this.roomView?.isolate(home ? this.roomView.separateArea(this.feetCell()) : null, Phaser.Display.Color.HexStringToColor(this.map.background ?? '#2b1d1a').color);
-    const area = (home && this.roomView?.cameraArea(this.feetCell())) || { x: 0, y: 0, w: this.map.cols * ts, h: this.map.rows * ts };
+    // Os acabamentos fora da grade (a moldura da clínica e do mercado) entram na vista.
+    const { left = 0, bottom = 0 } = this.session.mapData(this.map.id).margin ?? {};
+    const area = (home && this.roomView?.cameraArea(this.feetCell())) || { x: -left, y: 0, w: this.map.cols * ts + left, h: this.map.rows * ts + bottom };
     const cam = this.cameras.main;
     this.dayNight.setOutdoorAreas(home ? (this.roomView?.outdoorAreas() ?? []) : []);
     this.refreshWeather();

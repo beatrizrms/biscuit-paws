@@ -330,7 +330,7 @@ function mapNow(): MapData {
 /** Canto da cena no mapa e a sobra em volta (a moldura do café), em px do mundo. */
 function frame() {
   const { from, to } = area();
-  const margin = scene.room === 'room.hall' ? raw.maps.find((m) => m.id === scene.map)?.margin : undefined;
+  const margin = !scene.room || scene.room === 'room.hall' ? raw.maps.find((m) => m.id === scene.map)?.margin : undefined;
   const left = margin?.left ?? 0;
   return { x: from[0] * TS - left, y: from[1] * TS, w: (to[0] - from[0] + 1) * TS + left, h: (to[1] - from[1] + 1) * TS + (margin?.bottom ?? 0) };
 }
