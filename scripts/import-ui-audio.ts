@@ -1,9 +1,10 @@
 // npx tsx scripts/import-ui-audio.ts (npm run ui-audio): copia, dos pacotes em assets/_originais_pacotes
 // (fora do Git) para public/assets (também fora do Git), com nomes em inglês (docs/ASSET_REORGANIZATION.md):
-// - ui_menus: botões e painéis (molduras de 9 partes), faixas de título e o ícone do carrinho;
-// - inauguracao: a cena da inauguração (fita fechada e cortada);
+// - ui_menus: o ícone do carrinho;
 // - audio: músicas, jingles, sons ambientes e efeitos (.ogg e .mp3).
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { selfOutline } from './art/self-outline';
 
 const SRC = 'assets/_originais_pacotes';
 const OUT = 'public/assets';
@@ -12,25 +13,13 @@ const copy = (from: string, to: string) => {
   copyFileSync(from, to);
 };
 
-// Cores e estados do pacote -> inglês.
-const COLORS: Record<string, string> = { rosa: 'pink', creme: 'cream', menta: 'mint', ameixa: 'plum', madeira: 'wood', lavanda: 'lavender', ouro: 'gold' };
-const STATES: Record<string, string> = { normal: 'normal', hover: 'hover', pressed: 'pressed', desabilitado: 'disabled' };
-
-for (const f of readdirSync(`${SRC}/ui_menus/botoes`)) {
-  const m = /^botao_(\w+?)_(\w+)\.png$/.exec(f);
-  if (m && COLORS[m[1]!] && STATES[m[2]!]) copy(`${SRC}/ui_menus/botoes/${f}`, `${OUT}/ui/menu/ui_button_${COLORS[m[1]!]}_${STATES[m[2]!]}.png`);
+// O carrinho do mercado, com o contorno da cor da peça.
+for (const [from, to] of [['carrinho_32.png', 'icon_cart_empty.png'], ['carrinho_cheio_32.png', 'icon_cart_full.png']]) {
+  const png = PNG.sync.read(readFileSync(`${SRC}/ui_menus/hud/${from}`));
+  selfOutline(png, 0, 0, png.width, png.height);
+  mkdirSync(`${OUT}/ui/hud`, { recursive: true });
+  writeFileSync(`${OUT}/ui/hud/${to}`, PNG.sync.write(png));
 }
-for (const f of readdirSync(`${SRC}/ui_menus/paineis`)) {
-  const panel = /^painel_(\w+)\.png$/.exec(f);
-  const ribbon = /^faixa_titulo_(\w+)\.png$/.exec(f);
-  if (panel && COLORS[panel[1]!]) copy(`${SRC}/ui_menus/paineis/${f}`, `${OUT}/ui/menu/ui_panel_${COLORS[panel[1]!]}.png`);
-  if (ribbon && COLORS[ribbon[1]!]) copy(`${SRC}/ui_menus/paineis/${f}`, `${OUT}/ui/menu/ui_ribbon_${COLORS[ribbon[1]!]}.png`);
-}
-const CART: Record<string, string> = { 'carrinho_32.png': 'icon_cart_empty.png', 'carrinho_cheio_32.png': 'icon_cart_full.png', 'carrinho_com_selo_32.png': 'icon_cart_badge.png', 'carrinho_16.png': 'icon_cart_16.png' };
-for (const [from, to] of Object.entries(CART)) copy(`${SRC}/ui_menus/hud/${from}`, `${OUT}/ui/hud/${to}`);
-
-copy(`${SRC}/inauguracao/inauguracao_640x360.png`, `${OUT}/ui/scenes/scene_inauguration_ribbon_pink.png`);
-copy(`${SRC}/inauguracao/inauguracao_cortada_640x360.png`, `${OUT}/ui/scenes/scene_inauguration_cut_pink.png`);
 
 // Áudio: o nome do pacote (em português) vira a chave em inglês de data/audio.json.
 const AUDIO: Record<string, [string, string]> = {

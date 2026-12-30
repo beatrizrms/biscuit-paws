@@ -10,7 +10,7 @@
 // compartilhado entre os worktrees: gerar tudo regrava as folhas que outra conversa está mexendo.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { selfOutline } from './art/self-outline';
+import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
 import * as walls from './art/cafe-walls';
 import { facade, facadeSnow } from './art/facades';
 
@@ -2691,7 +2691,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/minigames/hunt';
   mkdirSync(dir, { recursive: true });
   for (const [file, i] of [['hide_basket', 13], ['hide_crate', 14], ['hide_pot', 15]] as const) {
-    writeFileSync(`${dir}/${file}.png`, PNG.sync.write(readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`)));
+    writeFileSync(`${dir}/${file}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`))));
   }
   console.log(`${dir}: 3 esconderijos`);
 }
@@ -2732,6 +2732,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
     if (!existsSync(`${SRCF}/${file}.png`)) continue;
     const png = trim(readPng(`${SRCF}/${file}.png`));
     tweak?.(png);
+    if (['basket_red', 'bell_gold', 'bowtie_blue', 'scarf_red'].includes(id)) selfOutlined(png); // as que vieram com contorno quase preto
     writeFileSync(`${dir}/${id}.png`, PNG.sync.write(png));
     n++;
   }
@@ -2760,6 +2761,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const order = [2, 3, 4, 5, 6, 7]; // lote_B: prateado, sardinha, atum, salmão, dourado, bota velha
   const out = new PNG({ width: 3 * TS, height: 2 * TS });
   order.forEach((i, k) => paste(out, readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`), k % 3, Math.floor(k / 3)));
+  order.forEach((_, k) => selfOutline(out, (k % 3) * TS, Math.floor(k / 3) * TS, TS, TS));
   writeFileSync('public/assets/minigames/fishing/icons_fish_pixellab.png', PNG.sync.write(out));
   console.log('public/assets/minigames/fishing/icons_fish_pixellab.png: 6 peixes');
 }
@@ -2768,8 +2770,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const dir = 'public/assets/minigames/delivery';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obstacle_bike.png`, PNG.sync.write(readPng(`${SRC}/provisorios/ciclista_opcoes/estilo_npc.png`)));
-  writeFileSync(`${dir}/goal_door.png`, PNG.sync.write(readPng(`${SRC}/lote01/door64x128.png`)));
+  writeFileSync(`${dir}/obstacle_bike.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/provisorios/ciclista_opcoes/estilo_npc.png`))));
+  writeFileSync(`${dir}/goal_door.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/lote01/door64x128.png`))));
   console.log(`${dir}: bicicleta e porta`);
 }
 
@@ -2809,13 +2811,13 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   console.log(`${dir}: 3 carros, para a direita e para a esquerda`);
 }
 
-// ---------- Remédio escondido: tigela com comida (192 x 128), comprimido (48 x 24) e tubo de pasta (48 x 48) ----------
+// ---------- Remédio escondido: tigela com comida (192 x 128) e comprimido (48 x 24) ----------
 // Desenhados em meia escala na cena (src/game/minigames/assets.ts: PILL); fontes em assets/_pixellab/minigames/pill.
 {
   const dir = 'public/assets/minigames/pill';
   mkdirSync(dir, { recursive: true });
-  for (const f of ['bowl', 'capsule', 'tube']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(readPng(`${SRC}/minigames/pill/${f}.png`)));
-  console.log(`${dir}: tigela, comprimido e tubo`);
+  for (const f of ['bowl', 'capsule']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(f === 'bowl' ? selfOutlined(readPng(`${SRC}/minigames/pill/${f}.png`)) : readPng(`${SRC}/minigames/pill/${f}.png`)));
+  console.log(`${dir}: tigela e comprimido`);
 }
 
 // ---------- Banho e escovação: toalha (192 x 64, desenhada em 3x), nó de pelo (32 x 32) e escova (48 x 24) ----------
@@ -2860,7 +2862,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   };
   const water = readPng(`${SRC}/minigames/fishing/water.png`);
   writeFileSync(`${dir}/anim_water_pixellab.png`, PNG.sync.write(strip([water, shift(water, 2, 1), shift(water, 4, 2), shift(water, 2, 1)])));
-  writeFileSync(`${dir}/tile_pier_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/fishing/pier.png`)));
+  writeFileSync(`${dir}/tile_pier_pixellab.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/minigames/fishing/pier.png`))));
   const bob = readPng(`${SRC}/minigames/fishing/bobber.png`);
   let bottom = 0;
   for (let y = 0; y < bob.height; y++) for (let x = 0; x < bob.width; x++) if (bob.data[(y * bob.width + x) * 4 + 3]! > 40) bottom = y;
@@ -2885,19 +2887,11 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const dir = 'public/assets/minigames/latte';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obj_cup_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/latte/cup.png`)));
+  const cup = readPng(`${SRC}/minigames/latte/cup.png`);
+  selfOutline(cup, 0, 0, cup.width, cup.height, { allLines: true }); // o anel de dentro também, inteiro
+  writeFileSync(`${dir}/obj_cup_pixellab.png`, PNG.sync.write(cup));
   writeFileSync(`${dir}/obj_pitcher_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/latte/pitcher.png`)));
   console.log(`${dir}: xícara e jarra`);
-}
-
-// ---------- Avaliação do cliente: carinha feliz, triste e a estrela (24 x 24; data/service_art.json: review) ----------
-{
-  const dir = 'public/assets/ui/hud';
-  mkdirSync(dir, { recursive: true });
-  for (const [from, to] of [['face_happy', 'happy'], ['face_sad', 'sad'], ['star', 'star']]) {
-    writeFileSync(`${dir}/ui_review_${to}.png`, PNG.sync.write(readPng(`${SRC}/review_icones/${from}.png`)));
-  }
-  console.log(`${dir}: carinhas e estrela da avaliação`);
 }
 
 // ---------- Robô aspirador: o robô andando (80 x 80, maior que uma célula; src/game/RobotVacuumView.ts) ----------
@@ -2912,7 +2906,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   mkdirSync('public/assets/icons', { recursive: true });
   writeFileSync('public/assets/icons/hand.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/mao_icone_64.png`))));
   // O churu do mini game do remédio (148 x 148, a ponta aberta embaixo à esquerda; PillScene: TUBE_TIP).
-  writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/churu.png`)));
+  writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/churu.png`))));
   console.log(`${dir}: robô garçom, mãozinha e churu`);
 }
 
@@ -2921,7 +2915,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/ui/hud';
   mkdirSync(dir, { recursive: true });
   for (const f of ['weather_sun', 'weather_rain', 'weather_snow', 'weather_wind', 'sparkle', 'emote_heart']) {
-    writeFileSync(`${dir}/ui_${f}.png`, PNG.sync.write(readPng(`${SRC}/review_icones/${f}.png`)));
+    const png = readPng(`${SRC}/review_icones/${f}.png`);
+    writeFileSync(`${dir}/ui_${f}.png`, PNG.sync.write(f === 'emote_heart' ? flatOutline(png, BUBBLE_BROWN, { max: 90, border: true }) : png));
   }
   console.log(`${dir}: clima, brilho e coração`);
 }
