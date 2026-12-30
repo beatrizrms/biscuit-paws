@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Editor de cena - Biscuit Paws</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Editor de cena</h1>
+      <label>Cena <select id="scene"></select></label>
+      <div id="seasons" class="seg" role="group" aria-label="Estação"></div>
+      <div class="scope" role="group" aria-label="A mudança vale para">
+        <span>A mudança vale para</span>
+        <div class="seg"><button id="scope-all">todas as estações</button><button id="scope-one"></button></div>
+      </div>
+      <span class="space"></span>
+      <button id="undo" title="Ctrl+Z">Desfazer</button>
+      <button id="redo" title="Ctrl+Y">Refazer</button>
+      <button id="save" class="main" title="Ctrl+S">Salvar</button>
+    </header>
+    <main>
+      <aside id="palette" aria-label="Peças para adicionar">
+        <h2>Adicionar</h2>
+        <input id="search" type="search" placeholder="Buscar peça" aria-label="Buscar peça" />
+        <div id="groups"></div>
+      </aside>
+      <section id="work">
+        <div class="tools">
+          <label><input type="checkbox" id="show-grid" /> Grade</label>
+          <label><input type="checkbox" id="show-marks" checked /> Portas e pontos do jogo</label>
+          <label><input type="checkbox" id="unlock" /> Destravar fachadas e paredes</label>
+          <span class="space"></span>
+          <button id="zoom-out" aria-label="Diminuir">−</button><span id="zoom"></span><button id="zoom-in" aria-label="Aumentar">+</button>
+        </div>
+        <div id="scroll"><div id="stage" tabindex="0" aria-label="Cena"><canvas id="view"></canvas><canvas id="over"></canvas></div></div>
+        <p id="status" role="status" aria-live="polite">Abrindo...</p>
+      </section>
+      <aside id="side" aria-label="Peça escolhida e problemas"></aside>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

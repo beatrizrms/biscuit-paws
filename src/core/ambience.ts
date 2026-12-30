@@ -3,7 +3,7 @@
 // partir do mapa; quem desenha é src/game/AmbienceLayer.ts. Números em data/daynight.json: ambience.
 // Puro: sem Phaser, DOM ou window.
 import type { MapData } from './map';
-import type { TileCatalog } from './tiles';
+import { frameOf, sheetResolution, type TileCatalog, type TileDef } from './tiles';
 
 export interface AmbienceConfig {
   /** Sombra de contato: opacidade no centro, altura (px) e largura em relação à peça. */
@@ -155,4 +155,45 @@ export function footSpan(solid: (x: number, y: number) => boolean, size: number,
           right = Math.max(right, x);
         }
   return right < 0 ? null : { left, right: right + 1 };
+}
+
+/** A base desenhada de uma peça, em px do mundo a partir do canto dela: a última linha com pixel e onde ela começa e termina. */
+export interface DrawnFoot {
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+/** A base de uma peça é a faixa desenhada mais baixa: até esta fração da altura do quadro acima do último pixel. */
+const FOOT_BAND = 0.12;
+
+/** Mede a base desenhada (a peça inteira, todas as células). `solid`: tem desenho neste pixel da folha? null = vazia. */
+export function drawnFoot(catalog: TileCatalog, def: TileDef, solid: (x: number, y: number) => boolean): DrawnFoot | null {
+  const fs = catalog.tileSize * sheetResolution(catalog, def.sheet);
+  const columns = catalog.sheets[def.sheet]!.columns;
+  const rows = new Map<number, { x0: number; x1: number }>();
+  for (let dy = 0; dy < def.h; dy++) {
+    for (let dx = 0; dx < def.w; dx++) {
+      const frame = frameOf(catalog, def, dx, dy);
+      const fx = (frame % columns) * fs;
+      const fy = Math.floor(frame / columns) * fs;
+      for (let y = 0; y < fs; y++) {
+        for (let x = 0; x < fs; x++) {
+          if (!solid(fx + x, fy + y)) continue;
+          const gy = dy * fs + y;
+          const gx = dx * fs + x;
+          const row = rows.get(gy);
+          if (row) {
+            row.x0 = Math.min(row.x0, gx);
+            row.x1 = Math.max(row.x1, gx);
+          } else rows.set(gy, { x0: gx, x1: gx });
+        }
+      }
+    }
+  }
+  if (rows.size === 0) return null;
+  const k = catalog.tileSize / fs; // px da arte -> px do mundo (folha de 64 px: 0,5)
+  const bottom = Math.max(...rows.keys());
+  const band = [...rows].filter(([y]) => y >= bottom - fs * FOOT_BAND).map(([, r]) => r);
+  return { bottom: (bottom + 1) * k, left: Math.min(...band.map((r) => r.x0)) * k, right: (Math.max(...band.map((r) => r.x1)) + 1) * k };
 }

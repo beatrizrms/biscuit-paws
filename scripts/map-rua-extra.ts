@@ -6,10 +6,20 @@
 // chão de paralelepípedos (neve no inverno), caçamba, poste, caixote e sacos de lixo.
 // Arte do PixelLab (folha pixellab_beco): o muro de tijolos, a caçamba, o varal, o caixote, os sacos de lixo e o chafariz.
 // Saídas pelas bordas: portas com direction (left/right) para a rua.
-import { readFileSync, writeFileSync } from 'node:fs';
+// ATENÇÃO: a praça e o beco agora se arrumam no editor de cenas (tools/scene-editor, decisão 343). Este gerador não conhece
+// essas mudanças e as apagaria, por isso só grava por cima com --sobrescrever.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 type Obj = { id: string; tile: string; at: [number, number]; inWall?: true; overlay?: string };
 const j = (x: unknown) => JSON.stringify(x);
+
+const OUTPUTS = ['data/maps/praca.json', 'data/maps/alley.json'];
+const existing = OUTPUTS.filter((file) => existsSync(file));
+if (existing.length && !process.argv.includes('--sobrescrever')) {
+  console.error(`Nada foi gravado: ${existing.join(' e ')} já existem e podem ter mudanças feitas no editor de cenas.`);
+  console.error('Para gerar de novo e perder essas mudanças: npx tsx scripts/map-rua-extra.ts --sobrescrever');
+  process.exit(1);
+}
 
 /** Monta o JSON no formato do projeto (uma linha por linha do mapa, objetos e portas em uma linha cada). */
 function write(file: string, m: { comment: string; id: string; cols: number; rows: number; background: string; legend: Record<string, string>; floor: string[]; walls: string[]; objects: Obj[]; lights: unknown[]; doors: unknown[]; spawn: [number, number] }): void {

@@ -1650,3 +1650,13 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - O que está nas mãos (louça, bandeja, gato, caixa) e as sombras de quem anda são posicionados depois da física (`POST_UPDATE`), e não no `update`: ficavam um quadro atrás do corpo ao andar.
 - A louça sem bandeja, de lado, apoia direto no ponto medido das mãos. Usava o ajuste da bandeja e ficava pendurada embaixo delas. Vale para os dois corpos.
 - A caixa de encomenda desceu 7 px do jogo: a base fica nas mãos e o rosto aparece. Duas ou mais empilhadas ainda cobrem os olhos.
+
+## 343. Editor de cena, com lugares por estação (30/12/2026)
+
+- Pedido dela: posicionar as peças fixas das cenas (banco, plantas, decorações da rua por estação) sem mexer no JSON. Página em `tools/scene-editor/`, aberta pelo `npm run dev`, fora do build. Uso no README ("Arrumar as cenas").
+- **Dados:** `seasons` (em quais estações a peça existe) e `seasonAt` (outro lugar numa estação) em cada objeto do mapa; `of` liga a luz ou a interação à peça. Nenhuma peça mudou de lugar: as luzes dos postes e fachadas, o ponto de ônibus, as prateleiras e o caixa do mercado só ganharam o `of`.
+- **O mesmo desenho do jogo:** o editor usa `mapInSeason`, `layoutMap`, a neve automática (`snowCapArt.ts`) e as luzes do jogo; um teste compara as células dos dois em cada estação. Com isso, espelhar passou a valer também nas cenas dos mini games e do menu, com a neve do lado certo.
+- **Salvar com cuidado:** confere o conteúdo inteiro em todas as estações antes de gravar; muda só as linhas editadas e mantém a formatação; se o arquivo mudou por fora, não grava por cima. ID novo nunca repete um antigo. Só atende no próprio computador e só escreve nos arquivos das cenas conhecidas.
+- **O que o jogo precisa não sai:** peça com interação ou usada pela história muda de lugar, mas não pode ser tirada.
+- O gerador `scripts/map-rua-extra.ts` apagaria as mudanças da praça e do beco: agora só grava por cima com `--sobrescrever`.
+- **Fora desta versão:** portas, chão, paredes, moradores e pontos dos mini games; móveis que a pessoa compra; estações dentro do café.

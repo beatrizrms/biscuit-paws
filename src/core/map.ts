@@ -15,6 +15,8 @@ export interface MapLight {
   radius?: number;
   /** Cor da luz (padrão quente). */
   color?: string;
+  /** Id do objeto que ela acompanha (o poste): some com ele e anda junto quando ele muda de lugar numa estação. */
+  of?: string;
 }
 
 export interface MapObject {
@@ -24,6 +26,10 @@ export interface MapObject {
   at: Cell;
   /** Tile desenhado por cima, do mesmo tamanho (ex.: neve sobre o banco). */
   overlay?: string;
+  /** Só aparece nestas estações (data/seasons.json: order). Sem o campo, em todas. Veja mapInSeason (calendar.ts). */
+  seasons?: string[];
+  /** Outro lugar em algumas estações: estação -> célula. Nas que não estão aqui, vale `at`. */
+  seasonAt?: Record<string, Cell>;
   /** Inverno ao ar livre: o jogo desenha a neve por cima, pelo contorno do desenho (src/core/snowCap.ts). */
   snowCap?: boolean;
   /** Só aparece quando a condição vale (ex.: a lousa depois de comprada). */
@@ -95,6 +101,8 @@ export interface MapTrim {
 export interface MapInteraction {
   id: string;
   at: Cell;
+  /** Id do objeto que ela acompanha (o ponto de ônibus): some com ele e anda junto quando ele muda de lugar numa estação. */
+  of?: string;
   /** Distância máxima (em células) entre os pés da personagem e `at`. */
   reach?: number;
   /** shop: o caixa (paga o carrinho); shelf: prateleira da loja (só os itens com estas tags vão para o carrinho); board: mural de pedidos; vet: a consulta na clínica; door: passagem entre cômodos; sleep: a cama do quartinho;
@@ -243,7 +251,7 @@ export interface ResolvedMap {
   interactions: MapInteraction[];
   background?: string;
   /** Objetos e sujeiras com neve por cima (snowCap): o id, a origem da peça, a profundidade (logo acima dela) e quanto sobe. */
-  snowCaps: { obj: string; col: number; row: number; depth: number; dy: number }[];
+  snowCaps: { obj: string; col: number; row: number; depth: number; dy: number; dx?: number }[];
 }
 
 export interface Rect {
@@ -399,7 +407,14 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
 export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
   const errors = validateMap(map, catalog);
   if (errors.length > 0) throw new Error(`Mapa inválido:\n${errors.join('\n')}`);
+  return layoutMap(map, catalog);
+}
 
+/**
+ * As células prontas para desenhar, sem validar (os tiles precisam existir). O jogo usa resolveMap; o editor de cena
+ * usa esta, para mostrar também uma peça em cima da outra enquanto a pessoa arruma.
+ */
+export function layoutMap(map: MapData, catalog: TileCatalog): ResolvedMap {
   const ts = map.tileSize;
   const sprites: MapSprite[] = [];
   const snowCaps: ResolvedMap['snowCaps'] = [];
@@ -437,7 +452,7 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
     const depth =
       def.layer === 'floor' ? DEPTH.floorObject : def.layer === 'wall' || obj.inWall ? DEPTH.wallObject : ySortDepth((r0 + def.h) * ts);
     const over = obj.overlay ? catalog.tiles[obj.overlay] : undefined;
-    if (obj.snowCap) snowCaps.push({ obj: obj.id, col: c0, row: r0, depth: depth + OVERLAY_LIFT * 2, dy: obj.lift ?? 0 });
+    if (obj.snowCap) snowCaps.push({ obj: obj.id, col: c0, row: r0, depth: depth + OVERLAY_LIFT * 2, dy: (obj.lift ?? 0) - (obj.drop ?? 0), ...(obj.shiftX ? { dx: obj.shiftX } : {}) });
     // Arte que sobe acima da peça (rise): mesma profundidade, sem ocupar a célula de cima.
     for (let k = 1; k <= (def.rise ?? 0); k++) {
       for (let dx = 0; dx < def.w; dx++) {
@@ -454,8 +469,9 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
       const dy = (obj.lift ?? 0) - (obj.drop ?? 0);
       sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col, row, depth: depth + (obj.lift ? 1 : 0), ...(dy ? { dy } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       if (over) {
-        const overFrame = frameOf(catalog, over, col - c0, row - r0);
-        sprites.push({ obj: obj.id, tile: over.name, sheet: over.sheet, frame: overFrame, col, row, depth: depth + OVERLAY_LIFT });
+        // A neve acompanha a peça: espelhada, deslocada ou levantada junto.
+        const overFrame = frameOf(catalog, over, fx, row - r0);
+        sprites.push({ obj: obj.id, tile: over.name, sheet: over.sheet, frame: overFrame, col, row, depth: depth + (obj.lift ? 1 : 0) + OVERLAY_LIFT, ...(dy ? { dy } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       }
     }
   }

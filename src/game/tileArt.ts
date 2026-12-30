@@ -2,6 +2,7 @@
 // Uma folha em 64 px (resolução 2) é desenhada na metade do tamanho: ocupa a mesma célula de 32 do mundo
 // e, com a câmera em zoom 2, aparece pixel a pixel na tela.
 import type Phaser from 'phaser';
+import type { MapSprite } from '../core/map';
 import { sheetResolution } from '../core/tiles';
 import { content } from './content';
 
@@ -26,6 +27,11 @@ export const hueCss = (hue: number | undefined) => (hue ? `filter:hue-rotate(${h
 /** Imagem de um quadro da folha com a origem no canto superior esquerdo, em (x, y) do mundo. */
 export function addTileImage(scene: Phaser.Scene, x: number, y: number, sheet: string, frame: number): Phaser.GameObjects.Image {
   return scene.add.image(x, y, sheet, frame).setOrigin(0).setScale(tileScale(sheet));
+}
+
+/** Uma célula do mapa pronta (resolveMap): no lugar, na profundidade, deslocada (dx, dy) e espelhada como a peça pede. */
+export function addMapSprite(scene: Phaser.Scene, s: MapSprite, ts: number): Phaser.GameObjects.Image {
+  return addTileImage(scene, s.col * ts + (s.dx ?? 0), s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth).setFlipX(!!s.flipX);
 }
 
 /**

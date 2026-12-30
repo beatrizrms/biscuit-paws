@@ -9,16 +9,16 @@
   "background": "#a9d4ea",
   "lighting": "outdoor",
   "lights": [
-    { "at": [4, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [14, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [19, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [30, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [3.1, 5.2], "radius": 30, "color": "#ffd59a" },
-    { "at": [11.6, 5.1], "radius": 30, "color": "#ffd59a" },
-    { "at": [6.2, 5.5], "radius": 28, "color": "#ffd59a" },
-    { "at": [31, 5.5], "radius": 22, "color": "#ffe9b0" },
-    { "at": [32.2, 5.5], "radius": 22, "color": "#ffe9b0" },
-    { "at": [38, 4.7], "radius": 30, "color": "#ffd59a" }
+    { "at": [4, 7.2], "of": "obj.lamp_1", "radius": 46, "color": "#ffe2a0" },
+    { "at": [14, 7.2], "of": "obj.lamp_2", "radius": 46, "color": "#ffe2a0" },
+    { "at": [19, 7.2], "of": "obj.lamp_3", "radius": 46, "color": "#ffe2a0" },
+    { "at": [30, 7.2], "of": "obj.lamp_4", "radius": 46, "color": "#ffe2a0" },
+    { "at": [3.1, 5.2], "of": "obj.facade_house_a", "radius": 30, "color": "#ffd59a" },
+    { "at": [11.6, 5.1], "of": "obj.facade_house_b", "radius": 30, "color": "#ffd59a" },
+    { "at": [6.2, 5.5], "of": "obj.facade_furniture", "radius": 28, "color": "#ffd59a" },
+    { "at": [31, 5.5], "of": "obj.facade_vet", "radius": 22, "color": "#ffe9b0" },
+    { "at": [32.2, 5.5], "of": "obj.facade_vet", "radius": 22, "color": "#ffe9b0" },
+    { "at": [38, 4.7], "of": "obj.facade_alley", "radius": 30, "color": "#ffd59a" }
   ],
   "legend": {
     "A": "street_calcada_a",
@@ -109,10 +109,10 @@
     "player": [15, 9]
   },
   "interactions": [
-    { "id": "int.hours_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
-    { "id": "int.hours_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
-    { "id": "int.hours_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
-    { "id": "int.bus_stop", "at": [39, 8], "reach": 1, "action": { "bus": true } }
+    { "id": "int.hours_cafe", "of": "obj.facade_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
+    { "id": "int.hours_market", "of": "obj.facade_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
+    { "id": "int.hours_vet", "of": "obj.facade_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
+    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [39, 8], "reach": 1, "action": { "bus": true } }
   ],
   "doors": [
     {

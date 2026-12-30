@@ -14,12 +14,13 @@ import { validateCostume, type CostumeData, type CostumeParams } from './costume
 import { validatePhoto, type PhotoData, type PhotoParams } from './photo';
 import { cutsceneTexts, validateCutscenes, type CutsceneDef, type CutscenesData } from './cutscene';
 import { validateScripts, type NpcDef, type NpcsData, type NpcTalkDef, type ScriptsData, type ScriptStep } from './script';
-import { reachableCells, solidGrid, validateMap, type Cell, type MapData, type SurfaceDef, type SurfaceKind } from './map';
+import { reachableCells, solidGrid, type Cell, type MapData, type SurfaceDef, type SurfaceKind } from './map';
 import { validateDayNight, type DayNightConfig } from './time';
 import { validateLights } from './lights';
 import { validateCharacter, type CharacterData } from './appearance';
 import { ROOM_STATES, validateRooms, type RoomsData, type RoomState } from './rooms';
-import { validateSeasons, type SeasonsData } from './calendar';
+import { mapInSeason, validateMapSeasons, validateSeasons, type SeasonsData } from './calendar';
+import { validateScenes } from './sceneCheck';
 import { BUSINESS_STAGES, validateBusiness, type BusinessData, type BusinessStage } from './business';
 import { validateConstruction, type ConstructionData } from './construction';
 import { NO_UPGRADES, validateUpgrades, type UpgradesData } from './upgrades';
@@ -709,7 +710,9 @@ export function validateContent(raw: RawContent): string[] {
   const dupScenes = Object.keys(raw.cedText.cutscenes).filter((id) => id in raw.cutscenes.cutscenes);
   // As cenas da CED moram em ced_text.json mas são cenas como as outras: valida tudo junto.
   raw = { ...raw, cutscenes: { ...raw.cutscenes, cutscenes: { ...raw.cutscenes.cutscenes, ...raw.cedText.cutscenes } } };
-  const errors = raw.maps.flatMap((m) => validateMap(m, raw.catalog));
+  // Cada mapa em cada estação: peças em estações diferentes podem dividir a célula.
+  const errors = raw.maps.flatMap((m) => validateMapSeasons(raw.seasons, m, raw.catalog));
+  errors.push(...validateScenes(raw));
   for (const id of dupScenes) errors.push(`ced_text: cena "${id}" repetida em cutscenes.json`);
   const err = (msg: string) => errors.push(msg);
   const playerText = (where: string, text: string) => {
@@ -865,9 +868,13 @@ export function validateContent(raw: RawContent): string[] {
     if (!m) continue;
     // Portas que levam a outro ponto do próprio mapa (salão -> jardim) também contam como caminho.
     const jumps = (m.doors ?? []).filter((d) => d.to === m.id).map((d) => ({ from: d.at, to: d.spawn }));
-    const reach = reachableCells(solidGrid(m, raw.catalog), m.spawn.player, jumps);
     const [c, r] = p.at;
-    if (![[c, r], [c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].some(([x, y]) => reach[y!]?.[x!])) err(`jobs: ponto "${p.id}" em (${c},${r}) de "${p.map}" não dá para alcançar a pé`);
+    // Em todas as estações: as peças fixas podem mudar de lugar (seasonAt).
+    const near = (season: string) => {
+      const reach = reachableCells(solidGrid(mapInSeason(raw.seasons, m, season, (t) => !!raw.catalog.tiles[t]), raw.catalog), m.spawn.player, jumps);
+      return [[c, r], [c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].some(([x, y]) => reach[y!]?.[x!]);
+    };
+    if (!raw.seasons.order.every(near)) err(`jobs: ponto "${p.id}" em (${c},${r}) de "${p.map}" não dá para alcançar a pé`);
   }
   if (raw.world.sleepMap !== null && !mapIds.has(raw.world.sleepMap)) err(`world: sleepMap "${raw.world.sleepMap}" não existe`);
   for (const tile of raw.world.playerBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: playerBlockTiles: tile "${tile}" não existe`);

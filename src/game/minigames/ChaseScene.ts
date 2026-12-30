@@ -8,7 +8,7 @@ import { resolveMap, solidRects, type Cell, type ResolvedMap } from '../../core/
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
-import { addTileImage } from '../tileArt';
+import { addMapSprite } from '../tileArt';
 import { Player } from '../entities/Player';
 import { catScale, catTexture, catWalkKey, CatSprite } from '../entities/Cat';
 import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
@@ -76,7 +76,7 @@ export class ChaseScene extends MiniGameScene {
     const width = this.map.cols * ts;
     const height = this.map.rows * ts;
     this.cameras.main.setBackgroundColor(this.map.background ?? '#a9d4ea');
-    for (const s of this.map.sprites) addTileImage(this, s.col * ts, s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth);
+    for (const s of this.map.sprites) addMapSprite(this, s, ts);
     this.physics.world.setBounds(0, 0, width, height);
     const solids = this.physics.add.staticGroup();
     for (const r of solidRects(this.map.solid)) {

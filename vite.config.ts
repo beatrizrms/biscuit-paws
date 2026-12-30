@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { sceneEditor } from './tools/scene-editor/plugin.ts';
 
 /** A pasta do projeto, com barras normais (o vigia do Vite usa assim também no Windows). */
 const ROOT = fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
@@ -46,7 +47,7 @@ function rebuildTilesOnChange(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [stripDevNotes(), rebuildTilesOnChange()],
+  plugins: [stripDevNotes(), rebuildTilesOnChange(), sceneEditor()],
   // host: true = também aceita conexões da rede local (abrir de outra máquina pelo IP deste PC).
   // watch: não vigiar a arte original nem as cópias das outras conversas (.claude/worktrees). São dezenas de milhares de
   // arquivos e o servidor para de entregar as imagens. Caminho absoluto: '**/.claude/**' pegaria também o próprio worktree.

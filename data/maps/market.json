@@ -14,6 +14,7 @@
         6.5,
         1.2
       ],
+      "of": "obj.market_luminaria",
       "radius": 70,
       "color": "#fff0c0"
     },
@@ -22,6 +23,7 @@
         16.5,
         1.2
       ],
+      "of": "obj.market_luminaria_2",
       "radius": 70,
       "color": "#fff0c0"
     }
@@ -174,15 +176,16 @@
     }
   ],
   "interactions": [
-    { "id": "int.market_fruit_7", "at": [1, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
-    { "id": "int.market_fruit_8", "at": [1, 7], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
-    { "id": "int.market_aisle_1", "at": [4, 4], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_aisle_2", "at": [7, 4], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_aisle_3", "at": [4, 7], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_aisle_4", "at": [7, 7], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_shelf_garden", "at": [3, 9], "action": { "shelf": "shop.market", "tags": ["garden"], "emptyText": "Ainda não estão à venda." } },
+    { "id": "int.market_fruit_7", "of": "obj.market_banca_lado_2", "at": [1, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
+    { "id": "int.market_fruit_8", "of": "obj.market_banca_lado_5", "at": [1, 7], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
+    { "id": "int.market_aisle_1", "of": "obj.market_corredor_1_a", "at": [4, 4], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_aisle_2", "of": "obj.market_corredor_1_c", "at": [7, 4], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_aisle_3", "of": "obj.market_corredor_2_a", "at": [4, 7], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_aisle_4", "of": "obj.market_corredor_2_c", "at": [7, 7], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_shelf_garden", "of": "obj.market_banca_plantas", "at": [3, 9], "action": { "shelf": "shop.market", "tags": ["garden"], "emptyText": "Ainda não estão à venda." } },
     {
       "id": "int.market_cashier",
+      "of": "obj.market_caixa",
       "at": [
         13,
         9
@@ -194,6 +197,7 @@
     },
     {
       "id": "int.market_board",
+      "of": "obj.market_job_board",
       "at": [
         13,
         3
@@ -203,12 +207,12 @@
         "board": true
       }
     },
-    { "id": "int.market_shelf_grocery", "at": [2, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_shelf_grocery_2", "at": [5, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
-    { "id": "int.market_shelf_pet", "at": [9, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["pet"] } },
-    { "id": "int.market_crates_fruit", "at": [12, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
-    { "id": "int.market_fruit_2", "at": [12, 5], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
-    { "id": "int.market_fruit_3", "at": [15, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
-    { "id": "int.market_fruit_4", "at": [15, 5], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } }
+    { "id": "int.market_shelf_grocery", "of": "obj.market_gondola_mercearia", "at": [2, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_shelf_grocery_2", "of": "obj.market_gondola_mercearia_2", "at": [5, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["coffee", "tea", "pantry", "bakery", "tool"] } },
+    { "id": "int.market_shelf_pet", "of": "obj.market_gondola_pet", "at": [9, 2], "reach": 1, "action": { "shelf": "shop.market", "tags": ["pet"] } },
+    { "id": "int.market_crates_fruit", "of": "obj.market_banca_a", "at": [12, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
+    { "id": "int.market_fruit_2", "of": "obj.market_banca_b", "at": [12, 5], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
+    { "id": "int.market_fruit_3", "of": "obj.market_banca_b_2", "at": [15, 4], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } },
+    { "id": "int.market_fruit_4", "of": "obj.market_banca_a_2", "at": [15, 5], "reach": 2, "action": { "shelf": "shop.market", "tags": ["fruit"] } }
   ]
 }
