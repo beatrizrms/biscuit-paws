@@ -39,7 +39,9 @@ describe('a rua muda com a estação', () => {
   });
 
   it('no inverno fica como está', () => {
-    expect(mapInSeason(S, street, 'winter', exists)).toBe(street);
+    // Sem as peças que o editor de cena pôs só em algumas estações.
+    const plain = { ...street, objects: street.objects.filter((o) => !o.seasons && !o.seasonAt) };
+    expect(mapInSeason(S, plain, 'winter', exists)).toBe(plain);
   });
 
   it('a sessão desenha a rua da estação do dia e a fachada com a cor do reparo externo', () => {

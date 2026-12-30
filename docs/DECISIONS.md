@@ -1682,3 +1682,10 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - As duas salas usam a madeira do salão (decisão 328): teto, laterais, parede de baixo só com o topo e soleira nas portas. A peça da direita é a da esquerda espelhada (`flipX` nos `trims`). Nenhuma arte nova.
 - A primeira e a última coluna são só parede. No mercado, as janelas foram para os lados da prateleira pet. Na clínica, as janelas e as plantas das pontas vieram para dentro.
 - O `margin` do mapa agora vale para a câmera de qualquer lugar, não só do café. A clínica cabe inteira na tela.
+
+## 347. Calçada da rua com duas fileiras (30/12/2026)
+
+- Pedido dela: alongar um pouco a calçada. Entrou uma fileira entre as lojas e o meio-fio: a rua tem 12 linhas em vez de 11.
+- Portas, moradores, chegadas de gatos e pedidos ficaram nas mesmas posições: a linha 9, por onde todos andam, era o meio-fio e virou calçada. A van e o ônibus seguem a borda de baixo do mapa.
+- A rua ficou 24 px mais alta que a tela: a câmera sobe e desce um pouco, e com a personagem embaixo as pontas dos telhados saem da vista.
+- Os testes do editor não supõem mais onde as peças estão: a rua é arrumada por ela.
