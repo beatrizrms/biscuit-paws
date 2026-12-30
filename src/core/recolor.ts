@@ -2,8 +2,10 @@
 // ganha a cor-alvo mantendo a luz relativa (sombras e brilhos continuam no lugar). Puro: só números e arrays.
 
 /** Regiões gravadas no canal vermelho das máscaras (0 = não muda: contorno, olhos, detalhes). */
-export const REGION = { skin: 1, top: 2, bottom: 3, shoes: 4, hair: 5 } as const;
+export const REGION = { skin: 1, top: 2, bottom: 3, shoes: 4, hair: 5, cheek: 6, lips: 7, brow: 8 } as const;
 export type RegionName = keyof typeof REGION;
+/** Região que usa a faixa de luz de outra: bochecha e boca têm poucos tons e seguem a luz da pele em volta. */
+const LIGHT_FROM: Partial<Record<number, number>> = { [REGION.cheek]: REGION.skin, [REGION.lips]: REGION.skin };
 
 /** Cor-alvo: matiz (graus), saturação (0..1) e a faixa de luz (0..1) para onde vai a faixa original. */
 export interface Ramp {
@@ -69,7 +71,7 @@ export function recolor(
     const r = regionAt(data, mask, i, whole);
     const ramp = r ? ramps[r] : undefined;
     if (!ramp) continue;
-    const [lo, hi] = ranges.get(r) ?? [0, 1];
+    const [lo, hi] = ranges.get(LIGHT_FROM[r] ?? r) ?? ranges.get(r) ?? [0, 1];
     const l = rgbToHsl(data[i]!, data[i + 1]!, data[i + 2]!)[2];
     const t = hi > lo ? Math.max(0, Math.min(1, (l - lo) / (hi - lo))) : 0.5;
     const [nr, ng, nb] = hslToRgb(ramp.hue, ramp.sat, ramp.light[0] + t * (ramp.light[1] - ramp.light[0]));

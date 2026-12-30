@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "_comment": "Personagem principal (decisões 077, 083 e 087): a protagonista v2 do PixelLab (64 px por tile, decisão 319) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
+  "_comment": "Personagem principal (decisões 077, 083 e 087): a protagonista v2 do PixelLab (64 px por tile, decisão 319) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). skins sem cor em mannequin.ramps.skin (pale, light, east_asian) saíram do criador: o ID continua aqui para não ser reaproveitado e o save que o usa passa para o tom padrão. eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
   "sheet": {
     "columns": 9,
     "rows": [
@@ -15,7 +15,7 @@
     ]
   },
   "mannequin": {
-    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. held: animações com um objeto na mão em camada própria (held_<anim>.png, a vassoura do varrer), desenhada por cima do cabelo e sem mudar de cor. A animação desenhada só nas diagonais (varrer) usa a diagonal mais próxima nas linhas baixo, esquerda, direita e cima. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima].",
+    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 8 = sobrancelha), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. held: animações com um objeto na mão em camada própria (held_<anim>.png, a vassoura do varrer), desenhada por cima do cabelo e sem mudar de cor. A animação desenhada só nas diagonais (varrer) usa a diagonal mais próxima nas linhas baixo, esquerda, direita e cima. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima]. blush: quanto a bochecha (um valor por ID de pele) e a boca somam ao matiz, à saturação e à luz do tom de pele. brow: a sobrancelha usa a cor do cabelo com a luz média dele vezes este número.",
     "basePath": "assets/characters/player_mannequin",
     "resolution": 2,
     "frameWidth": 112,
@@ -34,7 +34,7 @@
       "idle": 9,
       "tray": 8,
       "carry": 8,
-      "work": 8,
+      "work": 6,
       "sit": 1,
       "sweep": 9
     },
@@ -52,90 +52,109 @@
       "sweep"
     ],
     "outfits": {
-      "hoodie": true
+      "hoodie": true,
+      "rock": true,
+      "caramel_coat": true,
+      "winter_scarf": true,
+      "cream_blazer": true,
+      "green_jacket": true,
+      "white_dress": true,
+      "khaki_pants": true,
+      "khaki_skirt": true
     },
     "hair": {
-      "braids": true
+      "braids": true,
+      "high_ponytail": true,
+      "bob_side": true,
+      "straight_medium": true,
+      "long_side_part": true,
+      "long_bangs": true,
+      "long_wavy": true,
+      "curly_ponytail": true,
+      "curly_medium": true
     },
     "fallback": {
       "outfit": "hoodie",
       "hair": "braids"
     },
+    "brow": 0.62,
+    "blush": {
+      "cheek": {
+        "tan": [-6, 0.06, 0],
+        "brown": [-6, 0.06, 0],
+        "dark": [-6, 0.06, 0]
+      },
+      "lips": [-14, 0.16, 0]
+    },
     "ramps": {
       "skin": {
-        "light": [
-          22,
-          0.6,
-          0.58,
-          0.92
-        ],
         "tan": [
           24,
           0.55,
           0.42,
-          0.8
+          0.76
         ],
         "brown": [
           22,
           0.48,
           0.28,
-          0.65
+          0.615
         ],
         "dark": [
           20,
           0.42,
           0.14,
-          0.48
+          0.45
         ]
       },
       "hair": {
         "black": [
           220,
           0.12,
-          0.05,
-          0.3
+          0.04,
+          0.5
         ],
         "dark_brown": [
           20,
           0.35,
-          0.1,
-          0.4
+          0.04,
+          0.6
         ],
         "brown": [
           25,
           0.45,
-          0.2,
-          0.58
+          0.12,
+          0.83
         ],
         "blond": [
           42,
           0.7,
-          0.4,
-          0.85
+          0.31,
+          0.94
         ],
         "red": [
           12,
           0.7,
-          0.22,
-          0.6
+          0.14,
+          0.85
         ],
         "gray": [
           0,
           0,
-          0.35,
-          0.85
+          0.25,
+          0.94
         ],
         "pink": [
           330,
           0.6,
-          0.4,
-          0.82
+          0.32,
+          0.94
         ],
         "blue": [
           215,
           0.55,
-          0.25,
-          0.7
+          0.16,
+          0.94
         ]
       }
     }
@@ -151,15 +170,15 @@
     },
     {
       "id": "tan",
-      "name": "Morena"
+      "name": "Cor 1"
     },
     {
       "id": "brown",
-      "name": "Parda"
+      "name": "Cor 2"
     },
     {
       "id": "dark",
-      "name": "Negra"
+      "name": "Cor 3"
     },
     {
       "id": "east_asian",
@@ -237,7 +256,39 @@
       {
         "id": "quiff",
         "name": "Topete"
-      }
+      },
+        {
+          "id": "high_ponytail",
+          "name": "Rabo alto"
+        },
+        {
+          "id": "bob_side",
+          "name": "Chanel de lado"
+        },
+        {
+          "id": "straight_medium",
+          "name": "Liso médio"
+        },
+        {
+          "id": "long_side_part",
+          "name": "Longo repartido"
+        },
+        {
+          "id": "long_bangs",
+          "name": "Longo com franja"
+        },
+        {
+          "id": "long_wavy",
+          "name": "Longo ondulado"
+        },
+        {
+          "id": "curly_ponytail",
+          "name": "Rabo cacheado"
+        },
+        {
+          "id": "curly_medium",
+          "name": "Cacheado médio"
+        }
     ],
     "colors": [
       {
@@ -311,7 +362,39 @@
       {
         "id": "winter_coat",
         "name": "Casaco de inverno"
-      }
+      },
+        {
+          "id": "rock",
+          "name": "Rock"
+        },
+        {
+          "id": "caramel_coat",
+          "name": "Casaco caramelo"
+        },
+        {
+          "id": "winter_scarf",
+          "name": "Inverno com cachecol"
+        },
+        {
+          "id": "cream_blazer",
+          "name": "Blazer creme"
+        },
+        {
+          "id": "green_jacket",
+          "name": "Jaqueta verde"
+        },
+        {
+          "id": "white_dress",
+          "name": "Vestido branco"
+        },
+        {
+          "id": "khaki_pants",
+          "name": "Calça cáqui"
+        },
+        {
+          "id": "khaki_skirt",
+          "name": "Saia cáqui"
+        }
     ],
     "colors": [
       {
@@ -533,7 +616,7 @@
     }
   },
   "default": {
-    "skin": "light",
+    "skin": "tan",
     "eyes": "brown",
     "hairStyle": "braids",
     "hairColor": "brown",
@@ -548,7 +631,7 @@
   },
   "presets": [
     {
-      "skin": "light",
+      "skin": "tan",
       "eyes": "brown",
       "hairStyle": "braids",
       "hairColor": "brown",
@@ -564,9 +647,9 @@
     {
       "skin": "dark",
       "eyes": "brown",
-      "hairStyle": "braids",
+      "hairStyle": "curly_medium",
       "hairColor": "black",
-      "top": "hoodie",
+      "top": "white_dress",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -578,9 +661,9 @@
     {
       "skin": "tan",
       "eyes": "brown",
-      "hairStyle": "braids",
+      "hairStyle": "long_wavy",
       "hairColor": "dark_brown",
-      "top": "hoodie",
+      "top": "rock",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -592,9 +675,9 @@
     {
       "skin": "brown",
       "eyes": "brown",
-      "hairStyle": "braids",
+      "hairStyle": "curly_ponytail",
       "hairColor": "red",
-      "top": "hoodie",
+      "top": "green_jacket",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -604,11 +687,11 @@
       "head": "none"
     },
     {
-      "skin": "light",
+      "skin": "tan",
       "eyes": "brown",
-      "hairStyle": "braids",
+      "hairStyle": "high_ponytail",
       "hairColor": "blond",
-      "top": "hoodie",
+      "top": "caramel_coat",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",
@@ -620,9 +703,9 @@
     {
       "skin": "dark",
       "eyes": "brown",
-      "hairStyle": "braids",
+      "hairStyle": "bob_side",
       "hairColor": "dark_brown",
-      "top": "hoodie",
+      "top": "cream_blazer",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",

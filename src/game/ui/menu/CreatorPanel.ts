@@ -13,14 +13,13 @@ import { composeLayers, previewAnimates } from '../../playerLook';
 import { esc, popLayer, pushLayer, type MenuLayer } from './MenuKit';
 
 const C = content.character;
-const PREVIEW_SCALE = 3;
 // Ordem de girar: as 8 direções (a folha da caminhada tem as diagonais; a linha de cada uma vem de sheet.rows).
 const DIRS = ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const;
 const ROW_OF = Object.fromEntries(DIRS.map((d) => [d, Math.max(0, C.sheet.rows.indexOf(d))])) as Record<(typeof DIRS)[number], number>;
 
 const M = C.mannequin;
-/** Quadro da prévia (pixels da folha) e a escala para a tela (a arte do manequim tem `resolution` pixels por pixel do jogo). */
-const FRAME = { w: M.frameWidth, h: M.frameHeight, scale: PREVIEW_SCALE / M.resolution };
+/** Quadro da prévia: 1 pixel da folha = 1 px da tela de menu. O tamanho vem dos dados (nunca do CSS), para não esticar. */
+const FRAME = { w: M.frameWidth, h: M.frameHeight };
 
 /** As linhas da tela, na ordem (t('creator.<key>') é o rótulo). */
 const ROWS = CREATOR_KEYS;
@@ -47,7 +46,7 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
       <h2>${t('creator.title')}</h2>
       <div class="creator-body">
         <div class="creator-preview">
-          <canvas class="frame mannequin" width="${FRAME.w * FRAME.scale}" height="${FRAME.h * FRAME.scale}"></canvas>
+          <canvas class="frame" width="${FRAME.w}" height="${FRAME.h}" style="width: ${FRAME.w}px; height: ${FRAME.h}px"></canvas>
           <p class="creator-note" hidden>${t('creator.previewOnly')}</p>
           <div class="menu-row turn"><button class="menu-btn small" data-act="turn-left" aria-label="${t('creator.turnLeft')}">⟲</button><button class="menu-btn small" data-act="turn-right" aria-label="${t('creator.turnRight')}">⟳</button></div>
           <div class="menu-row"><button class="menu-btn small" data-act="random">${t('creator.random')}</button><button class="menu-btn small" data-act="preset">${t('creator.preset')}</button></div>
@@ -99,11 +98,11 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
 
   const drawFrame = () => {
     const ctx = frame.getContext('2d')!;
-    const { w, h, scale } = FRAME;
+    const { w, h } = FRAME;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, frame.width, frame.height);
     const [col, row] = still ? [0, 0] : [column, ROW_OF[DIRS[dirIndex]!]];
-    ctx.drawImage(sheet, col * w, row * h, w, h, 0, 0, w * scale, h * scale);
+    ctx.drawImage(sheet, col * w, row * h, w, h, 0, 0, w, h);
   };
 
   const changed = () => {

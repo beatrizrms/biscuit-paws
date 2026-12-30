@@ -1487,3 +1487,20 @@ Consequência:
 - Roupa que já anima sozinha (o desenho muda de forma entre os quadros) e roupa retocada no editor ficam de fora. No editor, o botão "acompanhar a base" faz o mesmo para a camada selecionada, tomando o quadro atual como o certo.
 - Direção retocada que desencaixou: `--item=<roupa> --dir=<direção> --ref=<quadro>` refaz a direção a partir de um quadro bom (os outros viram ele, movido junto com o corpo; os retoques deles vão para o _historico).
 - Aplicado na parada da protagonista feminina: 310 quadros em 7 looks; o blazer no ↗, retocado à mão, foi refeito com --ref=3 (o quadro mais encaixado).
+
+## 326. Rosto e cabelo da protagonista no padrão das clientes (dez/2026)
+- Olhos, sobrancelha, nariz e bochecha seguem o desenho da cliente 06; a boca, o da cliente 04. Queixo, orelha e formato da cabeça continuam os da v2. O rosto foi levado por código a todos os quadros de frente, diagonal e lado (sem gastar geração).
+- Os 9 cabelos ganharam o brilho da cliente 06: faixa dourada em mechas no alto da cabeça, sombra embaixo dela e onde o cabelo encosta na testa, e um segundo brilho mais fraco.
+- Tons de pele: a máscara da roupa separa bochecha (6) e boca (7) da pele (1). As duas saem do tom escolhido, puxado para o vermelho (`mannequin.blush` em `data/character.json`), com a luz da pele em volta. A bochecha é leve, com um valor por tom de pele para parecer ter a mesma força em todos. A sobrancelha (8) usa a cor do cabelo, um pouco mais escura (`mannequin.brow`). O branco do olho não muda mais de cor. O script reconhece essas partes por cores que só o rosto usa (`FACE` em `scripts/import-mannequin.ts`): quem retocar o rosto no editor deve usar as mesmas.
+- O tom de pele mais claro (`light`) saiu do jogo: ficam três (`tan`, que virou o padrão, `brown` e `dark`). O ID continua em `skins`, sem cor, para não ser reaproveitado; save com um tom que saiu passa para o padrão ao carregar. No criador eles se chamam Cor 1, Cor 2 e Cor 3.
+- Entraram no criador e no jogo os 9 cabelos e 9 roupas da protagonista feminina, com IDs novos (os do criador antigo não foram reaproveitados). A saia cáqui foi vestida nas cinco animações que faltavam no PixelLab (29/12); a meia preta da frente, que não tinha vindo, foi desenhada por código.
+- A prévia do criador usa o tamanho do quadro dos dados (1 pixel da arte = 1 px do menu); antes o CSS tinha a proporção do manequim antigo e esticava o desenho.
+- As faixas de luz em `mannequin.ramps` foram ajustadas: a pele fica como antes e o cabelo tem espaço para o brilho.
+- Caminhada e bandeja: a cabeça e o cabelo agora acompanham a gola em todos os quadros (antes desencaixavam 1 px em alguns).
+- Ação (`work`): repete só os quadros já inclinados, em vaivém (6 quadros). O primeiro e o último são em pé e faziam o corpo inteiro subir e descer.
+- A arte anterior está em `assets/_pixellab/_historico/2026-12-27_antes-rosto-brilho/` e os scripts usados em `protagonista_v2/rosto_cliente06/feitos_por_codigo/` (fora do Git).
+
+## 327. Perfil da protagonista: olho e nariz novos, ação mais ereta (30/12/2026)
+- De lado, a protagonista usa o desenho do olho da Núbia (na cor dela) e o nariz da cliente 08, em todas as poses. De frente e na diagonal não muda.
+- Ação (`work`) de lado: a cabeça, o pescoço e o cabelo são os da parada, encaixados nos ombros de cada quadro; antes o pescoço curvava demais. A gola do casaco caramelo foi acertada.
+- A arte anterior está em `assets/_pixellab/_historico/2026-12-30_feminina_antes_rosto_nubia/` e os scripts em `protagonista_v2/rosto_nubia/` (fora do Git).

@@ -2,6 +2,7 @@
 // 319) a partir da protagonista v2 do PixelLab (assets/_pixellab/personagens/protagonista_v2/feminina, fora do Git),
 // em public/ (também fora do Git). A pasta é o download do guarda-roupa do PixelLab (outfit zip): cada camada é um
 // arquivo por animação, direção e quadro (bare = corpo careca; items/<peça> = roupa e cabelo), já recortadas.
+//   (o rosto tem cores próprias na máscara: bochecha 6, boca 7, sobrancelha 8; o branco do olho não muda)
 //   roupa  = corpo + a peça de roupa por cima (a figura inteira vestida) + máscara da pele (corpo que a roupa não cobre);
 //   cabelo = a camada do cabelo sozinha.
 // Folhas no formato da jogadora: linhas de sheet.rows (baixo, esquerda, direita, cima e as 4 diagonais; a animação sem a
@@ -11,6 +12,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import type { CharacterData } from '../src/core/appearance';
+import { REGION } from '../src/core/recolor';
 
 const SRC = 'assets/_pixellab/personagens/protagonista_v2/feminina';
 /** Tamanho em que todo quadro é centralizado antes do recorte. */
@@ -29,21 +31,42 @@ const SIDE: Partial<Record<Dir, Dir>> = { 'south-west': 'west', 'north-west': 'w
 const DIAG: Partial<Record<Dir, Dir>> = { south: 'south-east', west: 'south-west', east: 'south-east', north: 'north-east' };
 
 /** Peças completas: ID do criador -> pasta da camada (dentro de SRC). */
-const OUTFITS: Record<string, string> = { hoodie: 'items/top-look-moletom-4589cc24' };
-const HAIR: Record<string, string> = { braids: 'items/hair-hair-box-braids-7b16819e' };
+const OUTFITS: Record<string, string> = {
+  hoodie: 'items/top-look-moletom-4589cc24',
+  rock: 'items/top-look-rock-0620fe61',
+  caramel_coat: 'items/top-look-casaco-caramelo-987737e9',
+  winter_scarf: 'items/top-look-inverno-3a5b36fa',
+  cream_blazer: 'items/top-look-blazer-7c5b4e1b',
+  green_jacket: 'items/top-look-jaqueta-verde-4b939e34',
+  white_dress: 'items/top-look-vestido-branco-salto-30270c0b',
+  khaki_pants: 'items/top-look-calca-caqui-2597a83e',
+  khaki_skirt: 'items/top-look-saia-caqui-901d9913',
+};
+const HAIR: Record<string, string> = {
+  braids: 'items/hair-hair-box-braids-7b16819e',
+  high_ponytail: 'items/hair-high-ponytail-e606b76b',
+  bob_side: 'items/hair-bob-side-part-e9e65e21',
+  straight_medium: 'items/hair-straight-medium-e2c39c04',
+  long_side_part: 'items/hair-long-side-part-f1c45c89',
+  long_bangs: 'items/hair-long-bangs-37248a36',
+  long_wavy: 'items/hair-long-wavy-cbf0e128',
+  curly_ponytail: 'items/hair-curly-ponytail-73017881',
+  curly_medium: 'items/hair-curly-medium-9720a365',
+};
 /** Objeto na mão em camada própria (mannequin.held): animação -> pasta da camada. */
 const HELD: Record<string, string> = { sweep: 'items/held-vassoura-curta' };
 
 /**
  * Animação do jogo -> animação do PixelLab (o nome antes do "-<id>" da pasta) e quais quadros usar.
- * Colo (carry) usa a da bandeja (decisão do plano da v2). Sentada: um quadro parado, já sentada.
+ * Colo (carry) usa a da bandeja (decisão do plano da v2). Sentada: um quadro parado, já sentada. Ação (work): só os
+ * quadros já inclinados, em vaivém; o primeiro e o último são em pé e faziam o corpo inteiro subir e descer (decisão 326).
  */
 const ANIM: Record<string, { name: string; pick?: number[]; hairFrom?: Partial<Record<Dir, Dir>> }> = {
   walk: { name: 'walk' },
   idle: { name: 'idle' },
   tray: { name: 'tray' },
   carry: { name: 'tray' },
-  work: { name: 'work' },
+  work: { name: 'work', pick: [2, 3, 4, 5, 4, 3] },
   sweep: { name: 'sweep' },
   sit: { name: 'sit', pick: [5] },
 };
@@ -135,17 +158,28 @@ const hsl = (p: PNG, i: number) => {
   return [h < 0 ? h + 360 : h, d / (1 - Math.abs(2 * l - 1)), l] as const;
 };
 
+/** Cores que só o rosto usa (decisão 326), e a região da máscara de cada uma (0 = nunca muda de cor). */
+const FACE: Record<string, number> = {
+  f3917c: REGION.cheek, f07f78: REGION.cheek,
+  d7755b: REGION.lips, e6715b: REGION.lips, c3503f: REGION.lips, f3966f: REGION.lips, f58d62: REGION.lips,
+  '5a1a14': REGION.brow,
+  f6ebe6: 0, // branco do olho
+};
+const hex = (p: PNG, i: number) => p.data.subarray(i * 4, i * 4 + 3).toString('hex');
+
 /**
- * Máscara da pele (canal vermelho 1 = pele): o corpo que a roupa não cobre, sem o contorno escuro e sem os olhos e as
+ * Máscara da pele (canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 8 = sobrancelha): o corpo que a roupa não cobre, sem o contorno escuro e sem os olhos e as
  * sobrancelhas (cores fora do tom de pele). As camadas separadas dizem o que é corpo: não precisa adivinhar pela cor.
  */
 function skinMask(body: PNG, cloth: PNG | null): PNG {
   const out = new PNG({ width: CANVAS, height: CANVAS });
   for (let i = 0; i < CANVAS * CANVAS; i++) {
     if (!on(body, i) || (cloth && on(cloth, i))) continue;
+    const face = FACE[hex(body, i)];
+    if (face === 0) continue;
     const [h, s, l] = hsl(body, i);
-    if (l < 0.25 || s < 0.15 || !(h <= 50 || h >= 340)) continue;
-    out.data[i * 4] = 1;
+    if (!face && (l < 0.25 || s < 0.15 || !(h <= 50 || h >= 340))) continue;
+    out.data[i * 4] = face ?? REGION.skin;
     out.data[i * 4 + 3] = 255;
   }
   return out;

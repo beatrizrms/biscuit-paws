@@ -36,6 +36,15 @@ describe('aparência: escolhas', () => {
     expect(fixed).toEqual(['skin', 'hairStyle']);
   });
 
+  it('três tons de pele; save com um tom que saiu do jogo passa para o padrão', () => {
+    expect(creatorOptions(C, 'skin').map((o) => o.id)).toEqual(['tan', 'brown', 'dark']);
+    for (const skin of ['light', 'pale', 'east_asian']) {
+      const { appearance, fixed } = normalizeAppearance(C, { ...C.default, hairColor: 'blond', skin });
+      expect(appearance).toEqual({ ...C.default, hairColor: 'blond', skin: 'tan' });
+      expect(fixed).toEqual(['skin']);
+    }
+  });
+
   it('nome: sem espaços sobrando e com limite', () => {
     expect(cleanPlayerName('  Ana   Lu  ')).toBe('Ana Lu');
     expect(cleanPlayerName('   ')).toBe('');
@@ -98,6 +107,13 @@ describe('aparência: manequim em camadas', () => {
     expect(p).toEqual({ outfit: 'winter_coat', outfitInGame: L.fallback.outfit, hair: 'afro', hairInGame: L.fallback.hair });
   });
 
+  it('todas as roupas e cabelos do criador andam no jogo (nenhum cai na peça de reserva)', () => {
+    expect(creatorOptions(C, 'top')).toHaveLength(9);
+    expect(creatorOptions(C, 'hairStyle')).toHaveLength(10); // 9 penteados e careca
+    for (const { id } of creatorOptions(C, 'top')) expect(layerPieces(L, { ...C.default, top: id }).outfitInGame).toBe(id);
+    for (const { id } of creatorOptions(C, 'hairStyle')) if (id !== 'none') expect(layerPieces(L, { ...C.default, hairStyle: id }).hairInGame).toBe(id);
+  });
+
   it('careca não tem cabelo; roupa sem arte (do criador antigo) vira a de reserva', () => {
     const p = layerPieces(L, { ...C.default, top: 'apron', hairStyle: 'none' });
     expect(p.outfit).toBe(L.fallback.outfit);
@@ -111,6 +127,28 @@ describe('aparência: manequim em camadas', () => {
     expect(r[REGION.skin]?.light).toEqual([L.ramps.skin.dark![2], L.ramps.skin.dark![3]]);
     expect(r[REGION.top]).toBeUndefined();
     expect(r[REGION.bottom]).toBeUndefined();
+  });
+
+  it('sobrancelha segue a cor do cabelo, mais escura que o tom médio dele', () => {
+    for (const hairColor of Object.keys(L.ramps.hair)) {
+      const r = layerRamps(L, { ...C.default, hairColor });
+      const [hair, brow] = [r[REGION.hair]!, r[REGION.brow]!];
+      expect(brow.hue).toBe(hair.hue);
+      expect(brow.light[0]).toBe(brow.light[1]);
+      expect(brow.light[0]).toBeLessThan((hair.light[0] + hair.light[1]) / 2);
+    }
+  });
+
+  it('bochecha e boca acompanham o tom de pele, mais vermelhas', () => {
+    for (const skin of Object.keys(L.ramps.skin)) {
+      const r = layerRamps(L, { ...C.default, skin });
+      const [s, cheek, lips] = [r[REGION.skin]!, r[REGION.cheek]!, r[REGION.lips]!];
+      expect(cheek.hue).toBe((s.hue + L.blush.cheek[skin]![0] + 360) % 360);
+      expect(lips.hue).toBe((s.hue + L.blush.lips[0] + 360) % 360);
+      expect(lips.sat).toBeGreaterThan(s.sat);
+      expect(cheek.sat).toBeGreaterThan(s.sat);
+      expect(cheek.light[1]).toBeCloseTo(s.light[1] + L.blush.cheek[skin]![2]);
+    }
   });
 
   it('o criador só oferece peças com arte e cores com rampa', () => {

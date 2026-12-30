@@ -52,6 +52,8 @@ export const CREATOR_KEYS = ['skin', 'hairStyle', 'hairColor', 'top'] as const s
 
 /** [matiz, saturação, luz mínima, luz máxima] de um ID de cor. */
 export type RampDef = [number, number, number, number];
+/** Quanto somar a uma cor: matiz (graus), saturação e luz. */
+export type Tint = [number, number, number];
 
 /** O manequim e as peças em camadas (arte em 64 px por tile). */
 export interface MannequinData {
@@ -78,6 +80,10 @@ export interface MannequinData {
   fallback: { outfit: string; hair: string };
   /** Só pele e cabelo mudam de cor; a roupa fica nas cores do desenho (decisão 083). */
   ramps: { skin: Record<string, RampDef>; hair: Record<string, RampDef> };
+  /** Bochecha (por ID de pele) e boca saem do tom de pele escolhido: quanto somar ao matiz (graus), à saturação e à luz. */
+  blush: { cheek: Record<string, Tint>; lips: Tint };
+  /** Sobrancelha: a cor do cabelo com a luz do tom médio dele vezes este número (menor que 1 = mais escura). */
+  brow: number;
 }
 
 export interface CharacterData {
@@ -121,11 +127,27 @@ export function layerPieces(m: MannequinData, a: Appearance): LayerPieces {
 
 const toRamp = (d: RampDef | undefined): Ramp | undefined => (d ? { hue: d[0], sat: d[1], light: [d[2], d[3]] } : undefined);
 
+/** A rampa da pele puxada para o vermelho (bochecha, boca). */
+const tinted = (skin: Ramp | undefined, tint: Tint | undefined): Ramp | undefined =>
+  skin && tint && { hue: (skin.hue + tint[0] + 360) % 360, sat: Math.min(1, skin.sat + tint[1]), light: [skin.light[0] + tint[2], skin.light[1] + tint[2]] };
+
+/** A cor do cabelo num tom só, mais escuro (sobrancelha). */
+const browRamp = (hair: Ramp | undefined, dim: number): Ramp | undefined => {
+  if (!hair) return undefined;
+  const light = ((hair.light[0] + hair.light[1]) / 2) * dim;
+  return { ...hair, light: [light, light] };
+};
+
 /** Cor-alvo de cada região (REGION) para a aparência. Cor sem rampa: a região fica como foi desenhada. */
 export function layerRamps(m: MannequinData, a: Appearance): Partial<Record<number, Ramp>> {
+  const skin = toRamp(m.ramps.skin[a.skin]);
+  const hair = toRamp(m.ramps.hair[a.hairColor]);
   return {
-    [REGION.skin]: toRamp(m.ramps.skin[a.skin]),
-    [REGION.hair]: toRamp(m.ramps.hair[a.hairColor]),
+    [REGION.skin]: skin,
+    [REGION.cheek]: tinted(skin, m.blush.cheek[a.skin]),
+    [REGION.lips]: tinted(skin, m.blush.lips),
+    [REGION.hair]: hair,
+    [REGION.brow]: browRamp(hair, m.brow),
   };
 }
 
@@ -178,13 +200,14 @@ const option = (data: CharacterData, key: keyof Appearance, id: string) => optio
 /** Sem cabelo: a cor do cabelo não importa. */
 export const isBald = (a: Appearance) => a.hairStyle === 'none';
 
-/** Corrige uma aparência: ID que não existe (save antigo, arquivo editado) volta ao padrão. */
+/** Corrige uma aparência: ID que não existe (save antigo, arquivo editado) ou tom de pele que saiu do jogo volta ao padrão. */
 export function normalizeAppearance(data: CharacterData, raw: Partial<Record<keyof Appearance, unknown>> | undefined): { appearance: Appearance; fixed: string[] } {
   const fixed: string[] = [];
   const out = { ...data.default };
   for (const key of APPEARANCE_KEYS) {
     const v = raw?.[key];
-    if (typeof v === 'string' && option(data, key, v)) out[key] = v;
+    const gone = key === 'skin' && typeof v === 'string' && !(v in data.mannequin.ramps.skin);
+    if (typeof v === 'string' && option(data, key, v) && !gone) out[key] = v;
     else if (raw) fixed.push(key);
   }
   return { appearance: out, fixed };
@@ -260,6 +283,9 @@ export function validateCharacter(data: CharacterData): string[] {
   for (const id of Object.keys(m.hair)) if (!option(data, 'hairStyle', id)) errors.push(`character: mannequin: cabelo "${id}" não existe em hair.styles`);
   if (!m.outfits[m.fallback.outfit]) errors.push(`character: mannequin: roupa de reserva "${m.fallback.outfit}" precisa ter todas as animações`);
   if (!m.hair[m.fallback.hair]) errors.push(`character: mannequin: cabelo de reserva "${m.fallback.hair}" precisa ter todas as animações`);
+  if (!(m.brow > 0 && m.brow <= 1)) errors.push(`character: mannequin.brow "${m.brow}" (maior que 0, até 1)`);
+  const tints: [string, unknown][] = [['lips', m.blush?.lips], ...Object.keys(m.ramps.skin).map((id): [string, unknown] => [`cheek.${id}`, m.blush?.cheek?.[id]])];
+  for (const [k, v] of tints) if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) errors.push(`character: mannequin.blush.${k} precisa ser [matiz, saturação, luz]`);
   const ramps: [keyof MannequinData['ramps'], keyof Appearance][] = [['skin', 'skin'], ['hair', 'hairColor']];
   for (const [g, key] of ramps) for (const id of Object.keys(m.ramps[g])) if (!option(data, key, id)) errors.push(`character: mannequin.ramps.${g}: cor "${id}" não existe`);
   return errors;

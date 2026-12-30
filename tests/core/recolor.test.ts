@@ -30,6 +30,13 @@ describe('recolor', () => {
     expect([...data.slice(8, 12)]).toEqual([9, 9, 9, 0]);
   });
 
+  it('bochecha e boca usam a faixa de luz da pele em volta', () => {
+    const data = img([60, 60, 60, 255], [200, 200, 200, 255], [130, 130, 130, 255]);
+    const ramp = { hue: 10, sat: 0.5, light: [0.2, 0.8] as [number, number] };
+    recolor(data, mask(REGION.skin, REGION.skin, REGION.cheek), { [REGION.skin]: ramp, [REGION.cheek]: ramp });
+    expect(rgbToHsl(data[8]!, data[9]!, data[10]!)[2]).toBeCloseTo(0.5, 1); // no meio da faixa, não no extremo
+  });
+
   it('faixa de luz dada de fora vale igual para outra folha da mesma peça', () => {
     const ranges = new Map<number, [number, number]>([[REGION.hair, [0, 1]]]);
     const data = img([128, 128, 128, 255]);

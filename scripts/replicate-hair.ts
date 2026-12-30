@@ -52,10 +52,14 @@ function fit(src: [number, number][], body: PNG): { dx: number; dy: number; scor
   return best;
 }
 
-/** O cabelo deslocado, num quadro do tamanho do corpo. */
-function shifted(p: PNG, dx: number, dy: number, w: number, h: number): PNG {
+/**
+ * O cabelo deslocado, num quadro do tamanho do corpo. dx e dy vêm de fit, em coordenadas do arquivo: já incluem a
+ * margem entre a parada (188 px) e a outra pose (192 px). Só se soma a diferença entre o cabelo e o corpo da parada
+ * (idleW x idleH); somar a do quadro de destino de novo deixava o cabelo 2 px fora do lugar.
+ */
+function shifted(p: PNG, dx: number, dy: number, w: number, h: number, idleW: number, idleH: number): PNG {
   const out = new PNG({ width: w, height: h });
-  const ox = (w - p.width) / 2, oy = (h - p.height) / 2;
+  const ox = (idleW - p.width) / 2, oy = (idleH - p.height) / 2;
   for (let y = 0; y < p.height; y++)
     for (let x = 0; x < p.width; x++) {
       const X = x + dx + ox, Y = y + dy + oy;
@@ -75,7 +79,8 @@ for (const anim of readdirSync(BODY)) {
   for (const dir of readdirSync(`${BODY}/${anim}`)) {
     if (!existsSync(`${HAIR}/${idleHair}/${dir}`)) { console.warn(`  ${anim}/${dir}: o cabelo não tem a parada nessa direção`); continue; }
     const hair = read(`${HAIR}/${idleHair}/${dir}/frame_000.png`);
-    const src = head(read(`${BODY}/${idleBody}/${dir}/frame_000.png`));
+    const idle = read(`${BODY}/${idleBody}/${dir}/frame_000.png`);
+    const src = head(idle);
     const out = `${HAIR}/${anim}/${dir}`;
     mkdirSync(out, { recursive: true });
     let worst = 1;
@@ -83,7 +88,7 @@ for (const anim of readdirSync(BODY)) {
       const body = read(`${BODY}/${anim}/${dir}/${f}`);
       const { dx, dy, score } = fit(src, body);
       worst = Math.min(worst, score);
-      writeFileSync(`${out}/${f}`, PNG.sync.write(shifted(hair, dx, dy, body.width, body.height)));
+      writeFileSync(`${out}/${f}`, PNG.sync.write(shifted(hair, dx, dy, body.width, body.height, idle.width, idle.height)));
       made++;
     }
     console.log(`  ${anim}/${dir}: pior encaixe ${(worst * 100).toFixed(0)}%${worst < 0.9 ? ' (conferir no editor)' : ''}`);
