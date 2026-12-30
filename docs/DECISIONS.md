@@ -1598,3 +1598,4 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Pedido: numa TV de 1920 x 1080, o jogo ficava em 2x, pequeno no meio da tela, porque a escala só crescia em degraus inteiros e a altura da janela não chegava a 3x.
 - A escala agora é a maior que cabe, sem mudar a proporção (`fillZoom`, em `src/core/screenScale.ts`). Quando a escala exata deixa menos de 3% de sobra, ela é a usada, porque sai mais nítida. Nas outras, `ScreenView` (decisão 329) mantém os pixels do mesmo tamanho, com uma suavização leve.
 - Muda a regra antiga de escala inteira no computador.
+- Na barra de itens e na mochila, os números dos cantos ganharam um halo claro e o ícone desceu 1 px, porque a letra cresce com a tela. Na mochila, os espaços vazios têm a largura dos preenchidos (a última coluna saía cortada) e o painel tem 241 px.

@@ -173,8 +173,10 @@ html:not(.touch-mode) #ui:has(> .hint:not(:empty)) > .hotbar:not(.top) { bottom:
 html.touch-mode .display-pick .slot .key, html.pad-mode .display-pick .slot .key { display: none; }
 .hotbar .slot.active { border: 2px solid var(--butter2); box-shadow: 0 0 0 1px var(--butter3); background: var(--cream); }
 .hotbar .slot .icon { image-rendering: pixelated; }
-.hotbar .key { position: absolute; top: 0; left: 1px; font-size: var(--t1); line-height: 1; color: var(--ink2); }
-.hotbar .count { position: absolute; bottom: 0; right: 1px; font-size: var(--t1); line-height: 1; font-weight: bold; color: var(--ink); text-shadow: 0 0 1px var(--cream); }
+/* Os números dos cantos encostam no desenho quando a letra cresce com a tela: o ícone desce um pouco, e um halo claro separa os dois. */
+.hotbar .slot .icon, .catalog.backpack button.bp-slot .icon { position: relative; top: 1px; left: 1px; }
+.hotbar .key { position: absolute; z-index: 1; top: -2px; left: 1px; font-size: var(--t1); line-height: 1; color: var(--ink2); text-shadow: 1px 0 var(--cream), -1px 0 var(--cream), 0 1px var(--cream), 0 -1px var(--cream); }
+.hotbar .count { position: absolute; z-index: 1; bottom: -1px; right: 1px; font-size: var(--t1); line-height: 1; font-weight: bold; color: var(--ink); text-shadow: 1px 0 var(--cream), -1px 0 var(--cream), 0 1px var(--cream), 0 -1px var(--cream); }
 
 /* Aviso rápido */
 /* Avisos: uma pilha no alto da tela (o mais novo embaixo; o mais antigo some primeiro). */
@@ -768,21 +770,21 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 .catalog .cart-row { box-sizing: border-box; }
 
 /* Mochila (I): no centro, barra em cima e grade embaixo, espaços do tamanho dos da barra */
-.catalog.backpack { left: 50%; right: auto; top: 34px; bottom: auto; width: 236px; box-sizing: border-box; max-height: calc(100% - 50px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; transform: translateX(-50%); }
+.catalog.backpack { left: 50%; right: auto; top: 34px; bottom: auto; width: 241px; box-sizing: border-box; max-height: calc(100% - 50px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; transform: translateX(-50%); }
 .catalog.backpack .list { overflow: visible; }
 .catalog.backpack .bp-strip { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 4px; margin-bottom: 2px; border-radius: 4px; background: var(--cream2); font-size: var(--t1); }
 .catalog.backpack .bp-strip button { padding: 0 5px; font: inherit; }
 .catalog.backpack .dishes { display: inline-flex; align-items: center; gap: 4px; }
 .catalog.backpack .vessel { display: inline-flex; align-items: center; gap: 1px; }
 .catalog.backpack .bp-row { display: grid; grid-template-columns: repeat(8, 24px); gap: 3px; }
-.catalog.backpack .bp-slot { position: relative; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--cream2); border: 1px solid var(--cream3); border-radius: 3px; font: inherit; cursor: pointer; }
+.catalog.backpack .bp-slot { position: relative; box-sizing: border-box; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--cream2); border: 1px solid var(--cream3); border-radius: 3px; font: inherit; cursor: pointer; }
 .catalog.backpack span.bp-slot { cursor: default; opacity: 0.6; }
 .catalog.backpack .bp-slot.active { border: 2px solid var(--butter2); background: var(--cream); }
 .catalog.backpack .bp-slot.selected { box-shadow: 0 0 0 1px var(--pink3); }
 .catalog.backpack .bp-slot:hover:not(.is-empty) { border-color: var(--butter3); }
 .catalog.backpack .bp-slot .icon { image-rendering: pixelated; pointer-events: none; }
-.catalog.backpack .bp-slot .key { position: absolute; top: 0; left: 1px; font-size: var(--t1); line-height: 1; color: var(--ink2); }
-.catalog.backpack .bp-slot .count { position: absolute; bottom: 0; right: 1px; font-size: var(--t1); line-height: 1; font-weight: bold; color: var(--ink); text-shadow: 0 0 1px var(--cream); }
+.catalog.backpack .bp-slot .key { position: absolute; z-index: 1; top: -2px; left: 1px; font-size: var(--t1); line-height: 1; color: var(--ink2); text-shadow: 1px 0 var(--cream), -1px 0 var(--cream), 0 1px var(--cream), 0 -1px var(--cream); }
+.catalog.backpack .bp-slot .count { position: absolute; z-index: 1; bottom: -1px; right: 1px; font-size: var(--t1); line-height: 1; font-weight: bold; color: var(--ink); text-shadow: 1px 0 var(--cream), -1px 0 var(--cream), 0 1px var(--cream), 0 -1px var(--cream); }
 .catalog.backpack .tile-thumb { display: inline-block; background-repeat: no-repeat; }
 .catalog.backpack .bp-detail { display: flex; align-items: center; gap: 5px; margin-top: 5px; padding: 4px 5px; min-height: 30px; border-radius: 4px; background: var(--cream2); font-size: var(--t1); }
 /* As ações do item escolhido ficam sempre à vista, presas embaixo da janela (sem rolar até elas: decisão 298). */
