@@ -1528,3 +1528,10 @@ Consequência:
 - Quando a escala não é inteira em pixels de verdade da tela, `ScreenView` (`src/game/screenView.ts`) põe um canvas por cima do canvas do Phaser: cada quadro é ampliado em escala inteira e reduzido, suavizando, para o tamanho exato da tela, alinhado aos pixels dela. A conta fica em `src/core/screenScale.ts`. O canvas do Phaser continua embaixo e recebe o mouse.
 - Com escala inteira (tela em 100% ou 200%) a camada nem é criada. No celular também não: a tela tem muitos pixels e copiar cada quadro gasta bateria.
 - Só o mundo e os mini games passam por aqui; os ícones da interface HTML continuam ampliados pelo navegador.
+
+## 330. Fachadas da rua vistas um pouco de cima (30/12/2026)
+- Pedido: as fachadas eram desenhadas totalmente de frente e destoavam dos objetos, vistos de cima. As 8 (3 casas, móveis, mercado, veterinária, loja abandonada e café) foram refeitas: telhado visto de cima, toldo com caimento, topo claro em peitoris, molduras e degraus. Mesmo tamanho e mesmas posições: mapa, portas e saves não mudam.
+- A arte crua do PixelLab fica em `assets/_pixellab/fachadas/novo_angulo/cru/`; `scripts/art/facades.ts` põe o contorno da cor da peça (decisão 325, com `minFill` 80, porque o vinho destas linhas é mais claro) e a cumeeira. Letreiros e as cores rosa e céu do café continuam por código no import.
+- A neve do inverno também mudou (`facadeSnow`): a antiga seguia a silhueta de um telhado recortado; agora é um manto que desce da cumeeira e deixa ver as telhas.
+- Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
+- Falta: a entrada do beco e o portão da praça, ainda no ângulo antigo.

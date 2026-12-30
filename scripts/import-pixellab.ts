@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { selfOutline } from './art/self-outline';
 import * as walls from './art/cafe-walls';
+import { facade, facadeSnow } from './art/facades';
 
 const TS = 64;
 const SRC = 'assets/_pixellab';
@@ -445,40 +446,41 @@ const SHEETS: Sheet[] = [
   },
   {
     // Fachadas da rua: trocam as antigas (mesmos nomes e tamanhos). A arte é a mesma o ano todo (rua agnóstica):
-    // as versões por estação apontam para a mesma imagem. Letreiros escritos por código (signText).
+    // as versões por estação apontam para a mesma imagem. Letreiros escritos por código (signText). Vistas um
+    // pouco de cima, com o contorno da cor da peça (art/facades.ts, decisão 330).
     image: 'public/assets/env/street/tile_pixellab_fachadas.png',
     pieces: 'data/tilesets/pixellab_fachadas.json',
     columns: 12,
     auto: true,
     layout: {
-      facade_loja_velha: { file: 'fachadas/loja_velha.png', w: 5, h: 8 },
+      facade_loja_velha: { file: '', w: 5, h: 8, build: () => facade('loja_velha') },
       facade_loja_menta: { file: '', w: 5, h: 8, build: () => cafeFacade(), aliases: seasonal('loja_menta') },
       facade_loja_rosa: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_ROSA), aliases: seasonal('loja_rosa') },
       facade_loja_ceu: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_CEU), aliases: seasonal('loja_ceu') },
-      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => signText(readPng(`${SRC}/fachadas/loja_moveis.png`), 'MÓVEIS', [22, 267, 362, 293], [252, 238, 212], [70, 36, 24]), aliases: seasonal('loja_moveis') },
-      facade_mercado: { file: '', w: 7, h: 8, build: () => signText(readPng(`${SRC}/fachadas/mercado.png`), 'MERCADO', [20, 268, 428, 295], [200, 52, 70], [250, 226, 214]), aliases: seasonal('mercado') },
-      facade_veterinaria: { file: '', w: 6, h: 8, build: () => signText(readPng(`${SRC}/fachadas/veterinaria.png`), 'VETERINÁRIA', [20, 264, 310, 292], [70, 120, 84], [236, 218, 204]) },
-      facade_casa_a: { file: 'fachadas/casa_a.png', w: 4, h: 8, aliases: seasonal('casa_a') },
-      facade_casa_b: { file: 'fachadas/casa_b.png', w: 4, h: 8, aliases: seasonal('casa_b') },
-      facade_casa_c: { file: 'fachadas/casa_c.png', w: 4, h: 8, aliases: seasonal('casa_c') },
+      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => signText(facade('loja_moveis'), 'MÓVEIS', [22, 270, 362, 299], [252, 238, 212], [70, 36, 24]), aliases: seasonal('loja_moveis') },
+      facade_mercado: { file: '', w: 7, h: 8, build: () => signText(facade('mercado'), 'MERCADO', [20, 268, 428, 299], [200, 52, 70], [250, 226, 214]), aliases: seasonal('mercado') },
+      facade_veterinaria: { file: '', w: 6, h: 8, build: () => signText(facade('veterinaria'), 'VETERINÁRIA', [20, 260, 309, 295], [70, 120, 84], [236, 218, 204]) },
+      facade_casa_a: { file: '', w: 4, h: 8, build: () => facade('casa_a'), aliases: seasonal('casa_a') },
+      facade_casa_b: { file: '', w: 4, h: 8, build: () => facade('casa_b'), aliases: seasonal('casa_b') },
+      facade_casa_c: { file: '', w: 4, h: 8, build: () => facade('casa_c'), aliases: seasonal('casa_c') },
     },
   },
   {
-    // Neve sobre as fachadas novas (inverno): desenhada por código em cima do contorno do telhado.
+    // Neve sobre as fachadas novas (inverno): desenhada por código no telhado visto de cima.
     image: 'public/assets/env/street/tile_pixellab_fachadas_neve.png',
     pieces: 'data/tilesets/pixellab_fachadas_neve.json',
     columns: 12,
     auto: true,
     layout: {
-      snow_facade_loja_velha: { file: '', w: 5, h: 8, build: () => snowCap(readPng(`${SRC}/fachadas/loja_velha.png`), 1) },
-      snow_facade_loja_menta: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_rosa: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_ceu: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_moveis: { file: '', w: 6, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/loja_moveis.png`), 3), [['wreath', 291, 318], ['lights', 90, 286], ['lights', 230, 286]]) },
-      snow_facade_mercado: { file: '', w: 7, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/mercado.png`), 4), [['wreath', 350, 318]]) },
-      snow_facade_casa_a: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_a.png`), 5), [['wreath', 160, 318]]) },
-      snow_facade_casa_b: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_b.png`), 6), [['wreath', 56, 314]]) },
-      snow_facade_casa_c: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_c.png`), 7), [['wreath', 187, 318]]) },
+      snow_facade_loja_velha: { file: '', w: 5, h: 8, build: () => facadeSnow('loja_velha') },
+      snow_facade_loja_menta: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_rosa: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_ceu: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_moveis: { file: '', w: 6, h: 8, build: () => winterDeco(facadeSnow('loja_moveis'), [['wreath', 292, 318], ['lights', 90, 292], ['lights', 210, 292]]) },
+      snow_facade_mercado: { file: '', w: 7, h: 8, build: () => winterDeco(facadeSnow('mercado'), [['wreath', 351, 326]]) },
+      snow_facade_casa_a: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_a'), [['wreath', 160, 318]]) },
+      snow_facade_casa_b: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_b'), [['wreath', 55, 316]]) },
+      snow_facade_casa_c: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_c'), [['wreath', 187, 320]]) },
     },
   },
   {
@@ -707,7 +709,7 @@ const SHEETS: Sheet[] = [
     columns: 6,
     auto: true,
     layout: {
-      snow_facade_veterinaria: { file: '', w: 6, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/veterinaria.png`), 8), [['wreath', 243, 314], ['lights', 70, 300], ['lights', 200, 300]]) },
+      snow_facade_veterinaria: { file: '', w: 6, h: 8, build: () => winterDeco(facadeSnow('veterinaria'), [['wreath', 249, 316], ['lights', 70, 296], ['lights', 170, 296]]) },
     },
   },
   {
@@ -1145,9 +1147,9 @@ const CAFE_ROSA: Recolor[] = [{ from: MINT, hue: 342, sat: 0.9, light: 0.02 }, {
 const CAFE_CEU: Recolor[] = [{ from: MINT, hue: 208, sat: 0.95 }, { from: ROSE, hue: 44, sat: 1.3, light: 0.02 }];
 
 function cafeFacade(colors?: Recolor[]): PNG {
-  const png = readPng(`${SRC}/fachadas/cafe_menta.png`);
+  const png = facade('cafe_menta');
   if (colors) recolor(png, colors);
-  return signText(png, 'CAFÉ', [22, 265, 298, 294], [250, 240, 214], [34, 52, 44]);
+  return signText(png, 'CAFÉ', [22, 264, 300, 296], [250, 240, 214], [34, 52, 44]);
 }
 
 /** Letras 5x7 (I tem 3 de largura); o acento agudo fica nas 2 linhas de cima. */

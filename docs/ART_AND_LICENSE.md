@@ -170,7 +170,7 @@ Gerada por IA no PixelLab (https://www.pixellab.ai, assinatura Tier 1) em **64 p
 | Cômodos | `pixellab_comodos`, `pixellab_comodos_portas` | módulos do playground, cama, mato; parede divisória por código; portas 1x2 |
 | Mercado | `pixellab_market`, `pixellab_market_novos` | layout novo do mapa |
 | Clínica | `pixellab_vet`, `pixellab_vet_novos` | layout novo do mapa |
-| Rua | `pixellab_fachadas`, `pixellab_fachadas_neve`, `pixellab_rua_chao`, `pixellab_rua_objetos`, `pixellab_rua_enfeites` | arte igual o ano todo; a estação vem por cima (neve, folhas, pétalas, enfeites) |
+| Rua | `pixellab_fachadas`, `pixellab_fachadas_neve`, `pixellab_rua_chao`, `pixellab_rua_objetos`, `pixellab_rua_enfeites` | arte igual o ano todo; a estação vem por cima (neve, folhas, pétalas, enfeites). Fachadas vistas um pouco de cima, com acabamento em `scripts/art/facades.ts` (decisão 330) |
 | Quintal | `pixellab_quintal`, `pixellab_quintal_novos` | a variante de tijolo saiu |
 | Ícones | folha `pixellab` de `data/icons.json` (64 px) | todos os ícones do jogo |
 | Chaves e vassoura | `icones_chave_vassoura/` (escolhas.json): ícones `chave_padaria` (latão com sininho: no começo ainda não é um café de gatos), `chave_enferrujada`, `vassoura` na folha `pixellab`; `broom_hold.png` (64x128) é a vassoura na mão | a vassoura na mão segue as mãos da pose de ação (`data/tools.json: broom.hold`); substituem `icon_key.png`, `icon_broom.png` e a vassoura antiga ao varrer (a poeira continua a antiga) |
