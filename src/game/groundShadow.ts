@@ -19,6 +19,8 @@ export interface GroundShadow {
   h: number;
   alpha: number;
   visible: boolean;
+  /** De quem é: ao ar livre, o sol deita o próprio desenho no chão (SceneryLayer). */
+  sprite?: Phaser.GameObjects.Sprite;
 }
 
 /** Elipse escura no meio, sumindo nas bordas (desenhada redonda e achatada pela escala). Gerada uma vez. */
@@ -76,6 +78,7 @@ export function catShadow(sprite: Phaser.GameObjects.Sprite): GroundShadow {
     h: (act.height ?? cfg.shadowHeight) * k,
     alpha: (act.alpha ?? cfg.shadowAlpha) * sprite.alpha,
     visible: sprite.visible,
+    sprite,
   };
 }
 
@@ -83,7 +86,7 @@ export function catShadow(sprite: Phaser.GameObjects.Sprite): GroundShadow {
 export function personShadow(sprite: Phaser.GameObjects.Sprite): GroundShadow {
   const cfg = content.dayNight.ambience;
   const act = cfg.actorShadow;
-  return { x: sprite.x, y: sprite.y - (act.personLift ?? 1), w: act.person, h: act.height ?? cfg.shadowHeight, alpha: (act.alpha ?? cfg.shadowAlpha) * sprite.alpha, visible: sprite.visible };
+  return { x: sprite.x, y: sprite.y - (act.personLift ?? 1), w: act.person, h: act.height ?? cfg.shadowHeight, alpha: (act.alpha ?? cfg.shadowAlpha) * sprite.alpha, visible: sprite.visible, sprite };
 }
 
 /** Põe a imagem da sombra no lugar. */

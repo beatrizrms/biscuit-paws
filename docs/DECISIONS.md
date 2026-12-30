@@ -1651,3 +1651,22 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - O que está nas mãos (louça, bandeja, gato, caixa) e as sombras de quem anda são posicionados depois da física (`POST_UPDATE`), e não no `update`: ficavam um quadro atrás do corpo ao andar.
 - A louça sem bandeja, de lado, apoia direto no ponto medido das mãos. Usava o ajuste da bandeja e ficava pendurada embaixo delas. Vale para os dois corpos.
 - A caixa de encomenda desceu 7 px do jogo: a base fica nas mãos e o rosto aparece. Duas ou mais empilhadas ainda cobrem os olhos.
+
+## 346. Praça com acabamento: chão calmo, sol, plantas e água em movimento (30/12/2026)
+
+- Queixa dela: os cenários causam estranhamento, com as peças desconectadas; referência, Witchbrook. O ângulo do jogo não muda; o que se busca é a densidade, a luz e o chão calmo.
+- **Chão:** pintado numa imagem só, com menos contraste que os objetos, manchas largas de luz e dois anéis de laje em volta do chafariz. A grama entra na beira da pedra, com tufos.
+- **Sol:** a sombra de tudo o que fica em pé, e de quem anda, cai para o mesmo lado. Some à noite e enfraquece com chuva e neve.
+- **Plantas no pé das peças:** cada uma encostada numa peça (`of`), para acompanhá-la no editor de cena. Não bloqueiam a passagem. Começaram como arbustos feitos por código e viraram as plantas da decisão 347.
+- **Chafariz:** a água é animada por código em cima do desenho dele: fios que caem, jato com gotas, ondas e reflexos. Vale para qualquer mapa que use a peça.
+- **Luz dos postes da praça:** desceu uma célula; estava acima da lâmpada.
+- Nenhuma arte gerada. Dados em `data/scenery.json`. Só a praça tem o acabamento; o jardim e a rua vêm depois, se ela aprovar.
+- Os números 343 a 345 são do editor de cena, feito em outra conversa.
+
+## 347. Plantas naturais e árvores altas em canteiro redondo (30/12/2026)
+
+- Pedido dela: plantas sem vaso e árvores bem altas de formatos diferentes para a rua. **Nada em diagonal:** tudo visto de frente e um pouco de cima, como o chafariz. Verdes diferentes entre si, para ficar orgânico.
+- 32 peças, 84 gerações no PixelLab: 16 plantas pequenas (até 1x1), 8 médias (2x2), 6 árvores altas (3x4, o dobro de uma pessoa) e 2 canteiros baixos (montados com as plantas, sem gerar). As árvores usam como molde o canteiro de pedra da praça.
+- A arte é a do verão. Primavera, outono e inverno saem dela por código: copas rosa na primavera, laranja, vermelho e dourado no outono; no inverno, verde apagado, sem flor e com neve. O pinheiro fica verde o ano todo.
+- Nomes `prop_planta_*` e `prop_arvore_alta_*`: mudam com a estação na rua e na praça. Capins, flores e folhagens não fecham o caminho; arbustos, pedra, canteiros e árvores fecham.
+- As plantas da praça entraram no lugar dos arbustos feitos por código. As árvores altas não foram postas em mapa nenhum: o lugar delas é escolha dela.

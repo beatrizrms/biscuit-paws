@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Acabamento das cenas ao ar livre (decisão 346), feito pelo jogo por cima da arte (src/core/scenery.ts, src/core/fountain.ts, src/game/SceneryLayer.ts). maps: os mapas que têm: ground = o chão com menos contraste (stoneContrast, grassContrast: quanto do desenho fica; rim: a pedra encostada na grama), manchas largas de luz (grass: shade e light multiplicam a cor; seasons: exceções) e os anéis de laje em volta de uma peça (raios em px do jogo, squash achata); tufts = tufos de grama na beira da pedra e soltos; plants = plantas encostadas numa peça (tile: a planta, que muda com a estação; of: a peça; dx e dy em px do jogo a partir do meio da base dela; mudou a peça de lugar, elas vão junto; flip: espelhada; notIn: estações em que some). Só enfeite: não fecham o caminho. No inverno não há tufo.",
+  "_sun": "sun: a sombra de tudo o que fica em pé cai para o mesmo lado: cada px de altura vai dx px para a direita e dy para cima. weather: quanto do sol sobra em cada clima. glow: a luz quente do canto de cima. À noite tudo some.",
+  "sun": {
+    "dx": 0.62,
+    "dy": 0.3,
+    "color": "#2c2850",
+    "alpha": 0.34,
+    "weather": { "sun": 1, "wind": 0.8, "snow": 0.45, "rain": 0.3 },
+    "glow": { "color": "#ffd58a", "alpha": 0.13 }
+  },
+  "_fountains": "fountains: a água que se mexe, em px da arte da peça: streams = os fios que caem [x0, y0, x1, y1]; splashes = onde batem (raio das ondas e quantidade de espuma); jet = o jato de cima (box) e as gotas (saem de from, sobem rise, abrem spread e caem na altura to).",
+  "fountains": {
+    "praca_chafariz": {
+      "frames": 10,
+      "fps": 11,
+      "streams": [[63, 92, 70, 134], [116, 92, 125, 134], [73, 63, 78, 85], [110, 63, 115, 85]],
+      "splashes": [
+        { "at": [66, 136], "radius": 21, "foam": 22 },
+        { "at": [121, 136], "radius": 21, "foam": 22 },
+        { "at": [75, 86], "radius": 9, "foam": 5 },
+        { "at": [113, 85], "radius": 9, "foam": 5 }
+      ],
+      "jet": { "box": [86, 39, 104, 63], "from": [95, 41], "to": 60, "spread": 13, "rise": 5 }
+    }
+  },
+  "maps": {
+    "map.praca": {
+      "seed": 9,
+      "ground": {
+        "stoneContrast": 0.42,
+        "grassContrast": 0.55,
+        "stoneTint": [1.05, 1, 0.93],
+        "rim": [0.8, 0.83, 0.72],
+        "grass": { "shade": [0.8, 0.9, 0.9], "light": [1.13, 1.07, 0.84] },
+        "seasons": {
+          "winter": { "shade": [0.93, 0.96, 1], "light": [1.04, 1.03, 1.01], "rim": [0.86, 0.87, 0.92] }
+        },
+        "rings": {
+          "of": "obj.praca_chafariz",
+          "dy": -30,
+          "squash": 1.28,
+          "list": [
+            { "from": 75, "to": 93, "stones": 22, "color": [214, 188, 160] },
+            { "from": 93, "to": 102, "stones": 44, "color": [168, 128, 112], "shifted": true },
+            { "from": 150, "to": 165, "stones": 46, "color": [206, 180, 152] },
+            { "from": 165, "to": 172, "stones": 78, "color": [160, 122, 108], "shifted": true }
+          ]
+        },
+        "tufts": { "edge": 560, "open": 260, "noTufts": ["winter"] }
+      },
+      "plants": [
+        { "tile": "prop_planta_lilas", "of": "obj.praca_arvore_2", "dx": -22, "dy": 13 },
+        { "tile": "prop_planta_arbusto_florido", "of": "obj.praca_arvore_2", "dx": 4, "dy": 18 },
+        { "tile": "prop_planta_flor_rosa", "of": "obj.praca_arvore_2", "dx": -42, "dy": 20, "notIn": ["winter"] },
+        { "tile": "prop_planta_grama_longa", "of": "obj.praca_arvore_2", "dx": 22, "dy": 20 },
+        { "tile": "prop_planta_lavanda", "of": "obj.praca_poste_1", "dx": -14, "dy": -3 },
+        { "tile": "prop_planta_hera", "of": "obj.praca_poste_1", "dx": 12, "dy": -2 },
+        { "tile": "prop_planta_margarida", "of": "obj.praca_poste_1", "dx": -32, "dy": -3, "notIn": ["winter"] },
+        { "tile": "prop_planta_samambaia_grande", "of": "obj.praca_arvore_14", "dx": 17, "dy": 4 },
+        { "tile": "prop_planta_trevo", "of": "obj.praca_arvore_14", "dx": 36, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_roseira", "of": "obj.praca_poste_3", "dx": 4, "dy": 4 },
+        { "tile": "prop_planta_folha_larga", "of": "obj.praca_poste_3", "dx": -20, "dy": 9 },
+        { "tile": "prop_planta_grama_media", "of": "obj.praca_poste_3", "dx": 26, "dy": 9, "flip": true },
+        { "tile": "prop_planta_moita_larga", "of": "obj.praca_arvore_7", "dx": -52, "dy": -3 },
+        { "tile": "prop_planta_hortensia", "of": "obj.praca_arvore_7", "dx": -12, "dy": 3, "flip": true },
+        { "tile": "prop_planta_pedra_musgo", "of": "obj.praca_arvore_7", "dx": -78, "dy": 2 },
+        { "tile": "prop_planta_cogumelo", "of": "obj.praca_arvore_7", "dx": -66, "dy": 6, "notIn": ["winter"] },
+        { "tile": "prop_planta_grama_espiga", "of": "obj.praca_arvore_7", "dx": 16, "dy": 5 },
+        { "tile": "prop_planta_flores_mistas", "of": "obj.praca_arvore_18", "dx": 52, "dy": -22 },
+        { "tile": "prop_planta_arbusto_redondo", "of": "obj.praca_arvore_18", "dx": 82, "dy": -20 },
+        { "tile": "prop_planta_grama_media", "of": "obj.praca_arvore_18", "dx": 24, "dy": -18 },
+        { "tile": "prop_planta_hortensia", "of": "obj.praca_poste_2", "dx": 14, "dy": -6 },
+        { "tile": "prop_planta_grama_longa", "of": "obj.praca_poste_2", "dx": -8, "dy": -1 },
+        { "tile": "prop_planta_trevo", "of": "obj.praca_poste_2", "dx": 32, "dy": -1, "notIn": ["winter"] },
+        { "tile": "prop_planta_azaleia", "of": "obj.praca_lixeira_2", "dx": -8, "dy": -7 },
+        { "tile": "prop_planta_flor_amarela", "of": "obj.praca_lixeira_2", "dx": -34, "dy": -1, "notIn": ["winter"] },
+        { "tile": "prop_planta_roseira", "of": "obj.praca_poste_4", "dx": 18, "dy": 5, "flip": true },
+        { "tile": "prop_planta_lavanda", "of": "obj.praca_poste_4", "dx": -14, "dy": 9 },
+        { "tile": "prop_planta_samambaia", "of": "obj.praca_poste_4", "dx": 42, "dy": 9 },
+        { "tile": "prop_planta_azaleia", "of": "obj.praca_arvore_10", "dx": 24, "dy": 2, "flip": true },
+        { "tile": "prop_planta_moita_larga", "of": "obj.praca_arvore_10", "dx": -12, "dy": 5, "flip": true },
+        { "tile": "prop_planta_margarida", "of": "obj.praca_arvore_10", "dx": 48, "dy": 7, "notIn": ["winter"] },
+        { "tile": "prop_planta_folha_larga", "of": "obj.praca_arvore_10", "dx": 4, "dy": 10 },
+        { "tile": "prop_planta_capim_pluma", "of": "obj.praca_arvore_20", "dx": 14, "dy": -22 },
+        { "tile": "prop_planta_arbusto_florido", "of": "obj.praca_arvore_20", "dx": 42, "dy": -20 },
+        { "tile": "prop_planta_lavanda", "of": "obj.praca_arvore_20", "dx": 60, "dy": -17 },
+        { "tile": "prop_planta_samambaia_grande", "of": "obj.praca_arvore_1", "dx": -20, "dy": 3, "flip": true },
+        { "tile": "prop_planta_hera", "of": "obj.praca_arvore_1", "dx": 20, "dy": 7 },
+        { "tile": "prop_planta_cogumelo", "of": "obj.praca_arvore_1", "dx": 4, "dy": 10, "notIn": ["winter"] },
+        { "tile": "prop_planta_azaleia", "of": "obj.praca_arvore_5", "dx": -34, "dy": -5 },
+        { "tile": "prop_planta_capim_pluma", "of": "obj.praca_arvore_5", "dx": 32, "dy": -3 },
+        { "tile": "prop_planta_pedra_musgo", "of": "obj.praca_arvore_5", "dx": -2, "dy": -1 },
+        { "tile": "prop_planta_flor_amarela", "of": "obj.praca_arvore_5", "dx": 10, "dy": -1, "notIn": ["winter"] },
+        { "tile": "prop_planta_hortensia", "of": "obj.praca_arvore_9", "dx": -12, "dy": 5 },
+        { "tile": "prop_planta_samambaia", "of": "obj.praca_arvore_9", "dx": 27, "dy": 7 },
+        { "tile": "prop_planta_flor_rosa", "of": "obj.praca_arvore_9", "dx": 10, "dy": 13, "notIn": ["winter"] },
+        { "tile": "prop_planta_arbusto_redondo", "of": "obj.praca_arvore_extra_2", "dx": -2, "dy": 5 },
+        { "tile": "prop_planta_margarida", "of": "obj.praca_arvore_extra_2", "dx": 16, "dy": 9, "notIn": ["winter"] },
+        { "tile": "prop_planta_lilas", "of": "obj.praca_arvore_11", "dx": 34, "dy": -4, "flip": true },
+        { "tile": "prop_planta_flores_mistas", "of": "obj.praca_arvore_11", "dx": -34, "dy": -1, "flip": true },
+        { "tile": "prop_planta_grama_espiga", "of": "obj.praca_arvore_11", "dx": 8, "dy": -1 },
+        { "tile": "prop_planta_trevo", "of": "obj.praca_arvore_11", "dx": 58, "dy": -1, "notIn": ["winter"] }
+      ]
+    }
+  }
+}

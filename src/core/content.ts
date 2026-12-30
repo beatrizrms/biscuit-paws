@@ -10,6 +10,7 @@ import { validateCats, type CatDef, type CatsData, type CatSpritesData } from '.
 import { validateFestivals, type FestivalDef, type FestivalsData } from './festival';
 import { validateCrowd, type CrowdDef } from './festivalCrowd';
 import { validateFairSetup, type FairSetupData, type FairSetupParams } from './fairSetup';
+import { validateScenery, type SceneryData } from './scenery';
 import { validateCostume, type CostumeData, type CostumeParams } from './costume';
 import { validatePhoto, type PhotoData, type PhotoParams } from './photo';
 import { cutsceneTexts, validateCutscenes, type CutsceneDef, type CutscenesData } from './cutscene';
@@ -576,6 +577,8 @@ export interface Content {
   fairSetup: FairSetupData;
   /** Concurso de fantasia (data/costume.json). */
   costume: CostumeData;
+  /** Acabamento das cenas ao ar livre (data/scenery.json). */
+  scenery: SceneryData;
   /** Foto perfeita (data/photo.json). */
   photo: PhotoData;
   /** Amizade com os vizinhos e a SocialVilla (data/friendship.json). */
@@ -639,6 +642,8 @@ export interface RawContent {
   festivals: FestivalsData;
   fairSetup: FairSetupData;
   costume: CostumeData;
+  /** Acabamento das cenas ao ar livre (data/scenery.json). */
+  scenery: SceneryData;
   photo: PhotoData;
   friendship: FriendshipData;
 }
@@ -684,7 +689,7 @@ export function buildContent(raw: RawContent): Content {
   return { catalog: raw.catalog, map: home, maps, world: raw.world, items, finishes, painterUnlockFlag: raw.finishes.unlockFlag, construction: raw.finishes.construction, upgrades: raw.items.upgrades ?? NO_UPGRADES, variants: raw.items.variants ?? NO_VARIANTS, marketStages: raw.items.marketStages ?? [], economy: raw.economy, story: raw.story, dialogue: raw.dialogue,
     cats: Object.fromEntries(raw.cats.cats.map((c) => [c.id, c])), catSprites: raw.catSprites, cutscenes: { ...raw.cutscenes.cutscenes, ...raw.cedText.cutscenes }, relationships: raw.relationships,
     shops: raw.shops.shops, icons: raw.icons,
-    npcs: Object.fromEntries(raw.npcs.npcs.map((n) => [n.id, n])), npcWalks: raw.npcs.walks ?? [], npcTalks: raw.npcs.talks ?? [], scripts: raw.scripts.scripts, dayNight: raw.dayNight, recipes: Object.fromEntries(raw.recipes.recipes.map((r) => [r.id, r])), service: raw.service, carry: raw.carry, jobs: Object.fromEntries(raw.jobs.jobs.map((j) => [j.id, j])), jobPoints: Object.fromEntries(raw.jobs.points.map((p) => [p.id, p])), maxActiveJobs: raw.jobs.maxActive, ...(raw.jobs.offersPerDay ? { jobOffersPerDay: raw.jobs.offersPerDay } : {}), news: raw.news, delivery: raw.delivery, health: raw.health, minigames: raw.minigames, business: raw.business, character: raw.character, rooms: raw.rooms, seasons: raw.seasons, adoption: raw.adoption, reputation: raw.reputation, milestones: raw.milestones, festive: raw.festive, requests: raw.requests, catProfiles: raw.catProfiles, clinic: raw.clinic, vetText: raw.vetText, ced: raw.ced, cedText: raw.cedText, arrivals: raw.arrivals, festivals: raw.festivals.festivals, festivalCrowd: raw.festivals.crowd ?? null, ambient: raw.npcs.ambient ?? null, fairSetup: raw.fairSetup, costume: raw.costume, photo: raw.photo, friendship: raw.friendship, facade: raw.finishes.facade ?? null };
+    npcs: Object.fromEntries(raw.npcs.npcs.map((n) => [n.id, n])), npcWalks: raw.npcs.walks ?? [], npcTalks: raw.npcs.talks ?? [], scripts: raw.scripts.scripts, dayNight: raw.dayNight, recipes: Object.fromEntries(raw.recipes.recipes.map((r) => [r.id, r])), service: raw.service, carry: raw.carry, jobs: Object.fromEntries(raw.jobs.jobs.map((j) => [j.id, j])), jobPoints: Object.fromEntries(raw.jobs.points.map((p) => [p.id, p])), maxActiveJobs: raw.jobs.maxActive, ...(raw.jobs.offersPerDay ? { jobOffersPerDay: raw.jobs.offersPerDay } : {}), news: raw.news, delivery: raw.delivery, health: raw.health, minigames: raw.minigames, business: raw.business, character: raw.character, rooms: raw.rooms, seasons: raw.seasons, adoption: raw.adoption, reputation: raw.reputation, milestones: raw.milestones, festive: raw.festive, requests: raw.requests, catProfiles: raw.catProfiles, clinic: raw.clinic, vetText: raw.vetText, ced: raw.ced, cedText: raw.cedText, arrivals: raw.arrivals, festivals: raw.festivals.festivals, festivalCrowd: raw.festivals.crowd ?? null, ambient: raw.npcs.ambient ?? null, fairSetup: raw.fairSetup, scenery: raw.scenery, costume: raw.costume, photo: raw.photo, friendship: raw.friendship, facade: raw.finishes.facade ?? null };
 }
 
 /** Palavras de bastidor que não podem aparecer em textos da jogadora (use "devNote"). */
@@ -873,6 +878,7 @@ export function validateContent(raw: RawContent): string[] {
   for (const tile of raw.world.playerBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: playerBlockTiles: tile "${tile}" não existe`);
   for (const tile of raw.world.catBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: catBlockTiles: tile "${tile}" não existe`);
   errors.push(...validateDayNight(raw.dayNight));
+  errors.push(...validateScenery(raw.scenery, raw.maps, raw.catalog));
   errors.push(...validateLights(raw.dayNight.lightTiles, raw.dayNight.lightsOn, raw.catalog));
   const restore = raw.dayNight.energy.restore;
   for (const t of restore.coffee.tiers) for (const id of t.ingredients) if (!raw.items.items.some((i) => i.id === id)) err(`daynight: energy.restore.coffee: ingrediente "${id}" não existe (nível ${t.name})`);

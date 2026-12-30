@@ -51,6 +51,7 @@ import { t } from '../i18n';
 import { darkness, formatClock, tintAt } from '../../core/time';
 import { ambienceOf } from '../../core/ambience';
 import { AmbienceLayer } from '../AmbienceLayer';
+import { SceneryLayer } from '../SceneryLayer';
 import { catShadow, personShadow } from '../groundShadow';
 import type { Pose } from '../../core/appearance';
 import { poseHoldsTool, poseTexture } from '../playerLook';
@@ -305,6 +306,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private careBubbles!: CareBubbles;
   /** Luz e sombra de ambiente (sombras de contato, parede com piso, luz das janelas, vinheta). */
   private ambience!: AmbienceLayer;
+  private scenery!: SceneryLayer;
   private careNeeds = new Map<string, CareNeed[]>();
   private careCheckedAt = -Infinity;
   private parcelImages: Phaser.GameObjects.Image[] = [];
@@ -401,6 +403,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.session.bus.on('cart.changed', ({ count, total }) => (this.cartNow = { count, total }));
     this.careBubbles = new CareBubbles(this, this.session.content.health.care);
     this.ambience = new AmbienceLayer(this, this.session.content.dayNight.ambience);
+    this.scenery = new SceneryLayer(this);
     this.loadMap(this.session.location());
 
     const K = Phaser.Input.Keyboard.KeyCodes;
@@ -1120,7 +1123,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.mapImages?.destroy(true);
     this.mapImages = this.add.group();
     this.objectImages.clear();
+    // Ao ar livre com acabamento (data/scenery.json), o piso é uma imagem só, já pintada.
+    const painted = this.scenery.setMap(this.map, this.session.mapData(mapId), this.session.season());
     for (const s of this.map.sprites) {
+      if (painted && s.depth === 0) continue;
       const img = addTileImage(this, s.col * ts + (s.dx ?? 0), s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth).setFlipX(!!s.flipX);
       // Sujeira com cor chapada (a teia clara na pedra do porão).
       if (s.fill) img.setTintFill(Phaser.Display.Color.HexStringToColor(s.fill).color);
@@ -2101,6 +2107,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     for (const v of this.customerViews.values()) actors.push(personShadow(v.sprite));
     const daylight = 1 - darkness(tintAt(this.session.state.time, content.dayNight, this.session.season(), false));
     this.ambience.update(actors, daylight);
+    this.scenery.update(actors, daylight, this.session.weather());
   }
 
   private updateDayNight(): void {
@@ -4878,6 +4885,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     cam.centerOn(area.x + area.w / 2, area.y + area.h / 2);
     this.dayNight.refit();
     this.ambience.refit();
+    this.scenery.refit();
   }
 
   /** Volta a câmera de sempre (segue a personagem). */
@@ -4887,6 +4895,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     setupWorldCamera(this);
     this.dayNight.refit();
     this.ambience.refit();
+    this.scenery.refit();
     this.applyCamera();
   }
 

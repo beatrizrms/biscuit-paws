@@ -227,10 +227,10 @@ function legendMaker() {
       obj('arvore_24', 'prop_arvore_jovem_b', [22, 15]),
     ]),
     lights: [
-      { at: [9, 3.45], radius: 46, color: '#ffe2a0' },
-      { at: [22, 3.45], radius: 46, color: '#ffe2a0' },
-      { at: [9, 10.45], radius: 46, color: '#ffe2a0' },
-      { at: [22, 10.45], radius: 46, color: '#ffe2a0' },
+      { at: [9, 4.45], radius: 46, color: '#ffe2a0' },
+      { at: [22, 4.45], radius: 46, color: '#ffe2a0' },
+      { at: [9, 11.45], radius: 46, color: '#ffe2a0' },
+      { at: [22, 11.45], radius: 46, color: '#ffe2a0' },
     ],
     // Entrada e saída por baixo: o caminho da borda de baixo (colunas 14 a 16), andando para baixo, volta para a rua.
     doors: [

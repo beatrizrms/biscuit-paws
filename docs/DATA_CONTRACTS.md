@@ -224,6 +224,12 @@ Itens podem ter `iconImage` (ex.: a chave), `kind: "tool"` (não se compra nem s
 `startMap`: onde um jogo novo começa. `homeMap`: o café, único mapa onde dá para decorar e reformar.
 `sleepMap` é o ponto de extensão para dormir fora de casa (hoje quem faz isso é o porão reformado, pelo cômodo com `sleep`): hoje o fim do dia mostra "Você foi para casa." e ela amanhece em `morning`.
 
+## Acabamento das cenas ao ar livre (`data/scenery.json`)
+Regras em `src/core/scenery.ts` e `src/core/fountain.ts`; desenho em `src/game/SceneryLayer.ts`.
+- `sun`: `dx`, `dy` (para onde vai cada px de altura na sombra), `color`, `alpha`, `weather` (fração do sol em cada clima) e `glow` (a luz quente do canto).
+- `fountains`: tile -> `frames`, `fps`, `streams` (fios), `splashes` (onde a água bate) e `jet`, em px da arte da peça.
+- `maps`: mapa -> `seed`, `ground` (contraste, cores, `rings` em volta de uma peça, `tufts`) e `plants` (`tile` = a planta, que muda com a estação; `of` = id da peça em que ela se encosta; `dx`, `dy` em px do jogo; `flip` = espelhada; `notIn` = estações em que some). Só enfeite: não fecham o caminho. Mudou a peça de lugar, a planta vai junto; tirou a peça do mapa, a conferência acusa.
+
 ## Dia e noite (`data/daynight.json`)
 
 ```jsonc

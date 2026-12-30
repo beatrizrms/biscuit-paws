@@ -54,6 +54,7 @@ import arrivalsJson from '../../data/arrivals.json';
 import festivalsJson from '../../data/festivals.json';
 import fairSetupJson from '../../data/fair_setup.json';
 import costumeJson from '../../data/costume.json';
+import sceneryJson from '../../data/scenery.json';
 import photoJson from '../../data/photo.json';
 import phoneJson from '../../data/phone.json';
 import toolsJson from '../../data/tools.json';
@@ -107,6 +108,7 @@ export const content: Content = buildContent({
   festivals: festivalsJson,
   fairSetup: fairSetupJson,
   costume: costumeJson,
+  scenery: sceneryJson,
   photo: photoJson,
 } as unknown as RawContent);
 

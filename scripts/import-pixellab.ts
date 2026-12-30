@@ -1041,6 +1041,15 @@ const SHEETS: Sheet[] = [
       hw_espantalho: { file: 'lote_halloween/hw_espantalho.png', w: 1, h: 2 },
     },
   },
+  {
+    // Plantas naturais (sem vaso) e árvores altas em canteiro redondo (PixelLab, assets/_pixellab/natureza; decisão 347), para
+    // a rua e a praça: prop_ muda com a estação. A arte é a do verão; as outras saem dela por código.
+    image: 'public/assets/env/street/tile_pixellab_natureza.png',
+    pieces: 'data/tilesets/pixellab_natureza.json',
+    columns: 12,
+    auto: true,
+    layout: { ...naturePieces() },
+  },
 ];
 
 /**
@@ -2042,6 +2051,148 @@ function parkTree(name: string, w: number, h: number, suffix: string, spring: Re
     [`spring_${id}`]: { file: '', w, h, build: season(spring) },
     [`autumn_${id}`]: { file: '', w, h, build: season(autumn) },
   };
+}
+
+// ---------- Plantas naturais e árvores altas (assets/_pixellab/natureza/pronto) ----------
+
+/** A peça de verão: encostada no chão, com a base (e não a copa, que pode pender para um lado) no meio. */
+function planted(name: string, w: number, h: number): PNG {
+  const src = readPng(`${SRC}/natureza/pronto/${name}.png`);
+  const span = (rows: number): [number, number, number] => {
+    let x0 = src.width, x1 = -1, y1 = -1;
+    for (let y = src.height - 1; y >= 0 && (y1 < 0 || y > y1 - rows); y--) for (let x = 0; x < src.width; x++) {
+      if (src.data[(y * src.width + x) * 4 + 3]! <= 40) continue;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    return [x0, x1, y1];
+  };
+  const [x0, x1, y1] = span(Infinity);
+  const [b0, b1] = span(h > 2 ? 40 : Infinity);
+  const out = blank(w * TS, h * TS);
+  if (x1 - x0 >= out.width) throw new Error(`natureza/${name}: não cabe em ${w} tiles de largura`);
+  const dx = Math.max(-x0, Math.min(out.width - 1 - x1, Math.round((out.width - 1 - b0 - b1) / 2)));
+  const dy = out.height - 3 - y1;
+  for (let y = 0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = (y * src.width + x) * 4;
+    if (src.data[i + 3]! <= 40) continue;
+    if (y + dy < 0) throw new Error(`natureza/${name}: não cabe em ${h} tiles de altura`);
+    src.data.copy(out.data, ((y + dy) * out.width + x + dx) * 4, i, i + 4);
+  }
+  return out;
+}
+
+/** Troca as cores só acima da base (`keep` linhas); sem `keep`, na peça toda. */
+function tintAbove(png: PNG, rc: Recolor[], keep: number): PNG {
+  const top = blank(png.width, png.height - keep);
+  top.data.set(png.data.subarray(0, top.data.length));
+  recolor(top, rc);
+  png.data.set(top.data, 0);
+  return png;
+}
+
+/** Neve salpicada: os `part` px mais claros da folhagem (onde bate a luz) ficam brancos, menos perto da base. */
+function dusted(png: PNG, part: number, keep: number): PNG {
+  const at: [number, number][] = [];
+  for (let y = 0; y < png.height - keep; y++) for (let x = 0; x < png.width; x++) {
+    const i = (y * png.width + x) * 4;
+    if (!png.data[i + 3]) continue;
+    const [h, s, l] = rgbToHsl(png.data[i]!, png.data[i + 1]!, png.data[i + 2]!);
+    if (s >= 0.06 && h > 50 && h < 200) at.push([i, l]);
+  }
+  at.sort((a, b) => b[1] - a[1]);
+  const n = Math.floor(at.length * part);
+  at.slice(0, n).forEach(([i], k) => png.data.set(k < n * 0.6 ? [246, 250, 254] : [212, 226, 240], i));
+  return png;
+}
+
+/** Neve no canteiro redondo de pedra: a terra coberta e a luz da borda branca (o tronco e as raízes ficam). */
+function snowBed(png: PNG): PNG {
+  const [cx, cy] = [png.width / 2, png.height - 53];
+  for (let y = png.height - 80; y < png.height; y++) for (let x = 0; x < png.width; x++) {
+    const i = (y * png.width + x) * 4;
+    if (!png.data[i + 3]) continue;
+    const [h, , l] = rgbToHsl(png.data[i]!, png.data[i + 1]!, png.data[i + 2]!);
+    const soil = ((x - cx) / 38) ** 2 + ((y - cy) / 20) ** 2 < 1;
+    if (soil && ((x - cx) / 24) ** 2 + ((y - cy - 2) / 11) ** 2 > 1 && (l < 0.34 || h > 48)) plot(png, x, y, (x * 7 + y * 13) % 17 ? [240, 245, 251] : [214, 226, 240]);
+    else if (!soil && l > 0.68) plot(png, x, y, [248, 251, 255]);
+  }
+  return png;
+}
+
+type NatureKind = {
+  w: number;
+  h: number;
+  /** Primavera e outono: o que muda da arte de verão (null: nada). */
+  spring: Recolor[] | null;
+  autumn: Recolor[] | null;
+  /** Flor (matizes fora do verde) que some no inverno. */
+  flower?: boolean;
+};
+
+/** As 32 peças, nas 4 estações: summer_ é a arte, e o nome sem prefixo é o inverno (verde apagado, sem flor, com neve). */
+function naturePieces(): Record<string, Piece> {
+  /** Linhas da base (o canteiro de pedra) que não mudam de cor com a copa. */
+  const PLANTER = 82;
+  const LEAF: [number, number] = [48, 200];
+  const PETAL: [number, number] = [200, 48];
+  const leaf = (hue: number, sat: number, light: number): Recolor => ({ from: LEAF, hue, sat, light });
+  const petal = (hue: number, sat: number, light: number): Recolor => ({ from: PETAL, hue, sat, light });
+  const fresh = (hue: number): Recolor[] => [leaf(hue, 1.05, 0.05)];
+  const kinds: Record<string, NatureKind> = {
+    arvore_alta_redonda: { w: 3, h: 4, spring: [leaf(345, 0.75, 0.2)], autumn: [leaf(26, 0.95, 0.02)] },
+    arvore_alta_oval: { w: 3, h: 4, spring: fresh(92), autumn: [leaf(12, 0.95, 0.02)] },
+    arvore_alta_pinheiro: { w: 3, h: 4, spring: null, autumn: null },
+    arvore_alta_choupo: { w: 3, h: 4, spring: fresh(82), autumn: [leaf(46, 1.25, 0.04)] },
+    arvore_alta_guarda_chuva: { w: 3, h: 4, spring: [leaf(8, 0.75, 0.2)], autumn: [leaf(18, 1.15, 0.03)] },
+    arvore_alta_salgueiro: { w: 3, h: 4, spring: fresh(86), autumn: [leaf(52, 1.05, 0)] },
+    planta_canteiro_arbustos: { w: 2, h: 2, spring: null, autumn: [leaf(34, 0.8, 0)] },
+    planta_canteiro_flores: { w: 2, h: 2, spring: null, autumn: [leaf(62, 0.85, 0)] },
+    planta_moita_larga: { w: 2, h: 2, spring: fresh(134), autumn: [leaf(92, 0.8, -0.01)] },
+    planta_hortensia: { w: 2, h: 2, spring: null, autumn: [leaf(74, 0.8, -0.02), petal(342, 0.75, -0.08)], flower: true },
+    planta_roseira: { w: 2, h: 2, spring: null, autumn: [leaf(44, 0.9, 0)], flower: true },
+    planta_azaleia: { w: 2, h: 2, spring: null, autumn: [leaf(24, 0.9, -0.03), petal(18, 0.8, -0.12)], flower: true },
+    planta_lilas: { w: 2, h: 2, spring: null, autumn: [leaf(56, 0.85, 0), petal(36, 0.7, -0.12)], flower: true },
+    planta_capim_pluma: { w: 2, h: 2, spring: fresh(78), autumn: [leaf(48, 1.05, 0)] },
+    planta_samambaia_grande: { w: 2, h: 2, spring: fresh(104), autumn: [leaf(30, 1.05, 0)] },
+    planta_flores_mistas: { w: 2, h: 2, spring: null, autumn: [leaf(58, 0.85, 0)], flower: true },
+    planta_grama_baixa: { w: 1, h: 1, spring: null, autumn: [leaf(56, 0.9, 0.02)] },
+    planta_grama_media: { w: 1, h: 1, spring: null, autumn: [leaf(64, 0.85, 0)] },
+    planta_grama_espiga: { w: 1, h: 1, spring: null, autumn: [leaf(46, 0.95, 0.04)] },
+    planta_grama_longa: { w: 1, h: 1, spring: null, autumn: [leaf(78, 0.7, 0)] },
+    planta_samambaia: { w: 1, h: 1, spring: null, autumn: [leaf(32, 1, 0)] },
+    planta_trevo: { w: 1, h: 1, spring: null, autumn: [leaf(92, 0.7, -0.02)] },
+    planta_margarida: { w: 1, h: 1, spring: null, autumn: [leaf(66, 0.85, 0)], flower: true },
+    planta_lavanda: { w: 1, h: 1, spring: null, autumn: [leaf(72, 0.8, 0), petal(270, 0.45, -0.02)], flower: true },
+    planta_flor_rosa: { w: 1, h: 1, spring: null, autumn: [leaf(64, 0.85, 0), petal(14, 1, -0.06)], flower: true },
+    planta_flor_amarela: { w: 1, h: 1, spring: null, autumn: [{ from: [60, 200], hue: 66, sat: 0.85 }, { from: [200, 60], hue: 24, sat: 1, light: -0.04 }], flower: true },
+    planta_arbusto_redondo: { w: 1, h: 1, spring: null, autumn: [leaf(38, 0.95, 0.02)] },
+    planta_arbusto_florido: { w: 1, h: 1, spring: null, autumn: [leaf(14, 0.85, 0)], flower: true },
+    planta_folha_larga: { w: 1, h: 1, spring: null, autumn: [leaf(52, 0.9, 0.02)] },
+    planta_pedra_musgo: { w: 1, h: 1, spring: null, autumn: [leaf(58, 0.8, -0.02)] },
+    planta_cogumelo: { w: 1, h: 1, spring: null, autumn: [leaf(58, 0.85, 0)] },
+    planta_hera: { w: 1, h: 1, spring: null, autumn: [leaf(8, 0.9, 0.04)] },
+  };
+  const files: Record<string, string> = { planta_canteiro_flores: 'canteiro_capim' };
+  const out: Record<string, Piece> = {};
+  Object.entries(kinds).forEach(([name, k], n) => {
+    const file = files[name] ?? name.replace(/^arvore_alta_/, 'arvore_').replace(/^planta_/, '');
+    const keep = k.h > 2 ? PLANTER : 0;
+    const summer = () => planted(file, k.w, k.h);
+    const tinted = (rc: Recolor[]) => ({ file: '', w: k.w, h: k.h, build: () => tintAbove(summer(), rc, keep) });
+    // O pinheiro continua verde no inverno; o resto fica apagado, e a flor vira folha.
+    const pine = name.endsWith('pinheiro');
+    const cold = [...(pine ? [] : [leaf(118, 0.4, -0.06)]), ...(k.flower ? [petal(96, 0.3, -0.16)] : name.startsWith('planta_canteiro') ? [{ from: [250, 14] as [number, number], hue: 96, sat: 0.3, light: -0.16 }] : [])];
+    const winter = () => {
+      const png = withSnow(dusted(tintAbove(summer(), cold, keep), pine ? 0.3 : 0.14, keep || 6), 61 + n, k.h > 2 ? 6 : k.w > 1 ? 7 : 4);
+      return keep ? snowBed(png) : png;
+    };
+    const id = `prop_${name}`;
+    out[id] = { file: '', w: k.w, h: k.h, build: winter };
+    out[`summer_${id}`] = { file: '', w: k.w, h: k.h, build: summer, ...(k.spring ? {} : { aliases: [`spring_${id}`, ...(k.autumn ? [] : [`autumn_${id}`])] }) };
+    if (k.spring) out[`spring_${id}`] = tinted(k.spring);
+    if (k.autumn) out[`autumn_${id}`] = tinted(k.autumn);
+  });
+  return out;
 }
 
 /** Uma linha do muro do beco: a última coluna veio com o contorno cinza; repete a vizinha para os tijolos emendarem. */
