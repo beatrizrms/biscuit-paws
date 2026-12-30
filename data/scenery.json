@@ -88,13 +88,14 @@
       "ground": {
         "kinds": { "yard_grama": 1, "yard_pedra": -1 },
         "stone": [206, 190, 164],
+        "lawn": { "tile": "ground_gramado", "contrast": 1.3, "color": { "spring": [124, 162, 72], "summer": [106, 150, 64], "autumn": [146, 148, 68], "winter": [128, 156, 96] } },
         "stoneContrast": 1,
         "grassContrast": 0.5,
         "stoneTint": [1, 1, 1],
         "rim": [0.86, 0.86, 0.8],
-        "grass": { "shade": [0.84, 0.93, 0.9], "light": [1.1, 1.06, 0.88] },
+        "grass": { "shade": [0.86, 0.92, 0.94], "light": [1.1, 1.06, 0.92] },
         "seasons": { "winter": { "shade": [0.9, 0.95, 0.97], "light": [1.03, 1.03, 0.98] } },
-        "tufts": { "edge": 26, "open": 170, "flat": true, "noTufts": ["winter"] }
+        "tufts": { "edge": 26, "open": 40, "flat": true, "noTufts": ["winter"] }
       },
       "beds": {
         "soil": { "default": [96, 66, 48], "winter": [240, 245, 251] },
@@ -137,11 +138,12 @@
     "map.praca": {
       "seed": 9,
       "ground": {
+        "lawn": { "tile": "ground_gramado", "contrast": 1.3, "color": { "spring": [124, 162, 72], "summer": [106, 150, 64], "autumn": [146, 148, 68] } },
         "stoneContrast": 0.42,
         "grassContrast": 0.55,
         "stoneTint": [1.05, 1, 0.93],
         "rim": [0.8, 0.83, 0.72],
-        "grass": { "shade": [0.8, 0.9, 0.9], "light": [1.13, 1.07, 0.84] },
+        "grass": { "shade": [0.86, 0.92, 0.94], "light": [1.1, 1.06, 0.92] },
         "seasons": {
           "winter": { "shade": [0.93, 0.96, 1], "light": [1.04, 1.03, 1.01], "rim": [0.86, 0.87, 0.92] }
         },

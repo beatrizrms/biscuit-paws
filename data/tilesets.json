@@ -1026,6 +1026,14 @@
       }
     },
     {
+      "id": "pixellab_gramado",
+      "image": "assets/env/street/tile_pixellab_gramado.png",
+      "pieces": "pixellab_gramado.json",
+      "prefix": "",
+      "layer": "floor",
+      "solid": false
+    },
+    {
       "id": "pixellab_arvores_rua",
       "image": "assets/env/street/tile_pixellab_arvores_rua.png",
       "pieces": "pixellab_arvores_rua.json",

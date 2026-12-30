@@ -127,7 +127,8 @@ export class SceneryLayer {
     const top = (this.horizon(map, cfg) - oy) * RES;
     const all = groundCells(data, cfg.ground.kinds);
     const cells = Int8Array.from({ length: region.cols * region.rows }, (_, i) => all[(region.r + Math.floor(i / region.cols)) * map.cols + region.c + (i % region.cols)]!);
-    const ground = paintGround({ px: image.data, w, h, cells, cell: ts * RES, top, res: RES, center: at ? [at[0] - ox, at[1] - oy + (ring.dy ?? 0)] : null }, cfg.ground, season, rng);
+    const lawn = cfg.ground.lawn?.color[season] ? this.tileArt(cfg.ground.lawn.tile) : null;
+    const ground = paintGround({ lawn, px: image.data, w, h, cells, cell: ts * RES, top, res: RES, center: at ? [at[0] - ox, at[1] - oy + (ring.dy ?? 0)] : null }, cfg.ground, season, rng);
     this.plants = [];
     const tufts = cfg.ground.tufts;
     if (tufts && !tufts.noTufts?.includes(season)) {
@@ -182,14 +183,21 @@ export class SceneryLayer {
     const { catalog, seasons } = content;
     // O jardim fica dentro do mapa do café, que não muda com a estação: lá valem as regras da rua.
     const cfg = seasons.maps[mapId] ?? seasons.maps['map.street'];
-    const def = catalog.tiles[(cfg && seasonalTile(cfg, season, seasons.base, tile, (t) => !!catalog.tiles[t])) ?? tile];
+    const art = this.tileArt((cfg && seasonalTile(cfg, season, seasons.base, tile, (t) => !!catalog.tiles[t])) ?? tile);
+    return art && trimmed(art, flip);
+  }
+
+  /** Os px de um tile inteiro. */
+  private tileArt(tile: string): Pixels | null {
+    const { catalog } = content;
+    const def = catalog.tiles[tile];
     if (!def) return null;
     const size = content.catalog.tileSize * RES;
     const [w, h] = [def.w * size, def.h * size];
     const [, ctx] = makeCanvas(w, h);
     if (!ctx) return null;
     for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) this.drawCell(ctx, { sheet: def.sheet, frame: frameOf(catalog, def, dx, dy) }, dx * size, dy * size, size);
-    return trimmed({ w, h, px: ctx.getImageData(0, 0, w, h).data }, flip);
+    return { w, h, px: ctx.getImageData(0, 0, w, h).data };
   }
 
   /** Todas as plantas numa folha só (um desenho para a placa de vídeo). */

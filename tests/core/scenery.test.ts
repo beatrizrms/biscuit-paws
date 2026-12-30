@@ -117,6 +117,18 @@ describe('acabamento das cenas ao ar livre', () => {
     }
   });
 
+  it('o gramado usa o desenho novo na cor da estação; sem cor (neve), fica o piso do mapa', () => {
+    const art = { w: 4, h: 4, px: Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 4 === 3 ? 255 : (i >> 2) % 2 ? 90 : 70)) };
+    const cfg: GroundConfig = { stoneContrast: 1, grassContrast: 1, stoneTint: [1, 1, 1], rim: [1, 1, 1], grass: { shade: [1, 1, 1], light: [1, 1, 1] }, lawn: { tile: 'x', contrast: 1, color: { summer: [100, 150, 60] } } };
+    const run = (season: string) => {
+      const px = Uint8ClampedArray.from({ length: 64 * 64 * 4 }, (_, i) => [40, 200, 40, 255][i % 4]!);
+      return paintGround({ px, w: 64, h: 64, cells: new Int8Array(4).fill(1), cell: 32, top: 0, res: 1, center: null, lawn: art }, cfg, season, createRng(1)).grass.map(Math.round);
+    };
+    expect(run('summer')).toEqual([100, 150, 60]);
+    expect(run('winter')).toEqual([40, 200, 40]);
+    for (const m of Object.values(scenery.maps)) if (m.ground.lawn) expect(catalog.tiles[m.ground.lawn.tile]).toMatchObject({ w: 4, h: 4 });
+  });
+
   it('peça que mudou de lugar leva o que está encostado nela; a que saiu do mapa leva junto, sem erro', () => {
     const moved = { ...praca, objects: praca.objects.map((o) => (o.id === 'obj.praca_poste_1' ? { ...o, at: [o.at[0] + 1, o.at[1]] as [number, number] } : o)) };
     expect(baseOf(moved, catalog, 'obj.praca_poste_1')![0] - baseOf(praca, catalog, 'obj.praca_poste_1')![0]).toBe(32);

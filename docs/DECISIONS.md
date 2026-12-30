@@ -1725,3 +1725,10 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - **`base` no catálogo:** as colunas da peça que tocam o chão. Só elas fecham o caminho e ocupam o lugar; a copa pode ficar na frente das casas e por cima de um banco.
 - O topo da copa se repete entre elas, porque a primeira árvore inteira serviu de referência de estilo. Ela aceitou. Da próxima vez, usar só um recorte.
 - Não estão em mapa nenhum: o lugar é escolha dela. As árvores antigas continuam no catálogo, como árvores pequenas.
+
+## 352. Gramado natural no jardim e na praça (30/12/2026)
+
+- Queixa dela: a grama do jardim parecia falsa. Era um desenho de 1 tile repetido, com as mesmas folhinhas no mesmo lugar.
+- Um desenho novo de 4 x 4 tiles (10 gerações no PixelLab), nos verdes das árvores de rua. O chão usa pedaços diferentes dele em cada mancha, para o mesmo tufo não voltar em fila.
+- A cor do gramado é dado, uma por estação (`lawn.color` em `data/scenery.json`), igual nos dois lugares. Na praça, no inverno, continua o piso de neve.
+- Só no jardim já reformado. O piso antigo segue no mapa: é ele que aparece no editor de cena.

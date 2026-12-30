@@ -1060,6 +1060,15 @@ const SHEETS: Sheet[] = [
     auto: true,
     layout: { ...streetTrees() },
   },
+  {
+    // Gramado (PixelLab, assets/_pixellab/gramado; decisão 352): um pedaço de 4 x 4 que se repete sem emenda. O jogo
+    // só usa o desenho; a cor vem da grama de cada estação (core/scenery.ts: lawnField).
+    image: 'public/assets/env/street/tile_pixellab_gramado.png',
+    pieces: 'data/tilesets/pixellab_gramado.json',
+    columns: 4,
+    auto: true,
+    layout: { ground_gramado: { file: 'gramado/gramado.png', w: 4, h: 4 } },
+  },
 ];
 
 /**

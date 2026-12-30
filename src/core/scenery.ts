@@ -27,6 +27,8 @@ export interface GroundTint {
 }
 
 export interface GroundConfig {
+  /** Desenho da grama (um tile grande que se repete); `color`: a cor média dele em cada estação (sem ela, fica o piso do mapa: neve). */
+  lawn?: { tile: string; contrast: number; color: Record<string, Rgb> };
   /** Quanto do contraste do desenho fica (1 = como na arte). */
   stoneContrast: number;
   grassContrast: number;
@@ -195,6 +197,8 @@ export interface GroundInput {
   res: number;
   /** Centro dos anéis, em px do jogo. */
   center: [number, number] | null;
+  /** O desenho do gramado (GroundConfig.lawn), se já carregou. */
+  lawn?: Pixels | null;
 }
 
 export interface GroundResult {
@@ -206,6 +210,27 @@ export interface GroundResult {
 }
 
 /** Pinta o chão: menos contraste, manchas largas de luz, anéis de laje e a beira da grama mais escura. */
+/**
+ * Troca um px pelo do gramado, sem carimbo: cada mancha do chão usa um pedaço diferente do desenho (que se repete sem
+ * emenda), então o mesmo tufo não volta em fila.
+ */
+function lawnField(art: Pixels, contrast: number, grass: number[], rng: Rng, w: number, h: number, res: number): (px: Uint8ClampedArray, p: number, x: number, y: number) => void {
+  const PATCHES = 7;
+  const mean = [0, 1, 2].map((c) => {
+    let sum = 0;
+    for (let i = c; i < art.px.length; i += 4) sum += art.px[i]!;
+    return sum / (art.w * art.h);
+  });
+  const [hw, hh] = [Math.ceil(w / 2), Math.ceil(h / 2)];
+  const noise = softNoise(rng, hw, hh, 22 * res);
+  const shifts = Array.from({ length: PATCHES }, () => [rng.int(0, art.w - 1), rng.int(0, art.h - 1)] as const);
+  return (px, p, x, y) => {
+    const [sx, sy] = shifts[Math.min(PATCHES - 1, Math.floor(noise[(y >> 1) * hw + (x >> 1)]! * PATCHES))]!;
+    const i = (((y + sy) % art.h) * art.w + ((x + sx) % art.w)) * 4;
+    for (let c = 0; c < 3; c++) px[p + c] = grass[c]! + (art.px[i + c]! - mean[c]!) * contrast;
+  };
+}
+
 export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, rng: Rng): GroundResult {
   const { px, w, h, cell, top, res } = g;
   const tint: GroundTint = { ...cfg.grass, ...cfg.seasons?.[season] };
@@ -225,7 +250,12 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
   }
   const mean = sum.map((s) => [0, 1, 2].map((c) => s[c]! / Math.max(1, s[3]!)));
   if (cfg.stone) mean[0] = cfg.stone;
-  const [ms, mg] = mean as [number[], number[]];
+  const color = cfg.lawn?.color[season];
+  const drawn = g.lawn && color ? { art: g.lawn, color } : null;
+  const ms = mean[0]!;
+  const old = mean[1]!;
+  // O gramado troca o desenho e a cor da grama do piso.
+  const mg = drawn?.color ?? old;
   // O que é macio (a beira arredondada, a distância dela, as manchas de luz) é calculado na metade do tamanho.
   const hw = Math.ceil(w / 2);
   const hh = Math.ceil(h / 2);
@@ -237,7 +267,7 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
       else {
         const p = (y * 2 * w + x * 2) * 4;
         let closer = 0;
-        for (let c = 0; c < 3; c++) closer += (px[p + c]! - ms[c]!) ** 2 - (px[p + c]! - mg[c]!) ** 2;
+        for (let c = 0; c < 3; c++) closer += (px[p + c]! - ms[c]!) ** 2 - (px[p + c]! - old[c]!) ** 2;
         mask[y * hw + x] = closer > 0 ? 1 : 0;
       }
     }
@@ -260,6 +290,7 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
   const table = (color: (v: number, c: number, q: number, rim: boolean) => number) =>
     Uint8ClampedArray.from({ length: STEPS * 2 * 3 * 256 }, (_, k) => color(k & 255, (k >> 8) % 3, Math.floor(k / 1536) / STEPS, Math.floor(k / 768) % 2 === 1));
   const grassOf = table((v, c, q, rim) => (mg[c]! + (v - mg[c]!) * cfg.grassContrast) * ((1 - q) * tint.shade[c]! + q * tint.light[c]!) * (rim ? 0.85 : 1));
+  const lawn = drawn && cfg.lawn ? lawnField(drawn.art, cfg.lawn.contrast, mg, rng, w, h, res) : null;
   const stoneOf = table((v, c, q, rim) => (ms[c]! + (v - ms[c]!) * cfg.stoneContrast) * cfg.stoneTint[c]! * (0.93 + 0.12 * q) * (rim ? rimTint[c]! : 1));
   for (let y = top; y < h; y++) {
     const dy = (y - cy) * squash;
@@ -273,6 +304,7 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
       if (mask[m]) {
         const rim = nr < 0.72;
         const o = (q * 2 + (rim ? 1 : 0)) * 768;
+        if (lawn) lawn(px, p, x, y);
         px[p] = grassOf[o + px[p]!]!;
         px[p + 1] = grassOf[o + 256 + px[p + 1]!]!;
         px[p + 2] = grassOf[o + 512 + px[p + 2]!]!;
@@ -446,6 +478,7 @@ export function validateScenery(data: SceneryData, maps: readonly MapData[], cat
     for (const p of [...m.plants, ...(m.beds?.list ?? [])]) {
       if (!p.of === !p.at) err(`"${id}": planta ou canteiro precisa de "of" ou "at" (um só)`);
     }
+    if (m.ground.lawn && !catalog.tiles[m.ground.lawn.tile]) err(`"${id}": o gramado "${m.ground.lawn.tile}" não existe`);
     for (const p of m.plants) {
       if (!catalog.tiles[p.tile]) err(`"${id}": a planta "${p.tile}" não existe`);
     }
