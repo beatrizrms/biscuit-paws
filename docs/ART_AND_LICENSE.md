@@ -96,7 +96,7 @@ Comidas e bebidas têm fundo transparente e ficam centradas no tile: colocar sob
 
 ## Personagem
 Manequim do PixelLab com roupa e cabelo em camadas (decisões 077, 083 e 087), em `public/assets/characters/player_mannequin/` (de `npm run mannequin`): quadros de **80 x 128** em **64 px por tile** (resolução 2), 4 colunas x 4 linhas (`down`, `left`, `right`, `up`). Peças: 6 roupas e 10 penteados, cada um com caminhada, parada, bandeja, colo e ação; só pele e cabelo mudam de cor. Os originais e os personagens do PixelLab (cor-chave verde nos cabelos) ficam em `assets/_pixellab/personagens/protagonista/manequim/`.
-O pacote antigo `personagem_principal` (camadas de 32 x 64, decisão 045) saiu do jogo; o original continua em `assets/_originais_pacotes/personagem_principal/`.
+O pacote antigo `personagem_principal` (camadas de 32 x 64, decisão 045) saiu do jogo; o original saiu do projeto em 30/12/2026 (zip guardado fora dele).
 A folha provisória antiga (`mulher_placeholder_32x64.png`) saiu do jogo e está guardada em `assets/_fora_do_jogo/characters/`.
 Humanos na grade de 32 px devem ter 32 x 48 ou 32 x 64.
 
