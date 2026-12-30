@@ -8,10 +8,10 @@
   },
   "legend": {
     "P": "wall_plaster_old",
-    "R": "wall_wainscot_old",
+    "R": "wall_wainscot_sage_old",
     "X": "floor_wood_old",
     "M": "floor_oak_old",
-    "D": "room_parede_divisoria",
+    "D": "trim_divider_old",
     "q": "ph_basement_wall",
     "w": "ph_basement_wall",
     "f": "ph_basement_floor",
@@ -59,6 +59,7 @@
         1,
         0
       ],
+      "drop": 5,
       "curtainOpen": "ph_window_open",
       "curtainOvergrown": {
         "room": "room.backyard",
@@ -72,6 +73,7 @@
         10,
         0
       ],
+      "drop": 5,
       "curtainOpen": "ph_window_open",
       "curtainOvergrown": {
         "room": "room.backyard",
@@ -263,6 +265,7 @@
         10,
         0
       ],
+      "lift": -5,
       "tags": [
         "web"
       ]
@@ -984,6 +987,33 @@
       ]
     }
   ],
+  "trims": [
+    {"id": "trim.crown", "tile": "trim_crown_old", "at": [0, 0], "repeat": [16, 1]},
+    {"id": "trim.ivy", "tile": "trim_ivy", "at": [0, 0], "dx": 8, "when": {"repaired": "inside"}},
+    {"id": "trim.side_left", "tile": "trim_side_old", "at": [-1, 0], "repeat": [1, 11], "dx": 15},
+    {"id": "trim.corner_left", "tile": "trim_corner_old", "at": [-1, 11], "dx": 15},
+    {"id": "trim.bottom", "tile": "trim_bottom_old", "at": [0, 11], "repeat": [13, 1]},
+    {"id": "trim.bottom_end_right", "tile": "trim_bottom_end_right_old", "at": [13, 11]},
+    {"id": "trim.sill", "tile": "trim_sill_old", "at": [14, 11]},
+    {"id": "trim.bottom_end_left", "tile": "trim_bottom_end_left_old", "at": [15, 11]},
+    {"id": "trim.divider_foot", "tile": "trim_divider_foot_old", "at": [16, 11]},
+    {"id": "trim.pillar_left", "tile": "trim_pillar_old", "at": [-1, 0], "dx": 27, "front": true},
+    {"id": "trim.pillar_right", "tile": "trim_pillar_old", "at": [15, 0], "dx": 24, "front": true}
+  ],
+  "renewed": {
+    "wall_wainscot_sage_old": "wall_wainscot_sage",
+    "trim_crown_old": "trim_crown",
+    "trim_side_old": "trim_side",
+    "trim_corner_old": "trim_corner",
+    "trim_bottom_old": "trim_bottom",
+    "trim_bottom_end_right_old": "trim_bottom_end_right",
+    "trim_sill_old": "trim_sill",
+    "trim_bottom_end_left_old": "trim_bottom_end_left",
+    "trim_divider_foot_old": "trim_divider_foot",
+    "trim_divider_old": "trim_divider",
+    "trim_pillar_old": "trim_pillar"
+  },
+  "margin": { "left": 17, "bottom": 8 },
   "surfaces": [
     {
       "id": "surface.wallpaper",

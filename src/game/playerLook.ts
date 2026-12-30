@@ -1,5 +1,5 @@
 // Desenha a personagem (decisões 077, 083 e 087): o manequim com a roupa (figura inteira + máscara da pele) e o
-// cabelo por cima. Cabelo, sobrancelha e olhos já vêm prontos em cada cor (decisão 332); só a pele é pintada aqui. Uma folha por animação (4 colunas; linhas baixo,
+// cabelo por cima. Cabelo, sobrancelha e olhos já vêm prontos em cada cor (decisão 333); só a pele é pintada aqui. Uma folha por animação (4 colunas; linhas baixo,
 // esquerda, direita, cima). As regras (quais peças, quais cores) moram em src/core/appearance.ts.
 import Phaser from 'phaser';
 import { layerPieces, layerRamps, POSES, type Appearance, type Pose } from '../core/appearance';

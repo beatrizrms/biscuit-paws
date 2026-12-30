@@ -50,8 +50,11 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(npcTexture(npc.id), npc.sheet, { frameWidth: npc.frameWidth, frameHeight: npc.frameHeight });
     }
     this.load.image('broom', broom.image);
-    // Folha do clima de vento (arte de 64 px; sem ela, o WeatherLayer desenha uma).
+    // Partículas do clima (arte de 64 px: a folha do vento, o risco da chuva e o floco de neve; sem elas, o WeatherLayer
+    // desenha as suas).
     this.load.image('weather-leaf', 'assets/fx/weather_leaf.png');
+    this.load.image('weather-streak', 'assets/fx/weather_rain.png');
+    this.load.image('weather-flake', 'assets/fx/weather_snow.png');
     this.load.image('broom_hold', broom.hold.image);
     this.load.image('emotes', emotes.image);
     for (const [name, path] of Object.entries(emotes.hd ?? {})) this.load.image(`emote_hd:${name}`, path);
@@ -79,7 +82,6 @@ export class BootScene extends Phaser.Scene {
     art.bubble.waiting.forEach((p, i) => this.load.image(`bubble_wait_${i}`, p));
     art.progress.forEach((p, i) => this.load.image(`progress_${i}`, p));
     art.readyMarker.forEach((p, i) => this.load.image(`ready_${i}`, p));
-    this.load.spritesheet('dishes16', art.dishes.image, { frameWidth: art.dishes.tile, frameHeight: art.dishes.tile });
     for (const sheet of tilesetsJson.sheets) {
       if ('animation' in sheet) {
         const size = sheetFrameSize(sheet.id);

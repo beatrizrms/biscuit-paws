@@ -1425,6 +1425,24 @@ Consequência:
 - Save: `stats.totals.recipes` conta as receitas servidas a partir de agora, sem mudar a versão. Saves antigos começam do zero.
 - Arte ainda pendente (`PLACEHOLDER(arte)`): a lata usa o ícone da lata de chá, a foto usa o quadro de gatinho e o pão usa o ícone do pão.
 
+## 318. Pendências de arte trocadas (dez/2026)
+
+Motivo: a lista do `grep "PLACEHOLDER(arte)"` e das peças provisórias (plano em `assets/_pixellab/PLANO_PENDENTES_2026-12.md`). Cada passo foi aprovado por ela: 3 passos, 53 gerações do Pro Flash, 1 imagem por item, com o pote do lote 01 como estilo (o balão, com os alertas do Gato em fuga). Peças e escolhas em `assets/_pixellab/pendentes_dez/` (`escolhas.json`).
+
+Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos ícones e na foto):
+- `npm run pixellab` leva tudo para `public/assets`:
+  - Ícones da folha de 64 px: `lata_receitas` (`item.antonio_recipe_tin`), `pao_antonio` (`recipe.antonio_bread`) e `chocolate_quente_mix` (`item.hot_chocolate_mix`).
+  - Ponto de ônibus, cartaz e fita da inauguração: geradas também aqui, mas no jogo ficaram as de 30/12 (folha `pixellab_inauguracao`; as daqui foram apagadas), que combinam com os postes da rua.
+  - Folha nova `pixellab_pendentes` (parede): `decor_foto_antonio`, o tile da foto do seu Antônio (`item.antonio_photo`). Ela ficou com as florzinhas no canto do quadro.
+  - Peças soltas:
+    - o carrinho do Market (`ui/quick/market.png`), pronto para quando o Market for para o losango; o desenho por código fica de reserva;
+    - o balão "Fuzzzz!" (`minigames/trust/hiss_bubble.png`), na meia escala; o balão só amplia se o texto não couber;
+    - a chuva e a neve (`fx/weather_rain.png`, `weather_snow.png`): desenhos à mão em branco, porque o jogo tinge pela cor do clima, com 1 quadro só, porque as partículas não animam.
+  - Ícone do app: a xícara com o gatinho sobre um disco rosa por código (a arte veio sem o fundo), em `ui/app/app_icon_512.png` (4x) e `app_icon_180.png` (apple-touch-icon, fundo rosa cheio). O `index.html` e o manifesto apontam para eles, e o SVG fica de reserva.
+- A neve automática do inverno (`seasons.json: snowCaps.skip`) pula o ponto de ônibus. Na placa redonda, ela cobria o desenho do ônibus.
+- Saíram os comentários `PLACEHOLDER(arte)` resolvidos ou desatualizados: pegadas, mãozinha da barra, ícones do clima e janela com galhos. Fica só a pose sentada no sofá.
+- Fica para depois: a ilustração do "Mapa da vila" (etapa B da CED) e os retratos das famílias no match de adoção (opcional).
+
 ## 319. Protagonista v2 no jogo (dez/2026)
 - A protagonista do jogo passa a ser a v2 do PixelLab (`assets/_pixellab/personagens/protagonista_v2/feminina`, o download do guarda-roupa com as edições dela no editor de pixels). `npm run mannequin` foi reescrito para montar as folhas a partir das camadas separadas:
   - **roupa** = corpo + a peça por cima;
@@ -1515,17 +1533,38 @@ Consequência:
 - Ação (`work`) de lado: a cabeça, o pescoço e o cabelo são os da parada, encaixados nos ombros de cada quadro; antes o pescoço curvava demais. A gola do casaco caramelo foi acertada.
 - A arte anterior está em `assets/_pixellab/_historico/2026-12-30_feminina_antes_rosto_nubia/` e os scripts em `protagonista_v2/rosto_nubia/` (fora do Git).
 
-## 331. Olhos com base castanha e andar com sobe e desce (30/12/2026)
+## 328. Paredes do salão: lambri em painéis, madeira em volta e versão velha (30/12/2026)
+- O salão ganhou paredes de cômodo: moldura no teto, pilares nos cantos, laterais e divisória de madeira vistas de cima e lambri em painéis. A arte é a aprovada no piloto (`assets/_pixellab/lote_paredes`), montada em peças de 64 px por `scripts/art/cafe-walls.ts` (folha `pixellab_cafe_paredes`).
+- A parede de baixo está de costas para a tela: só o topo dela aparece, sem lambri, com a soleira no vão da porta.
+- Duas fases: antes da reforma, cada peça tem a versão velha (`_old`: desbotada, suja, com a tinta falhada); o reparo interno do Tião troca tudo pelas novas (`renewed` no mapa).
+- O reparo interno entrega o lambri sálvia. No pintor entraram também o creme, o azul e o terracota; o envernizado continua à venda. Save já reformado guarda o lambri que tinha.
+- Os acabamentos (`trims`) são só desenho e podem ficar fora da grade: nenhuma célula mudou, então móveis e saves continuam valendo. `margin` diz à câmera quanto mostrar para fora; com 8 px embaixo, o salão tem os 360 px da tela e não rola na vertical.
+- As paredes lisas do pintor ficaram com menos manchas (de perto parecia mofo); a velha não mudou.
+
+## 329. Pixels do mesmo tamanho com a tela em 125% ou 150% (dez/2026)
+- Pedido: os gatos pareciam pixelados. Com a escala do Windows em 150%, cada pixel do canvas (1280 x 720) ocupava 1,5 pixel da tela, e o navegador ampliava uns pixels para 2 e outros para 1. Valia para o jogo todo; aparecia mais nos gatos, pequenos e listrados.
+- Quando a escala não é inteira em pixels de verdade da tela, `ScreenView` (`src/game/screenView.ts`) põe um canvas por cima do canvas do Phaser: cada quadro é ampliado em escala inteira e reduzido, suavizando, para o tamanho exato da tela, alinhado aos pixels dela. A conta fica em `src/core/screenScale.ts`. O canvas do Phaser continua embaixo e recebe o mouse.
+- Com escala inteira (tela em 100% ou 200%) a camada nem é criada. No celular também não: a tela tem muitos pixels e copiar cada quadro gasta bateria.
+- Só o mundo e os mini games passam por aqui; os ícones da interface HTML continuam ampliados pelo navegador.
+
+## 330. Fachadas da rua vistas um pouco de cima (30/12/2026)
+- Pedido: as fachadas eram desenhadas totalmente de frente e destoavam dos objetos, vistos de cima. As 8 (3 casas, móveis, mercado, veterinária, loja abandonada e café) foram refeitas: telhado visto de cima, toldo com caimento, topo claro em peitoris, molduras e degraus. Mesmo tamanho e mesmas posições: mapa, portas e saves não mudam.
+- A arte crua do PixelLab fica em `assets/_pixellab/fachadas/novo_angulo/cru/`; `scripts/art/facades.ts` põe o contorno da cor da peça (decisão 325, com `minFill` 80, porque o vinho destas linhas é mais claro) e a cumeeira. Letreiros e as cores rosa e céu do café continuam por código no import.
+- A neve do inverno também mudou (`facadeSnow`): a antiga seguia a silhueta de um telhado recortado; agora é um manto que desce da cumeeira e deixa ver as telhas.
+- Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
+- A entrada do beco e o portão da praça vieram depois, no mesmo ângulo (`alleyFront` e `parkFront`, folha `pixellab_beco`). O beco virou dois prédios de tijolo com pilar e beiral, para emendar com a veterinária, e um vão com o prédio do fundo; a praça ganhou uma fileira de árvores atrás. Uma primeira versão, vista mais de cima, foi recusada: a parede fica sempre de frente. A luz da noite do poste do beco (`street.json`) acompanha o desenho novo.
+
+## 332. Olhos com base castanha e andar com sobe e desce (30/12/2026)
 
 - Cada geração saía com o olho de uma cor (verde, cinza-azulado). Os dois protagonistas passam a usar a mesma íris castanha
   em todas as poses: `4a2412`, `6e3a1c`, `96582c` e `b87a44`. A sombra do branco do olho usa `d8cdc8`, `c2b2ac` e `a39490`.
-- Esses tons só existem nos olhos. É a base para a escolha da cor do olho no criador de personagem (decisão 332): basta
+- Esses tons só existem nos olhos. É a base para a escolha da cor do olho no criador de personagem (decisão 333): basta
   trocar os quatro tons da íris. Toda arte nova de protagonista precisa passar por essa troca.
 - O importador (`scripts/import-mannequin.ts`) deixa esses tons fora da máscara da pele, para o olho não mudar com a cor da pele.
 - Andar: o corpo acima da coxa desce 1 px nos quadros de passada (2, 3, 5 e 6), nas 8 direções, com cabelo e roupa juntos.
   Antes a cabeça ficava parada.
 
-## 332. Cor do olho no criador; olhos e cabelos prontos em cada cor (30/12/2026)
+## 333. Cor do olho no criador; olhos e cabelos prontos em cada cor (30/12/2026)
 
 - "Sua personagem" ganhou a linha **Olhos**: castanhos, pretos, azuis, verdes e mel (`mannequin.eyes`).
 - Olhos, sobrancelha e cabelo não são mais pintados com o jogo aberto. `npm run mannequin` grava cada cor em arquivo

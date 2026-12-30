@@ -60,6 +60,34 @@
       "price": 40
     },
     {
+      "id": "finish.wainscot_sage",
+      "name": "Lambri sálvia",
+      "tile": "wall_wainscot_sage",
+      "kind": "wainscot",
+      "price": 50
+    },
+    {
+      "id": "finish.wainscot_cream",
+      "name": "Lambri creme",
+      "tile": "wall_wainscot_cream",
+      "kind": "wainscot",
+      "price": 50
+    },
+    {
+      "id": "finish.wainscot_blue",
+      "name": "Lambri azul",
+      "tile": "wall_wainscot_blue",
+      "kind": "wainscot",
+      "price": 50
+    },
+    {
+      "id": "finish.wainscot_terra",
+      "name": "Lambri terracota",
+      "tile": "wall_wainscot_terra",
+      "kind": "wainscot",
+      "price": 50
+    },
+    {
       "id": "finish.floor_oak",
       "name": "Tábuas de carvalho",
       "tile": "floor_oak",
@@ -304,7 +332,7 @@
         "days": 2,
         "finishes": {
           "surface.wallpaper": "finish.wall_plaster_cream",
-          "surface.wainscot": "finish.wainscot_varnished",
+          "surface.wainscot": "finish.wainscot_sage",
           "surface.hall_floor": "finish.floor_oak",
           "surface.counter_floor": "finish.wood_parquet"
         },

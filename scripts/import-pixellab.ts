@@ -10,7 +10,9 @@
 // compartilhado entre os worktrees: gerar tudo regrava as folhas que outra conversa está mexendo.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { selfOutline } from './art/self-outline';
+import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
+import * as walls from './art/cafe-walls';
+import { alleyFront, alleySnow, facade, facadeSnow, parkFront, parkSnow } from './art/facades';
 
 const TS = 64;
 const SRC = 'assets/_pixellab';
@@ -196,7 +198,42 @@ const SHEETS: Sheet[] = [
       wall_plaid_sage: { file: 'cafe_superficies_neutras/tile_14.png', w: 1, h: 1 },
       // O café do começo: tábua de carvalho e reboco creme, gastos (4 variações de desgaste, como os antigos).
       floor_oak_old: { file: 'cafe_superficies_neutras/tile_0.png', w: 1, h: 1, wear: true, variants: 4 },
-      wall_plaster_old: { file: '', w: 1, h: 1, build: () => plaster([232, 220, 196], 11), wear: true, variants: 4 },
+      wall_plaster_old: { file: '', w: 1, h: 1, build: () => plaster([232, 220, 196], 11, 0.08), wear: true, variants: 4 },
+    },
+  },
+  {
+    // Paredes do salão (decisão 328): lambri em 4 cores e os acabamentos em volta, cada um com a versão velha (_old).
+    image: 'public/assets/interiors/cafe/tile_pixellab_cafe_paredes.png',
+    pieces: 'data/tilesets/pixellab_cafe_paredes.json',
+    columns: 8,
+    auto: true,
+    layout: {
+      wall_wainscot_sage: { file: '', w: 1, h: 1, build: () => walls.wainscot() },
+      wall_wainscot_cream: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 40, sat: 2.2, light: 0.3 } },
+      wall_wainscot_blue: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 205, sat: 1.5, light: 0.03 } },
+      wall_wainscot_terra: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 14, sat: 2, light: 0.02 } },
+      wall_wainscot_sage_old: { file: '', w: 1, h: 1, build: (v) => walls.wainscot(true, v), wear: true, variants: 4 },
+      trim_crown: { file: '', w: 1, h: 1, build: () => walls.crown() },
+      trim_crown_old: { file: '', w: 1, h: 1, build: (v) => walls.crown(true, v), wear: true, variants: 4 },
+      trim_side: { file: '', w: 1, h: 1, build: () => walls.lateral() },
+      trim_side_old: { file: '', w: 1, h: 1, build: (v) => walls.lateral(true, v), wear: true, variants: 4 },
+      trim_bottom: { file: '', w: 1, h: 1, build: () => walls.bottom() },
+      trim_bottom_old: { file: '', w: 1, h: 1, build: (v) => walls.bottom(true, v), wear: true, variants: 4 },
+      trim_divider_old: { file: '', w: 1, h: 1, build: (v) => walls.divider(true, v), wear: true, variants: 4 },
+      trim_bottom_end_right: { file: '', w: 1, h: 1, build: () => walls.bottom(false, 0, 'right') },
+      trim_bottom_end_right_old: { file: '', w: 1, h: 1, build: () => walls.bottom(true, 1, 'right'), wear: true },
+      trim_bottom_end_left: { file: '', w: 1, h: 1, build: () => walls.bottom(false, 0, 'left') },
+      trim_bottom_end_left_old: { file: '', w: 1, h: 1, build: () => walls.bottom(true, 2, 'left'), wear: true },
+      trim_corner: { file: '', w: 1, h: 1, build: () => walls.corner() },
+      trim_corner_old: { file: '', w: 1, h: 1, build: () => walls.corner(true), wear: true },
+      trim_divider_foot: { file: '', w: 1, h: 1, build: () => walls.dividerFoot() },
+      trim_divider_foot_old: { file: '', w: 1, h: 1, build: () => walls.dividerFoot(true), wear: true },
+      trim_sill: { file: '', w: 1, h: 1, build: () => walls.sill() },
+      trim_sill_old: { file: '', w: 1, h: 1, build: () => walls.sill(true), wear: true },
+      trim_divider: { file: '', w: 1, h: 1, build: () => walls.divider() },
+      trim_pillar: { file: '', w: 1, h: 3, build: () => walls.pillar() },
+      trim_pillar_old: { file: '', w: 1, h: 3, build: () => walls.pillar(true), wear: true },
+      trim_ivy: { file: '', w: 1, h: 2, build: () => walls.ivy() },
     },
   },
   {
@@ -409,40 +446,41 @@ const SHEETS: Sheet[] = [
   },
   {
     // Fachadas da rua: trocam as antigas (mesmos nomes e tamanhos). A arte é a mesma o ano todo (rua agnóstica):
-    // as versões por estação apontam para a mesma imagem. Letreiros escritos por código (signText).
+    // as versões por estação apontam para a mesma imagem. Letreiros escritos por código (signText). Vistas um
+    // pouco de cima, com o contorno da cor da peça (art/facades.ts, decisão 330).
     image: 'public/assets/env/street/tile_pixellab_fachadas.png',
     pieces: 'data/tilesets/pixellab_fachadas.json',
     columns: 12,
     auto: true,
     layout: {
-      facade_loja_velha: { file: 'fachadas/loja_velha.png', w: 5, h: 8 },
+      facade_loja_velha: { file: '', w: 5, h: 8, build: () => facade('loja_velha') },
       facade_loja_menta: { file: '', w: 5, h: 8, build: () => cafeFacade(), aliases: seasonal('loja_menta') },
       facade_loja_rosa: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_ROSA), aliases: seasonal('loja_rosa') },
       facade_loja_ceu: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_CEU), aliases: seasonal('loja_ceu') },
-      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => signText(readPng(`${SRC}/fachadas/loja_moveis.png`), 'MÓVEIS', [22, 267, 362, 293], [252, 238, 212], [70, 36, 24]), aliases: seasonal('loja_moveis') },
-      facade_mercado: { file: '', w: 7, h: 8, build: () => signText(readPng(`${SRC}/fachadas/mercado.png`), 'MERCADO', [20, 268, 428, 295], [200, 52, 70], [250, 226, 214]), aliases: seasonal('mercado') },
-      facade_veterinaria: { file: '', w: 6, h: 8, build: () => signText(readPng(`${SRC}/fachadas/veterinaria.png`), 'VETERINÁRIA', [20, 264, 310, 292], [70, 120, 84], [236, 218, 204]) },
-      facade_casa_a: { file: 'fachadas/casa_a.png', w: 4, h: 8, aliases: seasonal('casa_a') },
-      facade_casa_b: { file: 'fachadas/casa_b.png', w: 4, h: 8, aliases: seasonal('casa_b') },
-      facade_casa_c: { file: 'fachadas/casa_c.png', w: 4, h: 8, aliases: seasonal('casa_c') },
+      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => signText(facade('loja_moveis'), 'MÓVEIS', [22, 270, 362, 299], [252, 238, 212], [70, 36, 24]), aliases: seasonal('loja_moveis') },
+      facade_mercado: { file: '', w: 7, h: 8, build: () => signText(facade('mercado'), 'MERCADO', [20, 268, 428, 299], [200, 52, 70], [250, 226, 214]), aliases: seasonal('mercado') },
+      facade_veterinaria: { file: '', w: 6, h: 8, build: () => signText(facade('veterinaria'), 'VETERINÁRIA', [20, 260, 309, 295], [70, 120, 84], [236, 218, 204]) },
+      facade_casa_a: { file: '', w: 4, h: 8, build: () => facade('casa_a'), aliases: seasonal('casa_a') },
+      facade_casa_b: { file: '', w: 4, h: 8, build: () => facade('casa_b'), aliases: seasonal('casa_b') },
+      facade_casa_c: { file: '', w: 4, h: 8, build: () => facade('casa_c'), aliases: seasonal('casa_c') },
     },
   },
   {
-    // Neve sobre as fachadas novas (inverno): desenhada por código em cima do contorno do telhado.
+    // Neve sobre as fachadas novas (inverno): desenhada por código no telhado visto de cima.
     image: 'public/assets/env/street/tile_pixellab_fachadas_neve.png',
     pieces: 'data/tilesets/pixellab_fachadas_neve.json',
     columns: 12,
     auto: true,
     layout: {
-      snow_facade_loja_velha: { file: '', w: 5, h: 8, build: () => snowCap(readPng(`${SRC}/fachadas/loja_velha.png`), 1) },
-      snow_facade_loja_menta: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_rosa: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_ceu: { file: '', w: 5, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/cafe_menta.png`), 2), [['wreath', 220, 318], ['garland', 92, 288]]) },
-      snow_facade_loja_moveis: { file: '', w: 6, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/loja_moveis.png`), 3), [['wreath', 291, 318], ['lights', 90, 286], ['lights', 230, 286]]) },
-      snow_facade_mercado: { file: '', w: 7, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/mercado.png`), 4), [['wreath', 350, 318]]) },
-      snow_facade_casa_a: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_a.png`), 5), [['wreath', 160, 318]]) },
-      snow_facade_casa_b: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_b.png`), 6), [['wreath', 56, 314]]) },
-      snow_facade_casa_c: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/casa_c.png`), 7), [['wreath', 187, 318]]) },
+      snow_facade_loja_velha: { file: '', w: 5, h: 8, build: () => facadeSnow('loja_velha') },
+      snow_facade_loja_menta: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_rosa: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_ceu: { file: '', w: 5, h: 8, build: () => winterDeco(facadeSnow('cafe_menta'), [['wreath', 223, 324], ['garland', 92, 290]]) },
+      snow_facade_loja_moveis: { file: '', w: 6, h: 8, build: () => winterDeco(facadeSnow('loja_moveis'), [['wreath', 292, 318], ['lights', 90, 292], ['lights', 210, 292]]) },
+      snow_facade_mercado: { file: '', w: 7, h: 8, build: () => winterDeco(facadeSnow('mercado'), [['wreath', 351, 326]]) },
+      snow_facade_casa_a: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_a'), [['wreath', 160, 318]]) },
+      snow_facade_casa_b: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_b'), [['wreath', 55, 316]]) },
+      snow_facade_casa_c: { file: '', w: 4, h: 8, build: () => winterDeco(facadeSnow('casa_c'), [['wreath', 187, 320]]) },
     },
   },
   {
@@ -671,7 +709,7 @@ const SHEETS: Sheet[] = [
     columns: 6,
     auto: true,
     layout: {
-      snow_facade_veterinaria: { file: '', w: 6, h: 8, build: () => winterDeco(snowCap(readPng(`${SRC}/fachadas/veterinaria.png`), 8), [['wreath', 243, 314], ['lights', 70, 300], ['lights', 200, 300]]) },
+      snow_facade_veterinaria: { file: '', w: 6, h: 8, build: () => winterDeco(facadeSnow('veterinaria'), [['wreath', 249, 316], ['lights', 70, 296], ['lights', 170, 296]]) },
     },
   },
   {
@@ -709,6 +747,28 @@ const SHEETS: Sheet[] = [
       dirt_lencol_sobre_movel: { file: 'lote_halloween/lencol_chao.png', w: 2, h: 1 },
       ph_padlock: { file: 'lote_pecas6/cadeado.png', w: 1, h: 1 },
       prop_pegadas: { file: 'lote_pecas6/pegadas.png', w: 1, h: 1 },
+    },
+  },
+  {
+    // Peças novas das pendências de dezembro (nomes que não existiam): a foto do seu Antônio com os gatos (parede).
+    image: 'public/assets/objects/pixellab/tile_pixellab_pendentes.png',
+    pieces: 'data/tilesets/pixellab_pendentes.json',
+    columns: 4,
+    auto: true,
+    layout: {
+      decor_foto_antonio: { file: 'pendentes_dez/foto_antonio.png', w: 1, h: 1, dy: 1 },
+    },
+  },
+  {
+    // Ponto de ônibus e inauguração (cartaz e fita): trocam os provisórios ph_* de placeholders_extra.
+    image: 'public/assets/objects/pixellab/tile_pixellab_inauguracao.png',
+    pieces: 'data/tilesets/pixellab_inauguracao.json',
+    columns: 4,
+    auto: true,
+    layout: {
+      bus_stop: { file: 'lote_inauguracao/ponto_onibus.png', w: 1, h: 2 },
+      opening_poster: { file: 'lote_inauguracao/cartaz.png', w: 1, h: 1, aliases: ['opening_poster_post'] },
+      opening_ribbon: { file: 'lote_inauguracao/fita.png', w: 3, h: 1 },
     },
   },
   {
@@ -763,15 +823,15 @@ const SHEETS: Sheet[] = [
       ...parkTrees('media', 2, 3),
       ...parkTrees('jovem', 1, 1),
       ...parkTree('fina', 1, 3, '', null, null),
-      // As entradas na rua (depois da clínica): a do beco e a da praça, recortadas da mesma imagem (512x512).
-      facade_beco: { file: '', w: 4, h: 8, build: () => alleyEntrance(), aliases: seasonal('beco') },
+      // As entradas na rua (depois da clínica), no ângulo das fachadas (scripts/art/facades.ts): a do beco e a da praça.
+      facade_beco: { file: '', w: 4, h: 8, build: () => alleyFront(), aliases: seasonal('beco') },
       facade_praca: { file: '', w: 4, h: 8, build: () => plazaEntrance(), aliases: ['summer_facade_praca'] },
       // Primavera e outono: as copas das árvores da praça (cerejeiras rosa; laranja no outono). A sebe fica verde.
-      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 170], hue: 338, sat: 0.55, light: 0.12 }) },
-      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 170], hue: 26, sat: 0.95, light: 0.02 }) },
+      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 92], hue: 338, sat: 0.85, light: 0.16 }) },
+      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), [{ from: [60, 92], hue: 26, sat: 1.35, light: 0.03 }, { from: [92, 180], hue: 40, sat: 1.3, light: 0 }]) },
       // Inverno: a neve por cima, pelo contorno de cima (muros, copas e o portal), como nas outras fachadas.
-      snow_facade_beco: { file: '', w: 4, h: 8, build: () => snowCap(alleyEntrance(), 8) },
-      snow_facade_praca: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(plazaEntrance(), 9), [['wreath', 128, 360]]) },
+      snow_facade_beco: { file: '', w: 4, h: 8, build: () => alleySnow() },
+      snow_facade_praca: { file: '', w: 4, h: 8, build: () => winterDeco(parkSnow(), [['wreath', 128, 332]]) },
       // Enfeites dos encontros da estação na praça (assets/_pixellab/encontros): a toalha com a cesta do piquenique,
       // o carrinho e o varal de luzinhas da noite do sorvete. Só aparecem no encontro (festive.json: gatherings.decor).
       praca_picnic_toalha: { file: '', w: 3, h: 2, build: () => snug('encontros/picnic_toalha_cesta_192x128.png', 3, 2) },
@@ -1109,9 +1169,9 @@ const CAFE_ROSA: Recolor[] = [{ from: MINT, hue: 342, sat: 0.9, light: 0.02 }, {
 const CAFE_CEU: Recolor[] = [{ from: MINT, hue: 208, sat: 0.95 }, { from: ROSE, hue: 44, sat: 1.3, light: 0.02 }];
 
 function cafeFacade(colors?: Recolor[]): PNG {
-  const png = readPng(`${SRC}/fachadas/cafe_menta.png`);
+  const png = facade('cafe_menta');
   if (colors) recolor(png, colors);
-  return signText(png, 'CAFÉ', [22, 265, 298, 294], [250, 240, 214], [34, 52, 44]);
+  return signText(png, 'CAFÉ', [22, 264, 300, 296], [250, 240, 214], [34, 52, 44]);
 }
 
 /** Letras 5x7 (I tem 3 de largura); o acento agudo fica nas 2 linhas de cima. */
@@ -1669,63 +1729,14 @@ function sliceRows(src: PNG, y0: number): PNG {
   return pickRows(src, range(y0, y0 + TS - 1));
 }
 
-/**
- * Uma entrada da rua (o beco ou a praça), recortada da imagem com as duas: tira a calçada que veio embaixo (a rua tem a
- * dela) e desce o resto, para o chão do beco e o caminho da praça encostarem na calçada; o topo repete as primeiras linhas.
- */
-function streetEntrance(x0: number): PNG {
-  const src = readPng(`${SRC}/fachadas/entradas_rua.png`);
-  const CUT = 460;
-  const pad = 8 * TS - CUT;
-  const out = blank(4 * TS, 8 * TS);
-  for (let y = 0; y < out.height; y++) {
-    const sy = y < pad ? y : y - pad;
-    for (let x = 0; x < out.width; x++) for (let c = 0; c < 4; c++) out.data[(y * out.width + x) * 4 + c] = src.data[(sy * src.width + x0 + x) * 4 + c]!;
-  }
-  // O beco: os muros acabam na altura dos telhados das vizinhas (y ENTRANCE_TOP), com uma pedra de acabamento em cima.
-  if (x0 === 0) {
-    const at = (x: number, y: number) => (y * out.width + x) * 4;
-    const isWall = (x: number) => {
-      const i = at(x, ENTRANCE_TOP + 6);
-      return out.data[i]! > out.data[i + 2]! + 12; // tijolo (avermelhado), não o céu do vão
-    };
-    for (let x = 0; x < out.width; x++) {
-      for (let y = 0; y < ENTRANCE_TOP; y++) out.data[at(x, y) + 3] = 0;
-      if (!isWall(x)) continue;
-      const paint = (y: number, rgb: [number, number, number]) => out.data.set([...rgb, 255], at(x, y));
-      paint(ENTRANCE_TOP, [78, 58, 46]);
-      for (let y = ENTRANCE_TOP + 1; y < ENTRANCE_TOP + 4; y++) paint(y, [184, 171, 154]);
-      paint(ENTRANCE_TOP + 4, [138, 127, 115]);
-    }
-  }
-  return out;
-}
-
-/** Onde os muros do beco acabam na entrada da rua (px do topo da fachada): a linha dos telhados das vizinhas. */
-const ENTRANCE_TOP = 70;
-
-/** O céu liso da imagem das entradas vira transparente (a rua tem o dela; a neve do inverno pega no que fica). */
-function clearSky(png: PNG): PNG {
-  const sky = [188, 220, 238];
-  for (let i = 0; i < png.data.length; i += 4) {
-    if (Math.abs(png.data[i]! - sky[0]!) + Math.abs(png.data[i + 1]! - sky[1]!) + Math.abs(png.data[i + 2]! - sky[2]!) <= 18) png.data[i + 3] = 0;
-  }
-  return png;
-}
-
-/** A entrada do beco na rua. */
-function alleyEntrance(): PNG {
-  return clearSky(streetEntrance(0));
-}
-
 /** A entrada da praça na rua, com "PRAÇA" na placa do portal (letras por código). */
 function plazaEntrance(): PNG {
-  return signText(clearSky(streetEntrance(TS * 4)), 'PRAÇA', [84, 308, 170, 336], [250, 234, 204], [70, 40, 26]);
+  return signText(parkFront(), 'PRAÇA', [84, 312, 174, 334], [250, 234, 204], [70, 40, 26]);
 }
 
 /** As copas das árvores da praça noutra cor (até a altura da sebe, que fica como está). */
 const CANOPY_BOTTOM = 396;
-function tintCanopy(png: PNG, rc: Recolor): PNG {
+function tintCanopy(png: PNG, rc: Recolor | Recolor[]): PNG {
   const top = blank(png.width, CANOPY_BOTTOM);
   top.data.set(png.data.subarray(0, CANOPY_BOTTOM * png.width * 4));
   recolor(top, rc);
@@ -2099,7 +2110,7 @@ function load(p: Piece, variant = 0): PNG {
  * Reboco (parede lisa) desenhado no código: a cor de base com uma textura bem leve de manchas e pontinhos, que emenda
  * nos quatro lados (o ruído é de uma grade que dá a volta). As cores das paredes lisas saem daqui (decisão 244).
  */
-function plaster([r, g, b]: [number, number, number], seed: number): PNG {
+function plaster([r, g, b]: [number, number, number], seed: number, blotch = 0.025): PNG {
   const out = blank(TS, TS);
   const N = 8; // grade do ruído (dá a volta: emenda)
   let s = seed >>> 0;
@@ -2111,9 +2122,9 @@ function plaster([r, g, b]: [number, number, number], seed: number): PNG {
     const fx = (x / TS) * N, fy = (y / TS) * N;
     const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = smooth(fx - x0), ty = smooth(fy - y0);
     const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
-    // Manchas suaves (±4%) e um pontinho mais escuro de vez em quando.
-    let k = 1 + (v - 0.5) * 0.08;
-    if (rnd() < 0.025) k -= 0.06;
+    // Manchas quase lisas (o reboco velho pede mais: blotch 0.08) e um pontinho mais escuro de vez em quando.
+    let k = 1 + (v - 0.5) * blotch;
+    if (rnd() < 0.025) k -= blotch * 0.75;
     const i = (y * TS + x) * 4;
     out.data[i] = Math.round(Math.min(255, r * k)); out.data[i + 1] = Math.round(Math.min(255, g * k)); out.data[i + 2] = Math.round(Math.min(255, b * k)); out.data[i + 3] = 255;
   }
@@ -2454,7 +2465,7 @@ const OUTLINE_ADD = new Set([
  */
 const SELF_OUTLINE_SHEETS = new Set([
   'pixellab_lote01', 'pixellab_cafe', 'pixellab_cafe_cores', 'pixellab_mesas', 'pixellab_comodos', 'pixellab_comodos_portas',
-  'pixellab_feira', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
+  'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pendentes', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
   'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
   'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
 ]);
@@ -2616,10 +2627,15 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
     ...(['sinal_tesoura', 'sinal_termometro', 'sinal_microbio'] as const).map((name) => ({ name, file: `${SRC}/icones_extra/${name}.png` })),
     // Bandeja de frente (Pro Flash 64x64, a bandeja diagonal como estilo): nas mãos, de frente e de costas.
     { name: 'bandeja_frente', file: `${SRC}/icones_extra/bandeja_frente.png` },
+    // Pendências de dezembro (pendentes_dez/escolhas.json): a lata de receitas e o pão do seu Antônio e a mistura
+    // para chocolate quente.
+    ...(['lata_receitas', 'pao_antonio', 'chocolate_quente_mix'] as const).map((name) => ({ name, file: `${SRC}/pendentes_dez/${name}.png` })),
   ];
   const cols = 8;
   const out = new PNG({ width: cols * TS, height: Math.ceil(names.length / cols) * TS });
   names.forEach(({ file }, i) => paste(out, readPng(file), i % cols, Math.floor(i / cols)));
+  // Contorno da cor da peça, como nos móveis (as folhas massas, barra e variants já estão com ele no arquivo).
+  names.forEach((_, i) => selfOutline(out, (i % cols) * TS, Math.floor(i / cols) * TS, TS, TS));
   const image = 'public/assets/icons/sheets/icon_sheet_pixellab.png';
   writeFileSync(image, PNG.sync.write(out));
   console.log(`${image}: ${names.length} ícones`);
@@ -2639,7 +2655,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/minigames/hunt';
   mkdirSync(dir, { recursive: true });
   for (const [file, i] of [['hide_basket', 13], ['hide_crate', 14], ['hide_pot', 15]] as const) {
-    writeFileSync(`${dir}/${file}.png`, PNG.sync.write(readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`)));
+    writeFileSync(`${dir}/${file}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`))));
   }
   console.log(`${dir}: 3 esconderijos`);
 }
@@ -2680,6 +2696,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
     if (!existsSync(`${SRCF}/${file}.png`)) continue;
     const png = trim(readPng(`${SRCF}/${file}.png`));
     tweak?.(png);
+    if (['basket_red', 'bell_gold', 'bowtie_blue', 'scarf_red'].includes(id)) selfOutlined(png); // as que vieram com contorno quase preto
     writeFileSync(`${dir}/${id}.png`, PNG.sync.write(png));
     n++;
   }
@@ -2708,6 +2725,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const order = [2, 3, 4, 5, 6, 7]; // lote_B: prateado, sardinha, atum, salmão, dourado, bota velha
   const out = new PNG({ width: 3 * TS, height: 2 * TS });
   order.forEach((i, k) => paste(out, readPng(`${SRC}/louca_peixes/lote_B/obj_${i}.png`), k % 3, Math.floor(k / 3)));
+  order.forEach((_, k) => selfOutline(out, (k % 3) * TS, Math.floor(k / 3) * TS, TS, TS));
   writeFileSync('public/assets/minigames/fishing/icons_fish_pixellab.png', PNG.sync.write(out));
   console.log('public/assets/minigames/fishing/icons_fish_pixellab.png: 6 peixes');
 }
@@ -2716,8 +2734,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const dir = 'public/assets/minigames/delivery';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obstacle_bike.png`, PNG.sync.write(readPng(`${SRC}/provisorios/ciclista_opcoes/estilo_npc.png`)));
-  writeFileSync(`${dir}/goal_door.png`, PNG.sync.write(readPng(`${SRC}/lote01/door64x128.png`)));
+  writeFileSync(`${dir}/obstacle_bike.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/provisorios/ciclista_opcoes/estilo_npc.png`))));
+  writeFileSync(`${dir}/goal_door.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/lote01/door64x128.png`))));
   console.log(`${dir}: bicicleta e porta`);
 }
 
@@ -2757,13 +2775,13 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   console.log(`${dir}: 3 carros, para a direita e para a esquerda`);
 }
 
-// ---------- Remédio escondido: tigela com comida (192 x 128), comprimido (48 x 24) e tubo de pasta (48 x 48) ----------
+// ---------- Remédio escondido: tigela com comida (192 x 128) e comprimido (48 x 24) ----------
 // Desenhados em meia escala na cena (src/game/minigames/assets.ts: PILL); fontes em assets/_pixellab/minigames/pill.
 {
   const dir = 'public/assets/minigames/pill';
   mkdirSync(dir, { recursive: true });
-  for (const f of ['bowl', 'capsule', 'tube']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(readPng(`${SRC}/minigames/pill/${f}.png`)));
-  console.log(`${dir}: tigela, comprimido e tubo`);
+  for (const f of ['bowl', 'capsule']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(f === 'bowl' ? selfOutlined(readPng(`${SRC}/minigames/pill/${f}.png`)) : readPng(`${SRC}/minigames/pill/${f}.png`)));
+  console.log(`${dir}: tigela e comprimido`);
 }
 
 // ---------- Banho e escovação: toalha (192 x 64, desenhada em 3x), nó de pelo (32 x 32) e escova (48 x 24) ----------
@@ -2808,7 +2826,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   };
   const water = readPng(`${SRC}/minigames/fishing/water.png`);
   writeFileSync(`${dir}/anim_water_pixellab.png`, PNG.sync.write(strip([water, shift(water, 2, 1), shift(water, 4, 2), shift(water, 2, 1)])));
-  writeFileSync(`${dir}/tile_pier_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/fishing/pier.png`)));
+  writeFileSync(`${dir}/tile_pier_pixellab.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/minigames/fishing/pier.png`))));
   const bob = readPng(`${SRC}/minigames/fishing/bobber.png`);
   let bottom = 0;
   for (let y = 0; y < bob.height; y++) for (let x = 0; x < bob.width; x++) if (bob.data[(y * bob.width + x) * 4 + 3]! > 40) bottom = y;
@@ -2833,19 +2851,11 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const dir = 'public/assets/minigames/latte';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obj_cup_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/latte/cup.png`)));
+  const cup = readPng(`${SRC}/minigames/latte/cup.png`);
+  selfOutline(cup, 0, 0, cup.width, cup.height, { allLines: true }); // o anel de dentro também, inteiro
+  writeFileSync(`${dir}/obj_cup_pixellab.png`, PNG.sync.write(cup));
   writeFileSync(`${dir}/obj_pitcher_pixellab.png`, PNG.sync.write(readPng(`${SRC}/minigames/latte/pitcher.png`)));
   console.log(`${dir}: xícara e jarra`);
-}
-
-// ---------- Avaliação do cliente: carinha feliz, triste e a estrela (24 x 24; data/service_art.json: review) ----------
-{
-  const dir = 'public/assets/ui/hud';
-  mkdirSync(dir, { recursive: true });
-  for (const [from, to] of [['face_happy', 'happy'], ['face_sad', 'sad'], ['star', 'star']]) {
-    writeFileSync(`${dir}/ui_review_${to}.png`, PNG.sync.write(readPng(`${SRC}/review_icones/${from}.png`)));
-  }
-  console.log(`${dir}: carinhas e estrela da avaliação`);
 }
 
 // ---------- Robô aspirador: o robô andando (80 x 80, maior que uma célula; src/game/RobotVacuumView.ts) ----------
@@ -2858,9 +2868,9 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   // da barra (64 x 64).
   for (const d of ['south', 'north', 'east', 'west']) writeFileSync(`${dir}/robo_garcom_${d}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/direcoes/${d}_48x74.png`))));
   mkdirSync('public/assets/icons', { recursive: true });
-  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/mao_icone_64.png`)));
+  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/mao_icone_64.png`))));
   // O churu do mini game do remédio (148 x 148, a ponta aberta embaixo à esquerda; PillScene: TUBE_TIP).
-  writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/churu.png`)));
+  writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/churu.png`))));
   console.log(`${dir}: robô garçom, mãozinha e churu`);
 }
 
@@ -2869,7 +2879,52 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/ui/hud';
   mkdirSync(dir, { recursive: true });
   for (const f of ['weather_sun', 'weather_rain', 'weather_snow', 'weather_wind', 'sparkle', 'emote_heart']) {
-    writeFileSync(`${dir}/ui_${f}.png`, PNG.sync.write(readPng(`${SRC}/review_icones/${f}.png`)));
+    const png = readPng(`${SRC}/review_icones/${f}.png`);
+    writeFileSync(`${dir}/ui_${f}.png`, PNG.sync.write(f === 'emote_heart' ? flatOutline(png, BUBBLE_BROWN, { max: 90, border: true }) : png));
   }
   console.log(`${dir}: clima, brilho e coração`);
+}
+
+// ---------- Pendências de dezembro: peças soltas (pendentes_dez/escolhas.json) ----------
+// Carrinho do Market no losango de atalhos (32 x 32, como os outros atalhos), balão "Fuzzzz!" da confiança (64 x 32),
+// chuva e neve desenhadas à mão (brancas: o jogo tinge pela cor do clima; meia escala) e o ícone do app: a xícara com o
+// gatinho sobre um disco rosa, em 512 (4x) e 180 (o apple-touch-icon: fundo rosa cheio, a arte em 1x no meio).
+if (existsSync(`${SRC}/pendentes_dez/escolhas.json`)) {
+  const P = `${SRC}/pendentes_dez`;
+  const copy = (from: string, to: string) => {
+    mkdirSync(to.slice(0, to.lastIndexOf('/')), { recursive: true });
+    writeFileSync(to, PNG.sync.write(readPng(`${P}/${from}`)));
+  };
+  copy('carrinho_market.png', 'public/assets/ui/quick/market.png');
+  writeFileSync('public/assets/minigames/trust/hiss_bubble.png', PNG.sync.write(flatOutline(readPng(`${P}/balao_fuzz.png`), BUBBLE_BROWN)));
+  copy('chuva.png', 'public/assets/fx/weather_rain.png');
+  copy('neve.png', 'public/assets/fx/weather_snow.png');
+  const PINK_BG = [244, 198, 200] as const;
+  const art = readPng(`${P}/icone_app.png`);
+  /** A arte sobre o fundo: `disc` (círculo do tamanho da arte) ou o quadrado cheio, ampliada `scale` vezes e centrada. */
+  const appIcon = (size: number, scale: number, disc: boolean) => {
+    const out = new PNG({ width: size, height: size });
+    const off = (size - art.width * scale) / 2;
+    const r = art.width / 2;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const ax = Math.floor((x - off) / scale), ay = Math.floor((y - off) / scale);
+      const inArt = ax >= 0 && ay >= 0 && ax < art.width && ay < art.height;
+      const bg = disc ? inArt && (ax + 0.5 - r) ** 2 + (ay + 0.5 - r) ** 2 <= (r - 0.5) ** 2 : true;
+      const i = (y * size + x) * 4;
+      let [R, G, B, A] = bg ? [PINK_BG[0], PINK_BG[1], PINK_BG[2], 255] : [0, 0, 0, 0];
+      if (inArt) {
+        const s = (ay * art.width + ax) * 4, a = art.data[s + 3]! / 255;
+        if (a > 0) {
+          R = Math.round(art.data[s]! * a + R * (1 - a)); G = Math.round(art.data[s + 1]! * a + G * (1 - a)); B = Math.round(art.data[s + 2]! * a + B * (1 - a));
+          A = Math.max(A, Math.round(a * 255));
+        }
+      }
+      out.data[i] = R; out.data[i + 1] = G; out.data[i + 2] = B; out.data[i + 3] = A;
+    }
+    return out;
+  };
+  mkdirSync('public/assets/ui/app', { recursive: true });
+  writeFileSync('public/assets/ui/app/app_icon_512.png', PNG.sync.write(appIcon(512, 4, true)));
+  writeFileSync('public/assets/ui/app/app_icon_180.png', PNG.sync.write(appIcon(180, 1, false)));
+  console.log('pendências de dezembro: carrinho do Market, balão Fuzzzz!, chuva, neve e ícone do app (512 e 180)');
 }

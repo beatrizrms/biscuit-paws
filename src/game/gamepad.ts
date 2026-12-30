@@ -291,7 +291,7 @@ class PadInput {
   // ---------- Cursor dos mini games de mouse ----------
 
   private canvasRect(): DOMRect | null {
-    return document.querySelector('canvas')?.getBoundingClientRect() ?? null;
+    return document.querySelector('#stage canvas:not(.screen-view)')?.getBoundingClientRect() ?? null;
   }
 
   private canvasCenter(): { x: number; y: number } | null {

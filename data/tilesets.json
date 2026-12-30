@@ -885,6 +885,17 @@
       }
     },
     {
+      "id": "pixellab_cafe_paredes",
+      "image": "assets/interiors/cafe/tile_pixellab_cafe_paredes.png",
+      "pieces": "pixellab_cafe_paredes.json",
+      "prefix": "",
+      "layer": "wall",
+      "solid": true,
+      "overrides": {
+        "wall_wainscot_sage_old": { "variantWeights": [6, 2, 1, 2] }
+      }
+    },
+    {
       "id": "pixellab_comodos",
       "image": "assets/interiors/cafe/tile_pixellab_comodos.png",
       "pieces": "pixellab_comodos.json",
@@ -1186,6 +1197,15 @@
       }
     },
     {
+      "id": "pixellab_inauguracao",
+      "image": "assets/objects/pixellab/tile_pixellab_inauguracao.png",
+      "pieces": "pixellab_inauguracao.json",
+      "prefix": "ph_",
+      "layer": "object",
+      "solid": true,
+      "replaces": true
+    },
+    {
       "id": "placeholders",
       "image": "assets/objects/placeholders/tile_placeholders.png",
       "pieces": "placeholders.json",
@@ -1247,6 +1267,15 @@
         "food_bowl_cheia": { "solid": false },
         "water_bowl_cheia": { "solid": false }
       }
+    },
+    {
+      "id": "pixellab_pendentes",
+      "_comment": "PixelLab, pendências de dezembro (npm run pixellab): peças novas, com nome próprio. A foto do seu Antônio com os gatos (item.antonio_photo, parede).",
+      "image": "assets/objects/pixellab/tile_pixellab_pendentes.png",
+      "pieces": "pixellab_pendentes.json",
+      "prefix": "",
+      "layer": "wall",
+      "solid": false
     },
     {
       "id": "pixellab_provisorios",

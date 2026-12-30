@@ -18,7 +18,7 @@ Duas camadas, como já é hoje, mas com papéis claros:
 |---|---|---|
 | `assets/_originais_pacotes/<pacote>/` | Pacotes **exatamente como chegaram** (inclui previews, demos, LEIA-ME, licenças). Nunca editar. É daqui que se volta atrás. | Não (licença sem redistribuição) |
 | `assets/_migracao/` | Log da migração (para `--undo`). | Não |
-| `assets/_fora_do_jogo/` | Arquivos que estavam em `public/assets/` sem uso: saem da pasta do jogo, mas são guardados (não apagados). | Não |
+| `assets/_fora_do_jogo/` | Arquivos que estavam em `public/assets/` sem uso: saem da pasta do jogo, mas eram guardados. **Apagada em 30/12/2026.** | Não |
 | `public/assets/` | **Só o que o jogo carrega**, organizado por função, nomes no padrão. Arquivos gerados por script também ficam aqui (marcados no manifesto). | Não |
 | `data/assets.json` *(passo 2)* | Manifesto: ID estável do asset → caminho, tamanho do quadro, origem (pacote/arquivo), se é gerado. | **Sim** (só texto) |
 

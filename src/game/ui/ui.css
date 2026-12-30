@@ -159,7 +159,7 @@ html:not(.touch-mode) #ui:has(> .hint:not(:empty)) > .hotbar:not(.top) { bottom:
   border-radius: 3px;
   cursor: pointer;
 }
-/* A mão livre (o quadrado fixo antes do 1): uma mãozinha aberta desenhada em CSS (PLACEHOLDER(arte)). */
+/* A mão livre (o quadrado fixo antes do 1): a mãozinha do PixelLab (Hotbar: HAND_ICON). */
 .hotbar .slot.hand { background: var(--c-paper2); }
 /* Vitrine: os espaços como os da barra, maiores; tocar tira uma porção. */
 .display-pick .slots { display: flex; gap: 4px; justify-content: center; margin: 6px 0; }
@@ -1148,7 +1148,7 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 .hud-rep .value { min-width: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--wood4); }
 .hud-rep.bump { animation: bump 0.35s; }
 /* Energia (embaixo da reputação): mesma barrinha; cansada, laranja */
-/* Clima do dia (embaixo da energia): o ícone e o nome. PLACEHOLDER(arte): ícones por código (weatherIcons.ts). */
+/* Clima do dia (embaixo da energia): o ícone e o nome. Ícones do PixelLab (weatherIcons.ts; por código só na falta). */
 /* O clima na barra de cima, na frente da estação (só o ícone; o nome no title). */
 .hud-money .hud-weather-icon { display: inline-flex; align-items: center; margin-right: 4px; }
 .hud-money .hud-weather-icon svg, .hud-money .hud-weather-icon img { display: block; image-rendering: pixelated; }

@@ -22,6 +22,7 @@ import { MiniGameRegistry } from './minigames/MiniGameRegistry';
 import './ui/menu/menu.css';
 import './ui/skin.css';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, screenInfo } from './screen';
+import { ScreenView } from './screenView';
 import './gamepad';
 import { isTouchDevice, touch } from './touch';
 import './touch.css';
@@ -115,6 +116,12 @@ MiniGameRegistry.register('fair_setup', FAIR_SETUP_SCENE);
 MiniGameRegistry.register('costume', COSTUME_SCENE);
 MiniGameRegistry.register('photo', PHOTO_SCENE);
 
+/**
+ * Computador com a escala do Windows em 125% ou 150%: pixels do mesmo tamanho (decisão 329). No celular não: a tela tem
+ * tantos pixels que quase não se nota, e a cópia de cada quadro gasta bateria.
+ */
+const screenView = TOUCH_DEVICE ? null : new ScreenView(game, document.getElementById('stage')!);
+
 /** Canvas e interface HTML crescem juntos, sempre na mesma escala. */
 function layout(): void {
   const insets = safeInsets();
@@ -133,6 +140,7 @@ function layout(): void {
   stage.classList.toggle('sides', sides);
   // A letra em degraus que caem inteiros nos pixels desta tela (fonts.ts).
   applyFontSteps(zoom);
+  screenView?.layout(zoom / RENDER_SCALE);
   Object.assign(screenInfo, { w: window.innerWidth, h: window.innerHeight, zoom, bar, insets, touch: TOUCH_DEVICE, sides });
 }
 

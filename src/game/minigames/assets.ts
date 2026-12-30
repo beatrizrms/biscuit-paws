@@ -32,6 +32,11 @@ export const CHASE = {
   alerts: { key: 'mg.chase.alerts', file: `${DIR}/chase/ui_alerts.png`, frameWidth: 32, frameHeight: 32, placeholder: 0xfff4e0 },
 } satisfies Record<string, SheetSpec>;
 
+/** Confiança do gato: o balão espetado do "Fuzzzz!" (PixelLab, pendentes_dez; o texto é escrito por cima). */
+export const TRUST = {
+  hiss: { key: 'mg.trust.hiss', file: `${DIR}/trust/hiss_bubble.png`, frameWidth: 64, frameHeight: 32, placeholder: 0xfff4e0 },
+} satisfies Record<string, SheetSpec>;
+
 /** Pescaria. Água, cais e boia do PixelLab (npm run pixellab). A barra de puxar é desenhada por código (FishingScene). a zona verde, o indicador e o progresso são desenhados por cima. */
 export const FISHING = {
   water: { key: 'mg.fishing.water', file: `${DIR}/fishing/anim_water_pixellab.png`, frameWidth: 64, frameHeight: 64, placeholder: 0x6fa8c8 },

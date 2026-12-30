@@ -1,6 +1,6 @@
 // Primitivas de desenho para a arte gerada por código (estilo novo, decisão 047).
 // Tudo em pixels inteiros; luz de cima à esquerda; contorno externo com LINE no final de cada peça.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PNG } from 'pngjs';
 import { LINE, type Ramp, type RGB } from './palette';
@@ -171,14 +171,8 @@ export class Sheet {
   }
 }
 
-/** Grava a folha; na primeira vez, guarda a versão antiga em assets/_estilo_antigo/ (para voltar atrás). */
-export function writeWithBackup(c: Canvas, out: string): void {
-  const backup = out.replace(/^public\/assets\//, 'assets/_estilo_antigo/');
-  if (existsSync(out) && !existsSync(backup)) {
-    mkdirSync(dirname(backup), { recursive: true });
-    copyFileSync(out, backup);
-    console.log(`  backup: ${backup}`);
-  }
+/** Grava a folha por cima da anterior, sem guardar cópia. */
+export function writeSheet(c: Canvas, out: string): void {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, PNG.sync.write(c.toPng()));
 }

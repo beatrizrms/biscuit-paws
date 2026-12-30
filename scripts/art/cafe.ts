@@ -1,8 +1,8 @@
 // npx tsx scripts/art/cafe.ts [--preview <png>]
 // Redesenha a folha do café (public/assets/interiors/cafe/tile_cafe.png) no estilo novo (decisão 047):
 // mesmas peças, mesmas posições e tamanhos do catálogo (data/tiles.csv), então mapas e dados não mudam.
-// A folha antiga fica em assets/_estilo_antigo/. Depois rode `npm run art` para regerar as versões gastas.
-import { Canvas, Sheet, at, darker, preview, readCatalog, rng, writeWithBackup } from './lib';
+// Depois rode `npm run art` para regerar as versões gastas.
+import { Canvas, Sheet, at, darker, preview, readCatalog, rng, writeSheet } from './lib';
 import { P, type Ramp, type RGB } from './palette';
 import { books, bowl, chairSide, counter, cushion, leaves, plate, planks, sisal, type Draw } from './parts';
 const OUT = 'public/assets/interiors/cafe/tile_cafe.png';
@@ -435,7 +435,7 @@ if (missing.length) {
   console.error(`✗ peças sem desenho: ${missing.join(', ')}`);
   process.exit(1);
 }
-writeWithBackup(sheet.canvas, OUT);
+writeSheet(sheet.canvas, OUT);
 const i = process.argv.indexOf('--preview');
 if (i > 0 && process.argv[i + 1]) preview(sheet.canvas, 3, process.argv[i + 1]!);
 console.log(`✓ ${OUT}: ${catalog.size} peças no estilo novo`);

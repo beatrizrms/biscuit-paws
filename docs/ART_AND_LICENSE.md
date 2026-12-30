@@ -97,7 +97,7 @@ Comidas e bebidas têm fundo transparente e ficam centradas no tile: colocar sob
 ## Personagem
 Manequim do PixelLab com roupa e cabelo em camadas (decisões 077, 083 e 087), em `public/assets/characters/player_mannequin/` (de `npm run mannequin`): quadros de **80 x 128** em **64 px por tile** (resolução 2), 4 colunas x 4 linhas (`down`, `left`, `right`, `up`). Peças: 6 roupas e 10 penteados, cada um com caminhada, parada, bandeja, colo e ação; só pele e cabelo mudam de cor. Os originais e os personagens do PixelLab (cor-chave verde nos cabelos) ficam em `assets/_pixellab/personagens/protagonista/manequim/`.
 O pacote antigo `personagem_principal` (camadas de 32 x 64, decisão 045) saiu do jogo; o original saiu do projeto em 30/12/2026 (zip guardado fora dele).
-A folha provisória antiga (`mulher_placeholder_32x64.png`) saiu do jogo e está guardada em `assets/_fora_do_jogo/characters/`.
+A folha provisória antiga (`mulher_placeholder_32x64.png`) saiu do jogo e foi apagada em 30/12/2026.
 Humanos na grade de 32 px devem ter 32 x 48 ou 32 x 64.
 
 ## Lacunas de arte (decidir depois)
@@ -132,14 +132,14 @@ A licença permite **modificar** os assets. Versões gastas de pisos e paredes s
 | Matéria-prima (`assets/_originais_pacotes/materia_prima`) | gerado por código/IA na paleta Cosy | 19 ícones 32x32 vendidos no mercado (café, chá, frutas, polpas, despensa) |
 | Itens e bebidas (`assets/_originais_pacotes/itens_bebidas`) | gerado por código/IA na paleta Cosy | Ícones de bebidas (receitas), caixas, presente (conjunto de louças) e balões 16x16 (!, coração, +1) |
 | Clientes (`assets/_originais_pacotes/clientes`) | gerado por código/IA na paleta Cosy | 10 clientes, folhas 128x256 (32x64, 4 direções x 4 quadros) |
-| Menus (`assets/_originais_pacotes/ui_menus`) | gerado por código/IA na paleta Cosy | `npm run ui-audio` -> `public/assets/ui/menu/` (botões em 4 cores x 4 estados, painéis, faixas) e `public/assets/ui/hud/` (carrinho). O logo do pacote ("CAT CAFE") não é usado |
-| Inauguração (`assets/_originais_pacotes/inauguracao`) | gerado por código/IA | `npm run ui-audio` -> `public/assets/ui/scenes/` (fita fechada e cortada, fachada rosa, primavera; sem uso desde a decisão 247, a cena virou roteiro no mapa) |
+| Menus (`assets/_originais_pacotes/ui_menus`) | gerado por código/IA na paleta Cosy | `npm run ui-audio` -> `public/assets/ui/hud/` (carrinho). Botões, painéis e faixas saíram do jogo: hoje são CSS. O logo do pacote ("CAT CAFE") não é usado |
+| Inauguração (`assets/_originais_pacotes/inauguracao`) | gerado por código/IA | Fora do jogo desde a decisão 247 (a cena virou roteiro no mapa) |
 | Áudio (`assets/_originais_pacotes/audio`) | sintetizado por código | `npm run ui-audio` -> `public/assets/audio/{music,ambient,sfx}/` (.ogg e .mp3) |
 | Rua: primavera, verão, outono (`assets/_originais_pacotes/rua_estacoes_tilesets`) | gerado por código/IA | `npm run seasons` -> `public/assets/env/street/<estação>/` |
 | Quintal secreto (`assets/_originais_pacotes/quintal_secreto`) | gerado por código/IA na paleta Cosy | Importado por `npm run backyard` (`scripts/import-backyard.ts`) para `public/assets/env/backyard/`: variante A (sebe) e B (tijolo, peças juntadas numa folha). O mesmo script desenha os provisórios dos cômodos em `public/assets/interiors/cafe/tile_rooms_placeholder.png` (parede divisória, portas, cama do quartinho, mato, túnel, casinha, tora, cama ao sol) |
 | Personagem principal antiga (`assets/_originais_pacotes/personagem_principal`) | gerado por código/IA na paleta Cosy | **Fora do jogo** desde a decisão 087 (a personagem é o manequim do PixelLab); original guardado |
 | Fluxo do café, onda 1 (`assets/_originais_pacotes/fluxo_cafe_onda1`) | gerado por código/IA na paleta Cosy | Importado por `scripts/import-fluxo.ts`: cafeteira, balões do pedido, barra de progresso, quadro do cardápio (4/6/8), esgotado, moeda, louça 16x16 e ícones de comida e remédio. Bandeja e personagem carregando ficam para a Fase 2 |
-| Louça (`assets/_originais_pacotes/louca`) | gerado por IA na paleta Cosy | 18 ícones 32x32 (reduzidos de 4x, peça por peça): xícara, prato, tigela, copo, copo alto, caneca e pilhas, limpos e sujos. Em uso: xícara, copo e prato |
+| Louça (`assets/_originais_pacotes/louca`) | gerado por IA na paleta Cosy | Fora do jogo: a louça em uso é a do PixelLab (`icon_sheet_pixellab`); as folhas antigas foram apagadas em 30/12/2026 |
 | Pia (`assets/_originais_pacotes/pia`) | gerado por IA/código na paleta Cosy | Pia 32x32: vazia, com louça, lavando (4 quadros) e louça limpa |
 | Equipamentos (`assets/_originais_pacotes/equipamentos`) | gerado por IA na paleta Cosy | Bule, liquidificador, espremedor, fogão e forno, 6 quadros 32x32 cada (parado, trabalhando, pronto); reduzido de uma imagem ampliada 4x. Em uso: bule e liquidificador |
 | Cozinha e café (`assets/_originais_pacotes/cozinha_cafe`) | gerado por IA na paleta Cosy | A imagem veio sem escala única; a cafeteira (6 quadros) foi extraída da região em que o pixel é 3x3. O resto espera o PNG original |
@@ -156,27 +156,28 @@ Arquivos usados hoje: `public/assets/env/street/winter/*.png`, `public/assets/ob
 Em uso também (originais em `assets/_originais_pacotes/`): `mercado_interior/` (mapa do mercado, convertido para `data/maps/market.json`), `catalogo_compras/` (ícones), `Cosy-Cats-32x32/` (leckie1989, mesma licença do Cat Cafe: Pebble = Tekinha, Marmalade = o gatinho de rua). Também: `celular/` (moldura ameixa e ícones do anúncio, `data/phone.json`). Ainda não usados: `opcoes_fachada.png`, `quintal_secreto/`, `tilesets_expansao/`.
 
 ## Organização das pastas e nomes
-Auditoria em `docs/ASSET_AUDIT.md`; estrutura, convenção de nomes (inglês, `prefixo_assunto_estado_estação`), checklist para novos assets e o mapa da migração em `docs/ASSET_REORGANIZATION.md`. Arquivos que saíram da pasta do jogo sem uso ficam guardados em `assets/_fora_do_jogo/`. Itens de fato pequenos (louça nas mesas, moeda, ícones pequenos) podem ser 16x16 (decisão 046).
+Auditoria em `docs/ASSET_AUDIT.md`; estrutura, convenção de nomes (inglês, `prefixo_assunto_estado_estação`), checklist para novos assets e o mapa da migração em `docs/ASSET_REORGANIZATION.md`. Arquivos que saíram da pasta do jogo sem uso ficam guardados em `assets/_fora_do_jogo/`. Itens de fato pequenos (moeda, ícones pequenos) podem ser 16x16 (decisão 046).
 
 ## Estilo novo desenhado por código (decisão 051)
-Arte original nossa, gerada por `scripts/art/` (sem IA e sem pacote de terceiros). Mesmas posições das folhas antigas; as antigas ficam em `assets/_estilo_antigo/` (fora do Git). Pronto: folha do café (`npm run art:cafe`, 60 peças, inclui cadeiras de lado); balcão de madeira, cafeteira, equipamentos, pia e louça 16/32 (`npm run art:kitchen`; o `import-fluxo.ts` não grava mais essas folhas). Regras: paleta de `scripts/art/palette.ts`, luz de cima à esquerda, contorno marrom-escuro de 1 px, volume (tampo visível) nos móveis.
+Arte original nossa, gerada por `scripts/art/` (sem IA e sem pacote de terceiros). Mesmas posições das folhas antigas; as antigas foram apagadas em 30/12/2026. Pronto: folha do café (`npm run art:cafe`, 60 peças, inclui cadeiras de lado); balcão de madeira (`npm run art:kitchen`; cafeteira, equipamentos e pia são do PixelLab; o `import-fluxo.ts` não grava mais essas folhas). Regras: paleta de `scripts/art/palette.ts`, luz de cima à esquerda, contorno marrom-escuro de 1 px, volume (tampo visível) nos móveis.
 
 ## Arte nova do PixelLab (decisão 065, nov/2026)
 Gerada por IA no PixelLab (https://www.pixellab.ai, assinatura Tier 1) em **64 px por tile**, desenhada em meia escala no grid de 32 (decisão 052). Os pedidos, as escolhas e o que foi ajustado por código ficam em `assets/_pixellab/<pasta>/escolhas.json` (fora do Git). `npm run pixellab` (`scripts/import-pixellab.ts`) monta as folhas em `public/assets/` e os JSONs de peças em `data/tilesets/`.
 
 | Onde | Folhas | Observação |
 | --- | --- | --- |
-| Café | `pixellab_cafe`, `pixellab_cafe_superficies`, `pixellab_cafe_cores`, `pixellab_sujeira`, tiras `*_pixellab.png` (equipamentos, espresso, pia) | troca a arte dos tiles antigos (`replaces`); cores e balcões A/B como itens novos |
+| Café | `pixellab_cafe`, `pixellab_cafe_superficies`, `pixellab_cafe_paredes`, `pixellab_cafe_cores`, `pixellab_sujeira`, tiras `*_pixellab.png` (equipamentos, espresso, pia) | troca a arte dos tiles antigos (`replaces`); cores e balcões A/B como itens novos |
 | Cômodos | `pixellab_comodos`, `pixellab_comodos_portas` | módulos do playground, cama, mato; parede divisória por código; portas 1x2 |
 | Mercado | `pixellab_market`, `pixellab_market_novos` | layout novo do mapa |
 | Clínica | `pixellab_vet`, `pixellab_vet_novos` | layout novo do mapa |
-| Rua | `pixellab_fachadas`, `pixellab_fachadas_neve`, `pixellab_rua_chao`, `pixellab_rua_objetos`, `pixellab_rua_enfeites` | arte igual o ano todo; a estação vem por cima (neve, folhas, pétalas, enfeites) |
+| Rua | `pixellab_fachadas`, `pixellab_fachadas_neve`, `pixellab_rua_chao`, `pixellab_rua_objetos`, `pixellab_rua_enfeites` | arte igual o ano todo; a estação vem por cima (neve, folhas, pétalas, enfeites). Fachadas vistas um pouco de cima, com acabamento em `scripts/art/facades.ts` (decisão 330) |
 | Quintal | `pixellab_quintal`, `pixellab_quintal_novos` | a variante de tijolo saiu |
 | Ícones | folha `pixellab` de `data/icons.json` (64 px) | todos os ícones do jogo |
 | Chaves e vassoura | `icones_chave_vassoura/` (escolhas.json): ícones `chave_padaria` (latão com sininho: no começo ainda não é um café de gatos), `chave_enferrujada`, `vassoura` na folha `pixellab`; `broom_hold.png` (64x128) é a vassoura na mão | a vassoura na mão segue as mãos da pose de ação (`data/tools.json: broom.hold`); substituem `icon_key.png`, `icon_broom.png` e a vassoura antiga ao varrer (a poeira continua a antiga) |
 | Mini games | `minigames/hunt/hide_*.png`, `minigames/fishing/icons_fish_pixellab.png` | esconderijos da Caça ao filhote e peixes da Pescaria |
 | Despensa | `ph_pantry_cabinet` na folha `pixellab_provisorios` (fonte `assets/_pixellab/provisorios/pantry_cabinet.png`) | armário da cozinha 1x2, madeira clean, uma peça só; 6 gerações (Pro Flash com a estante do café como âncora); descido 6 px para a base encostar embaixo |
 | Montar a feira | `pixellab_feira` (`fair_pen` cercadinho 2x2, `fair_poster` cartaz "adote", `fair_treats` mesa de petiscos; fontes em `assets/_pixellab/provisorios/fair_*.png`) | 12 gerações (Pro Flash com a mesa da feira como âncora de estilo; o cartaz é edição da placa da feira, com uma sobra "IN" apagada à mão); o resto do tabuleiro usa o quintal, a caixa de transporte da clínica e a mesa da feira |
+| Ponto de ônibus e inauguração | `pixellab_inauguracao` (`ph_bus_stop` 1x2, `ph_opening_poster` 1x1 e `ph_opening_ribbon` 3x1; fontes em `assets/_pixellab/lote_inauguracao/`) | 17 gerações (Pro Flash, com o poste, a placa da feira e o banco como âncora de estilo); a patinha do cartaz foi redesenhada à mão |
 | Caixa do mercado e balcão da clínica sem a parede em U | `mercado_C/caixa_3x2_sem_parede.png` e `clinica/recepcao_3x2_sem_parede.png` (em `pixellab_market_novos` e `pixellab_vet`) | 1 geração cada (edição `edit_image_pixen` da peça já montada, por isso sem `dy`): a parede de trás saiu; o resto igual |
 | Decorações do quarto | `pixellab_quarto` (fontes em `assets/_pixellab/quarto/`, nomes `quarto_*`) | 22 peças, 52 gerações: lote 1x1 de 16 (criados-mudos, baú, pufes, cesto, mesinha, poltrona, espelho, quadros, luzinhas, relógio, prateleira, porta-retrato; pote do lote 01 como âncora) e Pro Flash para guarda-roupa 2x2 (refeito mais largo), cômoda e escrivaninha 2x1, luminária e cabideiro 1x2, tapete redondo 2x2 (cama do quartinho como âncora). Itens da aba Cômodos, liberados com o porão reformado |
 | Cone da obra | `decor_obra_cone` na folha `pixellab_decor` (fonte `assets/_pixellab/obra/cone_1x1.png`) | 5 gerações (Pro Flash 64x64, pote do lote 01 como âncora); descido 3 px para a base encostar embaixo. Fica ao lado do Tião nos dias de obra |
@@ -204,7 +205,7 @@ Feito por código em cima da arte gerada (sem gerar de novo): letreiros (fonte d
 **Ainda fora da arte nova:**
 - Gatos: 13 pelagens na arte nova, usadas por todos os gatos do jogo (o Cosy Cats saiu, decisão 179). Os novos são feitos do zero no PixelLab: **nunca** usar a arte do Cosy Cats como referência (licença).
 - NPCs e clientes: sessão de personagens em andamento (`assets/_pixellab/personagens`). A personagem principal já está na arte nova (manequim em camadas, decisão 087).
-- Interface (menus, HUD, celular, balões de atendimento, louça 16 px na mão) e os pacotes dos mini games (Gato em fuga, Pescaria, Latte art, Entrega).
+- Interface (menus, HUD, celular, balões de atendimento) e os pacotes dos mini games (Gato em fuga, Pescaria, Latte art, Entrega).
 - Lençol sobre móvel (sujeira do café abandonado) e os provisórios por código da lista de pendências (caixa de areia, cocô, pegadas, peças da feira de adoção).
 
 **Folhas antigas:** continuam no `tilesets.json` só como lista de nomes (a arte nova troca a imagem pelo nome). Uma folha que ficou sem nenhum tile sai do catálogo e o jogo não a baixa (`buildCatalog`).

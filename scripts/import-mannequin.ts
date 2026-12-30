@@ -4,7 +4,7 @@
 // arquivo por animação, direção e quadro (bare = corpo careca; items/<peça> = roupa e cabelo), já recortadas.
 //   (o rosto tem cores próprias na máscara: bochecha 6 e boca 7; olhos e sobrancelha não mudam com a pele)
 //   roupa  = corpo + a peça de roupa por cima (a figura inteira vestida) + máscara da pele (corpo que a roupa não cobre);
-//   cabelo, sobrancelha e olhos = camadas sozinhas, já prontas em cada cor (decisão 332): o jogo só carrega, não pinta.
+//   cabelo, sobrancelha e olhos = camadas sozinhas, já prontas em cada cor (decisão 333): o jogo só carrega, não pinta.
 //   ART_ROOT=<pasta do projeto que tem assets/_pixellab> quando a arte não está na pasta atual (worktree).
 // Folhas no formato da jogadora: linhas de sheet.rows (baixo, esquerda, direita, cima e as 4 diagonais; a animação sem a
 // diagonal repete o lado nela); uma coluna por quadro (mannequin.frames diz
@@ -170,7 +170,7 @@ const FACE: Record<string, number> = {
   '5a1a14': 0, // sobrancelha: camada própria, na cor do cabelo
   f6ebe6: 0, // branco do olho
   d8cdc8: 0, c2b2ac: 0, a39490: 0, // sombra do branco
-  '4a2412': 0, '6e3a1c': 0, '96582c': 0, b87a44: 0, // íris castanha (decisão 331): tons só dela, base para a escolha de cor do olho
+  '4a2412': 0, '6e3a1c': 0, '96582c': 0, b87a44: 0, // íris castanha (decisão 332): tons só dela, base para a escolha de cor do olho
 };
 const BROW = '5a1a14';
 const hex = (p: PNG, i: number) => p.data.subarray(i * 4, i * 4 + 3).toString('hex');

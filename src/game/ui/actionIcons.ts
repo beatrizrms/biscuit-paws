@@ -138,7 +138,7 @@ const ICONS: Record<string, string[]> = {
     '............',
     '............',
   ],
-  // Carrinho do Market no losango de atalhos (QuickMenu). PLACEHOLDER(arte): desenhado por código.
+  // Carrinho do Market: reserva do losango de atalhos (QuickMenu), que usa a arte assets/ui/quick/market.png.
   cart: [
     '#...........',
     '.#..........',

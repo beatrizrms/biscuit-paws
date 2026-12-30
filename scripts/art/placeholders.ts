@@ -1,7 +1,7 @@
 // npx tsx scripts/art/placeholders.ts [--preview <png>]
 // Arte provisória desenhada por código (32 px, paleta Cosy), até a arte de verdade (PixelLab) chegar:
 // a caixa de areia do gato, o cocô do dia 2, a feira de adoção (placa, bandeirinhas, balões e a mesa) e as pegadas. Folha: data/tilesets.json "placeholders" (peças em data/tilesets/placeholders.json).
-import { Canvas, at, preview, rng, writeWithBackup } from './lib';
+import { Canvas, at, preview, rng, writeSheet } from './lib';
 import { P } from './palette';
 
 const T = 32;
@@ -203,7 +203,7 @@ function pantryCabinet(): Canvas {
 }
 
 // Janela do café com a cortina aberta (2x2): o mesmo desenho serve às duas peças de reserva. window_open já é trocada
-// pela arte do PixelLab (vista limpa); PLACEHOLDER(arte): window_branches, a vista com galhos antes da limpeza do quintal.
+// pela arte do PixelLab (vista limpa); window_branches (a vista com galhos antes da limpeza do quintal) também.
 /** Janela aberta: moldura de madeira, vidro com céu claro e galhos, cortinas rosa franzidas nos cantos e o varão. */
 function windowOpen(): Canvas {
   const c = new Canvas(T * 2, T * 2);
@@ -254,44 +254,9 @@ sheet.blit(windowOpen(), (pieces.length + 2) * T, 0); // a janela com a cortina 
 sheet.blit(windowOpen(), (pieces.length + 4) * T, 0); // a mesma, de reserva para a vista com galhos
 sheet.blit(basementStairs(), 0, T); // 2x1, na segunda linha
 sheet.blit(fairSetup(), 2 * T, T); // o ponto de montar a feira, ao lado da escada
-writeWithBackup(sheet, 'public/assets/objects/placeholders/tile_placeholders.png');
+writeSheet(sheet, 'public/assets/objects/placeholders/tile_placeholders.png');
 
-/** Ícone do cobertor de gato (item.cat_blanket): mantinha xadrez dobrada. */
-function blanketIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.rect(5, 9, 22, 16, at(P.rose, 3));
-  for (let x = 5; x < 27; x += 4) c.vline(x, 9, 16, at(P.rose, 4));
-  for (let y = 9; y < 25; y += 4) c.hline(5, y, 22, at(P.cream, 5));
-  c.rect(5, 21, 22, 4, at(P.rose, 2)); // a dobra
-  return c.outline();
-}
-writeWithBackup(blanketIcon(), 'public/assets/objects/placeholders/icon_blanket.png');
-
-// Ícones de reserva da varinha e da escova, 32x32: os itens usam os da folha de 64 px (varinha, escova).
-/** Varinha de penas: cabo de madeira na diagonal, fio e o pompom com penas na ponta. */
-function wandIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.line(5, 28, 19, 10, at(P.pine, 2)); // cabo
-  c.line(6, 28, 20, 10, at(P.pine, 4));
-  c.line(20, 10, 23, 15, at(P.cream, 1)); // fio
-  c.ellipse(21, 19, 2, 4, at(P.sky, 3)); // penas
-  c.ellipse(25, 19, 2, 4, at(P.butter, 3));
-  c.ellipse(23, 17, 2, 4, at(P.rose, 3));
-  c.ball(23, 22, 3, 3, P.red); // pompom
-  return c.outline();
-}
-/** Escova de pelo: cabo de madeira e as cerdas claras. */
-function brushIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.rect(6, 12, 20, 9, at(P.oak, 3)); // corpo
-  c.rect(6, 12, 20, 2, at(P.oak, 4));
-  c.rect(12, 21, 8, 7, at(P.oak, 2)); // cabo
-  for (let x = 7; x < 26; x += 2) c.vline(x, 7, 5, at(P.cream, 4)); // cerdas
-  return c.outline();
-}
-writeWithBackup(wandIcon(), 'public/assets/objects/placeholders/icon_wand.png');
-writeWithBackup(brushIcon(), 'public/assets/objects/placeholders/icon_brush.png');
-// PLACEHOLDER(arte): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
+// Reserva (a arte do jogo é pixellab_inauguracao): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
 // não mudar o layout da folha de cima.
 /** Ponto de ônibus: poste de metal com a placa azul redonda (ônibus branco) e o quadrinho de horários embaixo. */
 function busStop(): Canvas {
@@ -311,7 +276,7 @@ function busStop(): Canvas {
   for (let y = 32; y < 41; y += 3) c.hline(12, y, 9, at(P.cream, 2));
   return c.outline();
 }
-// PLACEHOLDER(arte): o cartaz da inauguração colado na fachada (1x1): papel creme com a borda rosa, a xícara com a
+// Reserva (a arte do jogo é pixellab_inauguracao): o cartaz da inauguração colado na fachada (1x1): papel creme com a borda rosa, a xícara com a
 // patinha, as letras (riscos) e as fitas adesivas nos cantos.
 /** Cartaz da inauguração: retrato, com a xícara do café no meio e as linhas do texto. */
 function openingPoster(): Canvas {
@@ -331,7 +296,7 @@ function openingPoster(): Canvas {
   c.rect(23, 3, 3, 2, at(P.butter, 4));
   return c.outline();
 }
-// PLACEHOLDER(arte): a fita da inauguração na porta do café (3x1): dois pedestais dourados nas pontas e a fita vermelha
+// Reserva (a arte do jogo é pixellab_inauguracao): a fita da inauguração na porta do café (3x1): dois pedestais dourados nas pontas e a fita vermelha
 // entre eles, com o laço no meio (o tile do meio, na frente da porta). No corte, cada terço cai para um lado.
 /** Fita da inauguração: pedestais, a fita um pouco caída e o laço com as pontas soltas. */
 function openingRibbon(): Canvas {
@@ -363,7 +328,7 @@ const extra = new Canvas(5 * T, T * 2);
 extra.blit(busStop(), 0, 0);
 extra.blit(openingPoster(), T, 0);
 extra.blit(openingRibbon(), 2 * T, 0);
-writeWithBackup(extra, 'public/assets/objects/placeholders/tile_placeholders_extra.png');
+writeSheet(extra, 'public/assets/objects/placeholders/tile_placeholders_extra.png');
 console.log('placeholders: public/assets/objects/placeholders/tile_placeholders.png (caixa de areia, cocô, feira) e tile_placeholders_extra.png (ponto de ônibus, cartaz e fita da inauguração)');
 const i = process.argv.indexOf('--preview');
 if (i > 0) preview(sheet, 8, process.argv[i + 1]!);

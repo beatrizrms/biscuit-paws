@@ -2691,7 +2691,7 @@
       "description": "Só no Natal: no bule, vira o chocolate quente da ceia (não entra no cardápio). Rende 4.",
       "price": 10,
       "kind": "consumable",
-      "icon": "chocolate",
+      "icon": "chocolate_quente_mix",
       "servings": 4,
       "requires": { "christmasTreat": "item.hot_chocolate_mix" },
       "tags": [
@@ -2837,8 +2837,7 @@
       "description": "Uma lata velha de biscoitos, cheia de receitas escritas à mão. A letra é bem antiga.",
       "price": 0,
       "kind": "key",
-      "icon": "lata_folhas_cha",
-      "_art": "PLACEHOLDER(arte): ícone da lata de receitas (usa o da lata de chá)",
+      "icon": "lata_receitas",
       "tags": [
         "key"
       ]
@@ -2848,8 +2847,7 @@
       "name": "Foto do seu Antônio",
       "description": "Decoração de parede: o seu Antônio na porta da padaria, com os gatos do beco. Presente da Dona Neusa.",
       "price": 0,
-      "tile": "decor_quadro_gato",
-      "_art": "PLACEHOLDER(arte): quadro com a foto do seu Antônio e os gatos (usa o quadro de gatinho)",
+      "tile": "decor_foto_antonio",
       "tags": [
         "furniture",
         "wall",
