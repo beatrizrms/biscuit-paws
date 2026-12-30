@@ -28,6 +28,17 @@ describe('paredes do salão (decisão 328)', () => {
     expect(after.objects.find((o) => o.id === 'obj.door.back_room')?.tile).toBe('trim_divider');
   });
 
+  it('a porta do quintal encosta no piso (a arte tem margem embaixo) e o cadeado desce junto', () => {
+    for (const door of ['locked', 'open'] as const) {
+      const state = newGameState(500, HOME, 10 * 60);
+      state.doors['door.backyard'] = door;
+      const map = new GameSession(content, state).mapData(HOME);
+      const parts = resolveMap(map, content.catalog).sprites.filter((s) => s.obj?.startsWith('obj.door.backyard'));
+      expect(parts).toHaveLength(door === 'locked' ? 3 : 2);
+      expect(parts.every((s) => s.dy === -2)).toBe(true);
+    }
+  });
+
   it('os acabamentos são só desenho: não mudam onde dá para andar', () => {
     const map = hall(true);
     const { catalog } = content;

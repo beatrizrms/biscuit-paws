@@ -5373,8 +5373,9 @@ export class GameSession {
       const h = this.content.catalog.tiles[tile]?.h ?? 1;
       // Porta na parede de cima (o jardim): embutida na parede, não no vão de uma parede divisória.
       const inWall = (this.content.map.layers.walls[door.at[1]]?.[door.at[0]] ?? '.') !== '.';
-      objects.push({ id: `obj.${door.id}`, tile, at: [door.at[0], door.at[1] - h + 1], ...(inWall ? { inWall: true } : {}) });
-      if (s === 'locked' && door.tiles.lockedOverlay) objects.push({ id: `obj.${door.id}.lock`, tile: door.tiles.lockedOverlay, at: door.at, inWall: true });
+      const drop = door.drop && s !== 'hidden' ? { drop: door.drop } : {};
+      objects.push({ id: `obj.${door.id}`, tile, at: [door.at[0], door.at[1] - h + 1], ...(inWall ? { inWall: true } : {}), ...drop });
+      if (s === 'locked' && door.tiles.lockedOverlay) objects.push({ id: `obj.${door.id}.lock`, tile: door.tiles.lockedOverlay, at: door.at, inWall: true, ...drop });
       if (s === 'locked') interactions.push({ id: `int.${door.id}`, at: door.at, reach: 1, action: { door: door.id } });
     }
     return { legend, objects, interactions };

@@ -233,6 +233,7 @@
         "open": "ph_back_door",
         "lockedOverlay": "ph_padlock"
       },
+      "drop": 2,
       "lockedDialogue": "dlg.door_backyard_locked"
     }
   ],
