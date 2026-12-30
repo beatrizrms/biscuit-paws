@@ -10,6 +10,7 @@
 // compartilhado entre os worktrees: gerar tudo regrava as folhas que outra conversa está mexendo.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
+import { selfOutline } from './art/self-outline';
 
 const TS = 64;
 const SRC = 'assets/_pixellab';
@@ -2446,6 +2447,25 @@ const OUTLINE_ADD = new Set([
   'market_geladeira_bebidas', 'market_geladeira_pet', 'market_gondola_pet', 'display_case', 'decor_vitrine_vazia',
   'prop_enfeite_a',
 ]);
+/**
+ * Contorno num tom mais escuro da própria peça (art/self-outline.ts; docs/ESTUDO_CONTORNO.md), por folha. Entra uma
+ * parte do jogo por vez: o café, o mercado, a clínica, o quintal, a praça e a rua. Paredes, muros, sebes, chão, neve do chão,
+ * fundos e fachadas ficam de fora.
+ */
+const SELF_OUTLINE_SHEETS = new Set([
+  'pixellab_lote01', 'pixellab_cafe', 'pixellab_cafe_cores', 'pixellab_mesas', 'pixellab_comodos', 'pixellab_comodos_portas',
+  'pixellab_feira', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
+  'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
+  'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
+]);
+const SELF_OUTLINE_SKIP = /(^|_)(parede|divisoria|muro|sebe|chao|piso|facade|fachada|fundo|grama|mato|folhas_secas|neve_poca|neve_monte|monte_neve|pedra_[ab])(_|$)/;
+/** Objetos que o padrão acima pegaria pelo nome. */
+const SELF_OUTLINE_KEEP = new Set(['yard_luminaria_parede_sebe', 'yard_lampada_chao']);
+/** Prateleiras cheias: todas as linhas de dentro mudam, senão uns potes ficam claros e outros pretos. */
+const SELF_OUTLINE_ALL = /prateleira_corredor|expositor_ponta|gondola/;
+/** Imagem solta (veículos e robôs), inteira. */
+const selfOutlined = (png: PNG): PNG => { selfOutline(png, 0, 0, png.width, png.height); return png; };
+const sheetName = (pieces: string) => pieces.replace(/^.*\//, '').replace('.json', '');
 const TILESETS = JSON.parse(readFileSync('data/tilesets.json', 'utf8')) as { sheets: { pieces: string; prefix?: string }[] };
 
 /**
@@ -2520,6 +2540,9 @@ for (const sheet of SHEETS) {
     const names = [name, prefix + name, ...(p.aliases ?? []), ...(p.aliases ?? []).map((a) => prefix + a)];
     const mode = names.some((n) => OUTLINE_RECOLOR.has(n)) ? 'recolor' : names.some((n) => OUTLINE_ADD.has(n)) ? 'add' : null;
     if (mode) outlined.push(`${prefix + name} (${mode}: ${outlinePass(out, p.col! * TS, p.row! * TS, p.w * (p.variants ?? 1) * TS, (p.h + (p.rise ?? 0)) * TS, mode)} px)`);
+    if (SELF_OUTLINE_SHEETS.has(sheetName(sheet.pieces)) && (names.some((n) => SELF_OUTLINE_KEEP.has(n)) || !SELF_OUTLINE_SKIP.test(name))) {
+      for (let v = 0; v < (p.variants ?? 1); v++) selfOutline(out, (p.col! + v * p.w) * TS, p.row! * TS, p.w * TS, (p.h + (p.rise ?? 0)) * TS, { allLines: SELF_OUTLINE_ALL.test(name) });
+    }
   }
   mkdirSync(sheet.image.slice(0, sheet.image.lastIndexOf('/')), { recursive: true });
   writeFileSync(sheet.image, PNG.sync.write(out));
@@ -2527,20 +2550,23 @@ for (const sheet of SHEETS) {
   console.log(`${sheet.image}: ${Object.keys(pieces).length} peças`);
 }
 if (outlined.length) console.log(`contorno padronizado: ${outlined.length} peças\n  ${outlined.join('\n  ')}`);
-// Com filtro, só as folhas pedidas (as faixas, ícones e mini games ficam como estão).
-if (ONLY.length) process.exit(0);
-
 for (const strip of STRIPS) {
+  if (ONLY.length && !ONLY.some((o) => strip.pieces.includes(o))) continue;
   const out = new PNG({ width: strip.columns * TS, height: strip.rows.length * TS });
   const pieces: Record<string, { col: number; row: number; w_tiles: number; h_tiles: number; first_tile_id: number }> = {};
   strip.rows.forEach((r, row) => {
     r.frames(out, row);
     pieces[r.name] = { col: 0, row, w_tiles: 1, h_tiles: 1, first_tile_id: row * strip.columns };
   });
+  if (SELF_OUTLINE_SHEETS.has(sheetName(strip.pieces))) {
+    for (let r = 0; r < strip.rows.length; r++) for (let c = 0; c < strip.columns; c++) selfOutline(out, c * TS, r * TS, TS, TS);
+  }
   writeFileSync(strip.image, PNG.sync.write(out));
   writeFileSync(strip.pieces, JSON.stringify({ tileSize: TS, columns: strip.columns, rows: strip.rows.length, pieces }, null, 1) + '\n');
   console.log(`${strip.image}: ${strip.rows.length} linha(s) de animação`);
 }
+// Com filtro, só as folhas pedidas (os ícones e mini games ficam como estão).
+if (ONLY.length) process.exit(0);
 
 // ---------- Ícones (64 px) ----------
 /** Peças do lote de louça/peixes que não são ícones (viram tiles dos cômodos ou esconderijos do mini game). */
@@ -2703,8 +2729,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const ink: [number, number, number] = [36, 72, 168], shade: [number, number, number] = [206, 214, 230];
   const dir = 'public/assets/objects/vehicles';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obj_van_pixellab_right.png`, PNG.sync.write(signText(van(), 'DELIVERY', [14, 84, 116, 132], ink, shade)));
-  writeFileSync(`${dir}/obj_van_pixellab_left.png`, PNG.sync.write(signText(mirror(van()), 'DELIVERY', [75, 84, 177, 132], ink, shade)));
+  writeFileSync(`${dir}/obj_van_pixellab_right.png`, PNG.sync.write(selfOutlined(signText(van(), 'DELIVERY', [14, 84, 116, 132], ink, shade))));
+  writeFileSync(`${dir}/obj_van_pixellab_left.png`, PNG.sync.write(selfOutlined(signText(mirror(van()), 'DELIVERY', [75, 84, 177, 132], ink, shade))));
   console.log(`${dir}: furgão para a direita e para a esquerda`);
 }
 
@@ -2714,8 +2740,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const bus = () => pickRows(readPng(`${SRC}/onibus/onibus_256x192_v2.png`), [...Array.from({ length: 27 }, () => 0), ...range(0, 164)]);
   const dir = 'public/assets/objects/vehicles';
-  writeFileSync(`${dir}/obj_bus_right.png`, PNG.sync.write(bus()));
-  writeFileSync(`${dir}/obj_bus_left.png`, PNG.sync.write(columns(bus(), range(0, 255).reverse())));
+  writeFileSync(`${dir}/obj_bus_right.png`, PNG.sync.write(selfOutlined(bus())));
+  writeFileSync(`${dir}/obj_bus_left.png`, PNG.sync.write(selfOutlined(columns(bus(), range(0, 255).reverse()))));
   console.log(`${dir}: ônibus para a direita e para a esquerda`);
 }
 
@@ -2725,8 +2751,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/objects/vehicles';
   for (const [name, bottom] of [['vermelho', 126], ['azul', 121], ['fusca', 123]] as const) {
     const car = () => pickRows(readPng(`${SRC}/carros/carro_${name}.png`), [...Array.from({ length: 127 - bottom }, () => 0), ...range(0, bottom)]);
-    writeFileSync(`${dir}/obj_car_${name}_right.png`, PNG.sync.write(car()));
-    writeFileSync(`${dir}/obj_car_${name}_left.png`, PNG.sync.write(columns(car(), range(0, 191).reverse())));
+    writeFileSync(`${dir}/obj_car_${name}_right.png`, PNG.sync.write(selfOutlined(car())));
+    writeFileSync(`${dir}/obj_car_${name}_left.png`, PNG.sync.write(selfOutlined(columns(car(), range(0, 191).reverse()))));
   }
   console.log(`${dir}: 3 carros, para a direita e para a esquerda`);
 }
@@ -2826,11 +2852,11 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
 {
   const dir = 'public/assets/objects/pixellab';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/robo_aspirador.png`, PNG.sync.write(readPng(`${SRC}/robo_aspirador/robo80.png`)));
+  writeFileSync(`${dir}/robo_aspirador.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_aspirador/robo80.png`))));
   console.log(`${dir}/robo_aspirador.png: robô aspirador`);
   // Robô garçom: as 4 direções (48 x 74, o mesmo recorte das rotações de 96; src/game/WaiterRobotView.ts) e a mãozinha
   // da barra (64 x 64).
-  for (const d of ['south', 'north', 'east', 'west']) writeFileSync(`${dir}/robo_garcom_${d}.png`, PNG.sync.write(readPng(`${SRC}/robo_garcom/direcoes/${d}_48x74.png`)));
+  for (const d of ['south', 'north', 'east', 'west']) writeFileSync(`${dir}/robo_garcom_${d}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/direcoes/${d}_48x74.png`))));
   mkdirSync('public/assets/icons', { recursive: true });
   writeFileSync('public/assets/icons/hand.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/mao_icone_64.png`)));
   // O churu do mini game do remédio (148 x 148, a ponta aberta embaixo à esquerda; PillScene: TUBE_TIP).

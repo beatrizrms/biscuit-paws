@@ -1488,6 +1488,16 @@ Consequência:
 - Direção retocada que desencaixou: `--item=<roupa> --dir=<direção> --ref=<quadro>` refaz a direção a partir de um quadro bom (os outros viram ele, movido junto com o corpo; os retoques deles vão para o _historico).
 - Aplicado na parada da protagonista feminina: 310 quadros em 7 looks; o blazer no ↗, retocado à mão, foi refeito com --ref=3 (o quadro mais encaixado).
 
+## 325. Contorno da cor da peça, no lugar do marrom fixo (dez/2026)
+- O contorno de cada peça é um tom mais escuro da cor dela, como na protagonista: madeira a 42% da cor de dentro, branco e creme em cinza, o resto a 50%. Substitui, por partes, o marrom fixo da decisão 280.
+- A regra (`scripts/art/self-outline.ts`) pega a borda de fora, os vãos fechados e as linhas escuras finas ligadas à borda (entre as patas, entre as pernas da cadeira). Só clareia, nunca escurece; pupilas, vãos e pelo preto ficam como estão.
+- Entra no fim do `npm run pixellab`, só nas folhas de `SELF_OUTLINE_SHEETS`. As folhas `provisorios` e `cheios` têm ajustes à mão que o import não refaz: usam `npm run outline`, que parte da original guardada em `assets/_pixellab/_contorno_original/`.
+- Gatos (`npm run gatos`) e NPCs (`npm run npcs`): a regra roda quadro a quadro no fim do import. O rosto é protegido: perto dos olhos dos gatos e na cabeça das pessoas só muda a borda de fora. Orelha rosa e olhos não emprestam cor à borda. No gato de costas valem todas as linhas (o rabo no meio do corpo).
+- Feito: móveis, objetos e decoração do café (195 peças, 16 folhas), os 13 gatos e as 21 folhas de NPCs e clientes. Os retratos ficam como estão.
+- Também feitos: móveis e objetos do mercado, da clínica, do quintal, da praça, do beco e da rua (com as variações de estação), os veículos e os robôs. Paredes, muros, sebes, chão, neve e fundos ficam de fora (`SELF_OUTLINE_SKIP`). Nas prateleiras cheias valem todas as linhas de dentro (`SELF_OUTLINE_ALL`).
+- Veículos e robôs só saem no `npm run pixellab` completo: guardar antes as duas folhas com ajuste à mão e devolvê-las depois. Faltam ícones e itens pequenos; fachadas por último. Protagonista fora.
+- O `npm run pixellab` sem filtro apaga ajustes à mão em `icon_sheet_pixellab.png` e `tile_pixellab_provisorios.png`: rodar com o nome da folha.
+
 ## 326. Rosto e cabelo da protagonista no padrão das clientes (dez/2026)
 - Olhos, sobrancelha, nariz e bochecha seguem o desenho da cliente 06; a boca, o da cliente 04. Queixo, orelha e formato da cabeça continuam os da v2. O rosto foi levado por código a todos os quadros de frente, diagonal e lado (sem gastar geração).
 - Os 9 cabelos ganharam o brilho da cliente 06: faixa dourada em mechas no alto da cabeça, sombra embaixo dela e onde o cabelo encosta na testa, e um segundo brilho mais fraco.

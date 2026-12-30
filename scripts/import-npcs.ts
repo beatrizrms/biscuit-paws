@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
+import { selfOutline } from './art/self-outline';
 
 const SRC = 'assets/_pixellab/personagens';
 const OUT = 'public/assets/characters/npcs/v64';
@@ -177,6 +178,12 @@ function darkenOutline(sheet: PNG, x0: number, y0: number, w: number, h: number)
   }
 }
 
+/** Onde a cabeça acaba no quadro (46 px abaixo do alto da figura, medido no meio, para a mão acenando não contar). */
+function headEnd(sheet: PNG, x0: number, y0: number, w: number, h: number): number {
+  for (let y = 0; y < h; y++) for (let x = w / 2 - 12; x < w / 2 + 12; x++) if (sheet.data[((y0 + y) * sheet.width + x0 + x) * 4 + 3]! > 40) return y + 46;
+  return h;
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 for (const [folder, { id, kit, portrait, outline }] of Object.entries(NPCS)) {
   if (!fs.existsSync(path.join(SRC, folder))) {
@@ -198,6 +205,8 @@ for (const [folder, { id, kit, portrait, outline }] of Object.entries(NPCS)) {
     list.slice(0, COLUMNS).forEach((p, col) => blit(sheet, p, col * W, row * H, a, W, H, opt?.mirror));
   });
   if (outline) for (let r = 0; r < rows.length; r++) for (let c = 0; c < COLUMNS; c++) darkenOutline(sheet, c * W, r * H, W, H);
+  // Contorno da cor de cada parte (decisão 325). O cabelo escuro conta como cor de dentro, senão a borda dele puxa a pele.
+  for (let r = 0; r < rows.length; r++) for (let c = 0; c < COLUMNS; c++) selfOutline(sheet, c * W, r * H, W, H, { minFill: 22, linesFrom: kit === 'dog' ? 0 : headEnd(sheet, c * W, r * H, W, H) });
   const name = id.replace('npc.', 'npc_');
   fs.writeFileSync(path.join(OUT, `${name}.png`), PNG.sync.write(sheet));
   if (portrait) fs.copyFileSync(path.join(SRC, folder, `${folder}_retrato_128.png`), path.join(OUT, `${name}_portrait.png`));

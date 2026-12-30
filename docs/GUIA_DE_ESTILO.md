@@ -48,7 +48,7 @@ ocupada antes de usar.
   a protagonista, que fica para depois. A entregadora e os clientes 03, 06 e 09 ficam como estão. Antes de
   aprovar, compare o personagem novo com as referências lado a lado (`npm run lineup`).
 - **Rosto:** traço simples, com olhos pequenos e sem brilho grande. Nada de rosto "anime" de olhos enormes.
-- **Contorno e luz:** contorno marrom-escuro fino, de 1 px; 3 a 4 tons por material; luz de cima à esquerda.
+- **Contorno e luz:** contorno fino, de 1 px, num tom mais escuro da própria peça (decisão 325; o marrom-escuro fixo ainda vale para o que não passou pela regra); 3 a 4 tons por material; luz de cima à esquerda.
 - **Pele:** é marcada pela forma, nunca pela cor. A troca de tom de pele da protagonista usa um corpo numa cor-chave
   (ou uma máscara desenhada), para não "manchar" roupas bege e marrons.
 - **Cabelo da protagonista:** é gerado já em cima da cabeça, no mesmo pedido, nunca como camada solta. Cabelo solto

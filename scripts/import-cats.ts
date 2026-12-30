@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
+import { selfOutline } from './art/self-outline';
 
 const SRC = 'assets/_pixellab/gatos';
 const OUT = 'public/assets/characters/cats';
@@ -122,12 +123,33 @@ function sheet(rows: PNG[][]): PNG {
   return out;
 }
 
+/** Pelo escuro: a borda sai do próprio pelo, não dos olhos nem do rosa da orelha. */
+const DARK_COATS = new Set(['preto', 'frajola', 'escaminha']);
+/** Contorno da cor do pelo (decisão 325), quadro a quadro. */
+function outline(png: PNG, variant: string): PNG {
+  const dark = DARK_COATS.has(variant);
+  const skip = (r: number, g: number, b: number) => {
+    const max = Math.max(r, g, b), sat = max ? (max - Math.min(r, g, b)) / max : 0;
+    const pink = r === max && r - g > 25 && b >= g - 6;
+    const eye = (g === max || b === max) && sat > 0.3 && variant !== 'cinza';
+    return pink || eye || (variant === 'preto' && sat > 0.3);
+  };
+  // Olhos: verde, azul ou, no preto, amarelo. O cinza e o blue point têm o pelo azulado: só o que é bem mais vivo.
+  const vivid = variant === 'cinza' || variant === 'blue_point' ? 0.45 : 0.3;
+  const eye = (r: number, g: number, b: number) => {
+    const max = Math.max(r, g, b), sat = max ? (max - Math.min(r, g, b)) / max : 0;
+    return max > 60 && ((g === max || b === max) && r < max && sat > vivid || (variant === 'preto' && sat > 0.4));
+  };
+  for (let y = 0; y < png.height; y += S) for (let x = 0; x < png.width; x += S) selfOutline(png, x, y, S, S, { minFill: dark ? 22 : 45, skip, eye, allLines: y === 2 * S });
+  return png;
+}
+
 // O ruivo é a âncora; cada pasta base_<pelagem> (fora a do ruivo) vira a folha cat_<pelagem>.png.
 const coats = fs.readdirSync(SRC).filter((d) => d.startsWith('base_') && d !== 'base_ruivo').map((d) => d.slice(5));
 const cats: Record<string, () => PNG[][]> = { ruivo, ...Object.fromEntries(coats.map((c) => [c, fromBase(c)])) };
 fs.mkdirSync(OUT, { recursive: true });
 for (const [variant, build] of Object.entries(cats)) {
   const file = path.join(OUT, `cat_${variant}.png`);
-  fs.writeFileSync(file, PNG.sync.write(sheet(build())));
+  fs.writeFileSync(file, PNG.sync.write(outline(sheet(build()), variant)));
   console.log(`${file}`);
 }
