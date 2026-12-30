@@ -19,6 +19,18 @@ export function viewPlan(ratio: number, width: number, height: number): ViewPlan
   return { up: Math.ceil(ratio), width: Math.round(width * ratio), height: Math.round(height * ratio) };
 }
 
+/** Até esta fração da tela, vale ficar na escala exata (a arte sai nítida e a sobra quase não se vê). */
+const CRISP_MIN = 0.97;
+
+/**
+ * Escala do jogo na janela do computador (px CSS por px do jogo): ocupa a tela toda, sem mudar a proporção
+ * (decisão 336). `renderScale`: pixels do canvas por px do jogo.
+ */
+export function fillZoom(fit: number, dpr: number, renderScale: number): number {
+  const exact = (Math.floor((fit * dpr) / renderScale + EPSILON) * renderScale) / dpr;
+  return exact >= fit * CRISP_MIN ? Math.min(exact, fit) : fit;
+}
+
 /** Quanto deslocar (px CSS) para a posição cair num pixel inteiro da tela. */
 export function snapOffset(cssPos: number, dpr: number): number {
   return Math.round(cssPos * dpr) / dpr - cssPos;
