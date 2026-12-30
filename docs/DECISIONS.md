@@ -1554,6 +1554,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
 - A entrada do beco e o portão da praça vieram depois, no mesmo ângulo (`alleyFront` e `parkFront`, folha `pixellab_beco`). O beco virou dois prédios de tijolo com pilar e beiral, para emendar com a veterinária, e um vão com o prédio do fundo; a praça ganhou uma fileira de árvores atrás. Uma primeira versão, vista mais de cima, foi recusada: a parede fica sempre de frente. A luz da noite do poste do beco (`street.json`) acompanha o desenho novo.
 
+## 331. Ícones nítidos nos balões, menu rápido e casas do cardápio (30/12/2026)
+- Correções de 21/11 que tinham ficado numa branch (`claude/hints-blurry-images-f30a0c`), trazidas para o main.
+- Ícone de 64 px desenhado na metade (balão de pedido, anel de consumo, cuidado dos gatos, entrega, recompor) pulava um pixel sim, um não, e o contorno quebrava. Agora usa uma cópia já reduzida (`iconFrameHalf`; a conta está em `src/core/pixelArt.ts`, com testes). O contorno é medido em relação à cor vizinha, porque ele agora é da cor da peça (decisão 325).
+- Menu rápido: losangos maiores, com a mesma folga entre si, e o nome na parte larga. No quadro do cardápio, a casa vazia tem o tamanho da preenchida.
+
 ## 332. Olhos com base castanha e andar com sobe e desce (30/12/2026)
 
 - Cada geração saía com o olho de uma cor (verde, cinza-azulado). Os dois protagonistas passam a usar a mesma íris castanha
