@@ -248,7 +248,8 @@ function closeup(coat: string, small: PNG): PNG {
     return 0;
   };
   const ahead = (left(15) - left(3)) * 2;
-  const fuzz = bristle(startle, { tail: 26, top: 92, back: [28, 68] });
+  const m64 = coat.startsWith('kitten_') ? BRISTLE.kitten : BRISTLE.adult;
+  const fuzz = bristle(startle, { tail: m64.tail * 2, top: m64.top * 2, back: [m64.back[0] * 2, m64.back[1] * 2] });
   const rows: [number, PNG[], number][] = [[3, [side], 0], [9, [startle, fuzz], 0]];
   for (const [row, imgs] of rows) imgs.forEach((p, c) => (put(p, row, c), put(mirror(p), row + 1, c)));
   put(side, 15, 0, ahead);
