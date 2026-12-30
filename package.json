@@ -23,6 +23,7 @@
     "test:e2e": "npm run tiles && playwright test",
     "vet": "tsx scripts/import-vet.ts",
     "pixellab": "tsx scripts/import-pixellab.ts",
+    "outline": "tsx scripts/outline-hand-sheets.ts",
     "mannequin": "tsx scripts/import-mannequin.ts",
     "npcs": "tsx scripts/import-npcs.ts",
     "gatos": "tsx scripts/import-cats.ts",

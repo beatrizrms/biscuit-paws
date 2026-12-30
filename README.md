@@ -31,6 +31,8 @@ npm run hands       # mede onde ficam as mãos da personagem em cada quadro das 
 npm run lineup      # todos os personagens lado a lado, alinhados pelos pés, para conferir a proporção da cabeça (assets/_lineup/lineup.png)
 npm run gatos       # monta as folhas dos gatos na arte nova (64 px, layout do Cosy Cats + comer e estranhar) em public/assets/characters/cats: o ruivo (âncora) e as pelagens de assets/_pixellab/gatos/base_<pelagem>
 npm run pixellab    # junta a arte aprovada do PixelLab (assets/_pixellab) em folhas de 64 px em public/assets (café, cômodos, mercado, clínica, rua, quintal, ícones e mini games)
+                    # (sem dizer a folha, apaga os ajustes à mão de icon_sheet_pixellab e tile_pixellab_provisorios: use npm run pixellab -- <folha>)
+npm run outline     # contorno da cor da peça nas duas folhas com ajuste à mão (provisorios e cheios); nas outras, a regra já roda no import (decisão 325)
 npm run minigames   # importa a arte dos mini games de assets/_originais_pacotes/minigames para public/assets/minigames
 npm test            # testes da lógica pura (Vitest)
 npm run test:e2e    # teste de fumaça no navegador (Playwright)

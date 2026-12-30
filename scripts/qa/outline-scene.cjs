@@ -1,0 +1,27 @@
+// Cena de comparação do contorno (hoje x cor da peça) no salão com as paredes do piloto. Só imagem; não mexe na arte.
+const { PNG } = require('pngjs'), fs = require('fs'); const { crop, tile, rd, L, tone, self } = require('./outline-selfcolor.cjs');
+const D = 'assets/_pixellab/lote_paredes/', CH = 'public/assets/characters/'; const id = p => p;
+const flipX = p => { const o = new PNG({ width: p.width, height: p.height }); for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) { const i = (y * p.width + x) * 4; p.data.copy(o.data, (y * p.width + p.width - 1 - x) * 4, i, i + 4); } return o; };
+const line = (p, y, from) => { for (let x = 0; x < p.width; x++) { const i = (y * p.width + x) * 4, k = (from * p.width + x) * 4, c = tone(p.data[k], p.data[k + 1], p.data[k + 2]); for (let q = 0; q < 3; q++) p.data[i + q] = c[q]; } };
+function scene(novo) { const f = novo ? self : id, W = 720, H = 512, o = new PNG({ width: W, height: H }), X0 = 40; for (let i = 0; i < o.data.length; i += 4) o.data.writeUInt32BE(0x2a1c1aff, i);
+  const put = (p, X, Y) => { for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) { const i = (y * p.width + x) * 4, a = X + x, b = Y + y; if (p.data[i + 3] > 127 && a >= 0 && b >= 0 && a < W && b < H) p.data.copy(o.data, (b * W + a) * 4, i, i + 4); } };
+  const shade = (cx, cy, w) => { for (let y = -5; y <= 5; y++) for (let x = -w; x <= w; x++) if ((x / w) ** 2 + (y / 5) ** 2 <= 1) { const i = ((cy + y) * W + cx + x) * 4; for (let q = 0; q < 3; q++) o.data[i + q] = o.data[i + q] * .8 + [40, 24, 30][q] * .2; } };
+  const full = rd(D + 'final_parede_256x192.png'); if (novo) { line(full, 9, 6); line(full, 128, 131); line(full, 138, 135); line(full, 175, 179); line(full, 191, 187); }
+  const T = n => f(tile(n)), fl = tile('floor_oak'); for (let c = 0; c < 10; c++) for (let r = 3; r < 8; r++) put(fl, X0 + c * 64, r * 64); for (let k = 0; k < 2; k++) put(full, X0 + k * 256, 0); put(crop(full, 0, 0, 128, 192), X0 + 512, 0);
+  for (let y = 192; y < 204; y++) for (let x = X0; x < X0 + 640; x++) { const i = (y * W + x) * 4, k = .35 * (1 - (y - 192) / 12); for (let q = 0; q < 3; q++) o.data[i + q] = o.data[i + q] * (1 - k) + [40, 24, 30][q] * k; }
+  put(T('window'), X0 + 64, 10); put(T('window'), X0 + 448, 10);
+  for (let y = 0; y < H; y += 128) { put(rd(D + 'final_lateral.png'), X0 - 34, y); put(rd(D + 'final_lateral_dir.png'), X0 + 640, y); } const pil = f(rd(D + 'final_pilar.png')); put(pil, X0 - 10, 0); put(pil, X0 + 623, 0);
+  const at = (p, cx, foot, w) => { if (w) shade(cx, foot - 3, w); put(p, Math.round(cx - p.width / 2), foot - p.height); };
+  const npc = n => f(crop(rd(CH + 'npcs/v64/' + n + '.png'), 0, 0, 112, 128)), cat = n => f(crop(rd(CH + 'cats/' + n + '.png'), 0, 0, 64, 64));
+  at(T('ph_pantry_cabinet'), X0 + 55, 244, 26); ['left', 'mid', 'right'].forEach((k, i) => put(T('counter_a_' + k), X0 + 100 + i * 64, 176)); put(T('eq_cafeteira'), X0 + 164, 140);
+  at(T('bookshelf'), X0 + 335, 244, 26); at(T('sofa'), X0 + 500, 262, 56);
+  at(T('chair_left'), X0 + 70, 370, 18); at(T('table_round'), X0 + 125, 372, 22); at(T('chair_right'), X0 + 180, 370, 18); at(T('table_round'), X0 + 430, 420, 22); at(T('chair_front'), X0 + 490, 420, 18);
+  at(T('cushion_pink'), X0 + 585, 345, 0); at(cat('cat_branco'), X0 + 585, 344, 0); at(cat('cat_branco'), X0 + 375, 345, 16); at(cat('cat_ruivo'), X0 + 250, 440, 16); at(cat('cat_preto'), X0 + 560, 440, 16); at(cat('cat_cinza'), X0 + 60, 440, 16);
+  const me = crop(rd(CH + 'player_mannequin/outfit_hoodie_front.png'), 0, 0, 112, 128), hair = rd(CH + 'player_mannequin/hair_braids_front.png'); at(me, X0 + 300, 400, 18); put(hair, X0 + 244, 272);
+  at(npc('npc_gabi'), X0 + 240, 345, 18); at(npc('npc_jacque'), X0 + 620, 440, 18);
+  const mur = rd(D + 'final_mureta.png'); for (const c of [0, 2]) put(mur, X0 + c * 64, 448); put(crop(mur, 0, 0, 64, 64), X0 + 256, 448); for (const c of [6, 8]) put(mur, X0 + c * 64, 448); put(T('doormat'), X0 + 320, 448); return o; }
+const up = (p, z) => { const o = new PNG({ width: p.width * z, height: p.height * z }); for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++) { const i = ((y / z | 0) * p.width + (x / z | 0)) * 4; p.data.copy(o.data, (y * o.width + x) * 4, i, i + 4); } return o; };
+const a = scene(false), b = scene(true), P = 'assets/_pixellab/_pedidos/'; fs.writeFileSync(P + 'contorno_cena_hoje.png', PNG.sync.write(up(a, 2))); fs.writeFileSync(P + 'contorno_cena_cor_da_peca.png', PNG.sync.write(up(b, 2)));
+const det = new PNG({ width: 1448, height: 1040 }), box = [[80, 290, 180, 130], [330, 270, 180, 130]]; box.forEach(([x, y, w, h], r) => [a, b].forEach((s, c) => { const u = up(crop(s, x, y, w, h), 4); PNG.bitblt(u, det, 0, 0, 720, 520, c * 728, r * 520); })); fs.writeFileSync(P + 'contorno_cena_detalhe.png', PNG.sync.write(det));
+const m = p => { let s = 0, n = 0; for (let i = 0; i < p.data.length; i += 4) if (p.data[i + 3] > 100) { s += L(p.data, i); n++; } return s / n; }; const { edges } = require('./outline-selfcolor.cjs');
+console.log('luz do piso', m(tile('floor_oak')).toFixed(0)); for (const n of ['table_round', 'chair_left', 'ph_pantry_cabinet', 'cat_branco']) { const p = n.startsWith('cat') ? crop(rd(CH + 'cats/' + n + '.png'), 0, 0, 64, 64) : tile(n); const g = q => { const { e } = edges(q), v = []; e.forEach((k, i) => k && v.push(L(q.data, i * 4))); v.sort((x, y) => x - y); return v[v.length >> 1].toFixed(0); }; console.log(n, 'borda hoje', g(p), 'borda nova', g(self(p))); }
