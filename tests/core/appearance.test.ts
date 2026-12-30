@@ -151,6 +151,16 @@ describe('aparência: manequim em camadas', () => {
     }
   });
 
+  it('olhos: cinco cores, cada uma com um tom para cada tom da íris do desenho', () => {
+    expect(creatorOptions(C, 'eyes').map((o) => o.id)).toEqual(['brown', 'black', 'blue', 'green', 'hazel']);
+    expect(L.eyes.brown).toEqual(L.iris); // o castanho é o próprio desenho
+    for (const tones of Object.values(L.eyes)) expect(tones).toHaveLength(L.iris.length);
+    expect(cycle(C, { ...C.default, eyes: 'hazel' }, 'eyes', 1).eyes).toBe('brown');
+    const errors = validateCharacter({ ...C, mannequin: { ...L, eyes: { ...L.eyes, blue: ['1d2f4f'], violet: L.iris } } });
+    expect(errors.some((e) => e.includes('mannequin.eyes.blue'))).toBe(true);
+    expect(errors.some((e) => e.includes('"violet"'))).toBe(true);
+  });
+
   it('o criador só oferece peças com arte e cores com rampa', () => {
     expect(creatorOptions(C, 'top').map((o) => o.id).sort()).toEqual(Object.keys(L.outfits).sort());
     expect(creatorOptions(C, 'hairStyle').map((o) => o.id)).toContain('none');

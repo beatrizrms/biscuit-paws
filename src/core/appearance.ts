@@ -27,7 +27,7 @@ export interface PoseDef {
 }
 
 /**
- * O que a jogadora escolheu. Só IDs (vão para o save). O criador mostra pele, penteado, cor do cabelo e roupa
+ * O que a jogadora escolheu. Só IDs (vão para o save). O criador mostra pele, olhos, penteado, cor do cabelo e roupa
  * (CREATOR_KEYS); os outros campos vêm do criador antigo e ficam guardados sem efeito (o save não mudou).
  */
 export interface Appearance {
@@ -48,7 +48,7 @@ export interface Appearance {
 export const APPEARANCE_KEYS = ['skin', 'eyes', 'hairStyle', 'hairColor', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'glasses', 'head'] as const satisfies readonly (keyof Appearance)[];
 
 /** Escolhas que o criador mostra (as outras não têm arte nem cor). */
-export const CREATOR_KEYS = ['skin', 'hairStyle', 'hairColor', 'top'] as const satisfies readonly (keyof Appearance)[];
+export const CREATOR_KEYS = ['skin', 'eyes', 'hairStyle', 'hairColor', 'top'] as const satisfies readonly (keyof Appearance)[];
 
 /** [matiz, saturação, luz mínima, luz máxima] de um ID de cor. */
 export type RampDef = [number, number, number, number];
@@ -78,7 +78,11 @@ export interface MannequinData {
   hair: Record<string, boolean>;
   /** Peça completa usada no jogo no lugar de uma que só tem a prévia. */
   fallback: { outfit: string; hair: string };
-  /** Só pele e cabelo mudam de cor; a roupa fica nas cores do desenho (decisão 083). */
+  /** Os tons da íris no desenho (hex, do escuro ao claro): só os olhos usam estas cores. */
+  iris: string[];
+  /** Cor do olho (ID) -> o tom que entra no lugar de cada um de `iris`. */
+  eyes: Record<string, string[]>;
+  /** Pele e cabelo mudam de cor (o cabelo, já pronto em arquivo por cor); a roupa fica nas cores do desenho (decisão 083). */
   ramps: { skin: Record<string, RampDef>; hair: Record<string, RampDef> };
   /** Bochecha (por ID de pele) e boca saem do tom de pele escolhido: quanto somar ao matiz (graus), à saturação e à luz. */
   blush: { cheek: Record<string, Tint>; lips: Tint };
@@ -186,6 +190,7 @@ export function creatorOptions(data: CharacterData, key: keyof Appearance): Char
   const m = data.mannequin;
   const keep: Partial<Record<keyof Appearance, (id: string) => boolean>> = {
     skin: (id) => id in m.ramps.skin,
+    eyes: (id) => id in m.eyes,
     hairStyle: (id) => id === 'none' || id in m.hair,
     hairColor: (id) => id in m.ramps.hair,
     top: (id) => id in m.outfits,
@@ -284,6 +289,12 @@ export function validateCharacter(data: CharacterData): string[] {
   if (!m.outfits[m.fallback.outfit]) errors.push(`character: mannequin: roupa de reserva "${m.fallback.outfit}" precisa ter todas as animações`);
   if (!m.hair[m.fallback.hair]) errors.push(`character: mannequin: cabelo de reserva "${m.fallback.hair}" precisa ter todas as animações`);
   if (!(m.brow > 0 && m.brow <= 1)) errors.push(`character: mannequin.brow "${m.brow}" (maior que 0, até 1)`);
+  const hexes = (v: unknown): v is string[] => Array.isArray(v) && v.every((c) => typeof c === 'string' && /^[0-9a-f]{6}$/.test(c));
+  if (!hexes(m.iris) || m.iris.length === 0) errors.push('character: mannequin.iris precisa ser uma lista de cores (6 dígitos hex)');
+  for (const [id, tones] of Object.entries(m.eyes ?? {})) {
+    if (!option(data, 'eyes', id)) errors.push(`character: mannequin.eyes: cor "${id}" não existe em eyes`);
+    if (!hexes(tones) || tones.length !== m.iris.length) errors.push(`character: mannequin.eyes.${id}: precisa de uma cor para cada tom de iris`);
+  }
   const tints: [string, unknown][] = [['lips', m.blush?.lips], ...Object.keys(m.ramps.skin).map((id): [string, unknown] => [`cheek.${id}`, m.blush?.cheek?.[id]])];
   for (const [k, v] of tints) if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) errors.push(`character: mannequin.blush.${k} precisa ser [matiz, saturação, luz]`);
   const ramps: [keyof MannequinData['ramps'], keyof Appearance][] = [['skin', 'skin'], ['hair', 'hairColor']];

@@ -77,6 +77,14 @@
       "outfit": "hoodie",
       "hair": "braids"
     },
+    "iris": ["4a2412", "6e3a1c", "96582c", "b87a44"],
+    "eyes": {
+      "brown": ["4a2412", "6e3a1c", "96582c", "b87a44"],
+      "black": ["160f10", "271e1f", "3d3233", "5e5051"],
+      "blue": ["1d2f4f", "2f5480", "4f86b8", "86b9dc"],
+      "green": ["23391d", "3f6130", "6a9147", "9dbd6a"],
+      "hazel": ["5a3512", "8a5a1c", "bd8630", "deb25a"]
+    },
     "brow": 0.62,
     "blush": {
       "cheek": {

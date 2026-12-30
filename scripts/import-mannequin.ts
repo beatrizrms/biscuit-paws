@@ -2,19 +2,21 @@
 // 319) a partir da protagonista v2 do PixelLab (assets/_pixellab/personagens/protagonista_v2/feminina, fora do Git),
 // em public/ (também fora do Git). A pasta é o download do guarda-roupa do PixelLab (outfit zip): cada camada é um
 // arquivo por animação, direção e quadro (bare = corpo careca; items/<peça> = roupa e cabelo), já recortadas.
-//   (o rosto tem cores próprias na máscara: bochecha 6, boca 7, sobrancelha 8; o branco do olho não muda)
+//   (o rosto tem cores próprias na máscara: bochecha 6 e boca 7; olhos e sobrancelha não mudam com a pele)
 //   roupa  = corpo + a peça de roupa por cima (a figura inteira vestida) + máscara da pele (corpo que a roupa não cobre);
-//   cabelo = a camada do cabelo sozinha.
+//   cabelo, sobrancelha e olhos = camadas sozinhas, já prontas em cada cor (decisão 333): o jogo só carrega, não pinta.
+//   ART_ROOT=<pasta do projeto que tem assets/_pixellab> quando a arte não está na pasta atual (worktree).
 // Folhas no formato da jogadora: linhas de sheet.rows (baixo, esquerda, direita, cima e as 4 diagonais; a animação sem a
 // diagonal repete o lado nela); uma coluna por quadro (mannequin.frames diz
 // quantos quadros cada animação tem; as colunas que sobram ficam vazias). Os quadros do PixelLab (188 ou 192 px) são
 // centralizados em 192 e recortados numa caixa fixa (frameWidth x frameHeight) com os pés na base.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import type { CharacterData } from '../src/core/appearance';
-import { REGION } from '../src/core/recolor';
+import { layerRamps, type CharacterData } from '../src/core/appearance';
+import { lightRanges, recolor, REGION } from '../src/core/recolor';
+import { indexPixels, writeIndexed } from './art/indexed-png';
 
-const SRC = 'assets/_pixellab/personagens/protagonista_v2/feminina';
+const SRC = `${process.env.ART_ROOT ?? '.'}/assets/_pixellab/personagens/protagonista_v2/feminina`;
 /** Tamanho em que todo quadro é centralizado antes do recorte. */
 const CANVAS = 192;
 /** Linha (no quadro de 192) logo abaixo do pé mais baixo de todas as animações. */
@@ -75,6 +77,9 @@ const data = JSON.parse(readFileSync('data/character.json', 'utf8')) as Characte
 const m = data.mannequin;
 const OUT = `public/${m.basePath}`;
 mkdirSync(OUT, { recursive: true });
+if (!existsSync(SRC)) throw new Error(`arte não encontrada em ${SRC} (ART_ROOT?)`);
+// Pastas só deste script: refeitas do zero (nada de cor ou cabelo que saiu dos dados).
+for (const d of ['hair', 'eyes', 'brows']) rmSync(`${OUT}/${d}`, { recursive: true, force: true });
 const W = m.frameWidth;
 const H = m.frameHeight;
 const X0 = (CANVAS - W) / 2;
@@ -162,13 +167,16 @@ const hsl = (p: PNG, i: number) => {
 const FACE: Record<string, number> = {
   f3917c: REGION.cheek, f07f78: REGION.cheek,
   d7755b: REGION.lips, e6715b: REGION.lips, c3503f: REGION.lips, f3966f: REGION.lips, f58d62: REGION.lips,
-  '5a1a14': REGION.brow,
+  '5a1a14': 0, // sobrancelha: camada própria, na cor do cabelo
   f6ebe6: 0, // branco do olho
+  d8cdc8: 0, c2b2ac: 0, a39490: 0, // sombra do branco
+  '4a2412': 0, '6e3a1c': 0, '96582c': 0, b87a44: 0, // íris castanha (decisão 332): tons só dela, base para a escolha de cor do olho
 };
+const BROW = '5a1a14';
 const hex = (p: PNG, i: number) => p.data.subarray(i * 4, i * 4 + 3).toString('hex');
 
 /**
- * Máscara da pele (canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 8 = sobrancelha): o corpo que a roupa não cobre, sem o contorno escuro e sem os olhos e as
+ * Máscara da pele (canal vermelho 1 = pele, 6 = bochecha, 7 = boca): o corpo que a roupa não cobre, sem o contorno escuro e sem os olhos e as
  * sobrancelhas (cores fora do tom de pele). As camadas separadas dizem o que é corpo: não precisa adivinhar pela cor.
  */
 function skinMask(body: PNG, cloth: PNG | null): PNG {
@@ -220,6 +228,44 @@ const blank = () => new PNG({ width: W * COLS, height: H * ROWS.length });
 const put = (src: PNG, sheet: PNG, col: number, row: number) => PNG.bitblt(src, sheet, X0, Y0, W, H, col * W, row * H);
 
 let files = 0;
+
+/** Uma imagem em todas as cores de um jogo de cores: `paint` troca a paleta (os pixels são os mesmos em todas). */
+function writeColors(img: PNG, ids: string[], path: (color: string) => string, paint: (palette: Uint8ClampedArray, color: string) => void): void {
+  const ix = indexPixels(img);
+  for (const color of ids) {
+    const palette = new Uint8ClampedArray(ix.palette);
+    paint(palette, color);
+    const file = `${OUT}/${path(color)}`;
+    mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+    writeFileSync(file, writeIndexed(ix, palette));
+    files++;
+  }
+}
+const HAIR_COLORS = Object.keys(m.ramps.hair);
+const EYE_COLORS = Object.keys(m.eyes);
+const rampsOf = (hairColor: string) => layerRamps(m, { ...data.default, hairColor });
+const pixels = (p: PNG) => new Uint8ClampedArray(p.data.buffer, p.data.byteOffset, p.data.length);
+/** Faixa de luz de cada cabelo, da imagem de frente: a mesma cor em todas as folhas dele. */
+const hairLight = new Map(Object.entries(HAIR).map(([id, layer]) => [id, lightRanges(pixels(readFrame(layer, 'idle', 'south', 0)!), null)]));
+const writeHair = (id: string, anim: string, img: PNG) =>
+  writeColors(img, HAIR_COLORS, (c) => `hair/${id}/${c}/${anim}.png`, (pal, c) => recolor(pal, null, rampsOf(c), hairLight.get(id)));
+
+/** Só os pixels do corpo com estas cores (íris, sobrancelha). */
+function only(body: PNG, colors: readonly string[]): PNG {
+  const out = new PNG({ width: CANVAS, height: CANVAS });
+  for (let i = 0; i < CANVAS * CANVAS; i++) if (on(body, i) && colors.includes(hex(body, i))) body.data.copy(out.data, i * 4, i * 4, i * 4 + 4);
+  return out;
+}
+/** Olhos e sobrancelhas de uma folha do corpo, em cada cor. */
+function writeFace(anim: string, irises: PNG, brows: PNG): void {
+  writeColors(irises, EYE_COLORS, (c) => `eyes/${c}/${anim}.png`, (pal, c) => {
+    for (let i = 0; i < pal.length; i += 4) {
+      const k = m.iris.indexOf(Buffer.from(pal.slice(i, i + 3)).toString('hex'));
+      if (pal[i + 3] && k >= 0) pal.set(Buffer.from(m.eyes[c]![k]!, 'hex'), i);
+    }
+  });
+  writeColors(brows, HAIR_COLORS, (c) => `brows/${c}/${anim}.png`, (pal, c) => recolor(pal, null, rampsOf(c), undefined, REGION.brow));
+}
 for (const anim of m.anims) {
   const a = ANIM[anim];
   if (!a) throw new Error(`animação "${anim}" em data/character.json sem origem no script (ANIM)`);
@@ -253,6 +299,15 @@ for (const anim of m.anims) {
     writeFileSync(`${OUT}/outfit_${id}_${anim}_mask.png`, PNG.sync.write(mask));
     files += 2;
   }
+  const irises = blank(), brows = blank();
+  ROWS.map(drawn).forEach((dir, row) =>
+    picks(dir).forEach((f, col) => {
+      const body = readFrame('bare', a.name, dir, f)!;
+      put(only(body, m.iris), irises, col, row);
+      put(only(body, [BROW]), brows, col, row);
+    }),
+  );
+  writeFace(anim, irises, brows);
   for (const [id, layer] of Object.entries(HAIR)) {
     const sheet = blank();
     ROWS.map(drawn).forEach((dir, row) =>
@@ -261,8 +316,7 @@ for (const anim of m.anims) {
         if (hair) put(hair, sheet, col, row);
       }),
     );
-    writeFileSync(`${OUT}/hair_${id}_${anim}.png`, PNG.sync.write(sheet));
-    files++;
+    writeHair(id, anim, sheet);
   }
   if (m.held?.includes(anim)) {
     const layer = HELD[anim];
@@ -294,8 +348,14 @@ for (const [id, layer] of Object.entries(OUTFITS)) {
 for (const [id, layer] of Object.entries(HAIR)) {
   const img = frontBox();
   PNG.bitblt(readFrame(layer, 'idle', 'south', 0)!, img, X0, Y0, W, H, 0, 0);
-  writeFileSync(`${OUT}/hair_${id}_front.png`, PNG.sync.write(img));
-  files++;
+  writeHair(id, 'front', img);
+}
+{
+  const body = readFrame('bare', 'idle', 'south', 0)!;
+  const irises = frontBox(), brows = frontBox();
+  PNG.bitblt(only(body, m.iris), irises, X0, Y0, W, H, 0, 0);
+  PNG.bitblt(only(body, [BROW]), brows, X0, Y0, W, H, 0, 0);
+  writeFace('front', irises, brows);
 }
 
 for (const id of Object.keys(m.outfits)) if (!OUTFITS[id]) throw new Error(`roupa "${id}" em data/character.json sem pasta no script (OUTFITS)`);

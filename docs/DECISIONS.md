@@ -1554,6 +1554,27 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Refazer: `npm run pixellab -- pixellab_fachadas` (as três folhas: fachadas, neve e inverno da veterinária). As folhas de antes estão em `assets/_pixellab/_historico/2026-12-30_fachadas_de_frente/` (fora do Git).
 - A entrada do beco e o portão da praça vieram depois, no mesmo ângulo (`alleyFront` e `parkFront`, folha `pixellab_beco`). O beco virou dois prédios de tijolo com pilar e beiral, para emendar com a veterinária, e um vão com o prédio do fundo; a praça ganhou uma fileira de árvores atrás. Uma primeira versão, vista mais de cima, foi recusada: a parede fica sempre de frente. A luz da noite do poste do beco (`street.json`) acompanha o desenho novo.
 
+## 332. Olhos com base castanha e andar com sobe e desce (30/12/2026)
+
+- Cada geração saía com o olho de uma cor (verde, cinza-azulado). Os dois protagonistas passam a usar a mesma íris castanha
+  em todas as poses: `4a2412`, `6e3a1c`, `96582c` e `b87a44`. A sombra do branco do olho usa `d8cdc8`, `c2b2ac` e `a39490`.
+- Esses tons só existem nos olhos. É a base para a escolha da cor do olho no criador de personagem (decisão 333): basta
+  trocar os quatro tons da íris. Toda arte nova de protagonista precisa passar por essa troca.
+- O importador (`scripts/import-mannequin.ts`) deixa esses tons fora da máscara da pele, para o olho não mudar com a cor da pele.
+- Andar: o corpo acima da coxa desce 1 px nos quadros de passada (2, 3, 5 e 6), nas 8 direções, com cabelo e roupa juntos.
+  Antes a cabeça ficava parada.
+
+## 333. Cor do olho no criador; olhos e cabelos prontos em cada cor (30/12/2026)
+
+- "Sua personagem" ganhou a linha **Olhos**: castanhos, pretos, azuis, verdes e mel (`mannequin.eyes`).
+- Olhos, sobrancelha e cabelo não são mais pintados com o jogo aberto. `npm run mannequin` grava cada cor em arquivo
+  (`hair/<penteado>/<cor>/`, `eyes/<cor>/`, `brows/<cor do cabelo>/`), para a Beatriz revisar o que o jogo mostra. São PNGs com
+  paleta: 8 cores de cabelo no mesmo espaço total de antes. O jogo carrega só as cores escolhidas.
+- A arte de origem do cabelo continua uma só (castanha): consertar um pixel nela e rodar o script conserta todas as cores.
+- A **pele** continua pintada pelo jogo, junto com a bochecha e a boca.
+- Sobras na beirada do cabelo (1 ou 2 px de roupa que não mudavam de cor) viraram cabelo em 278 quadros.
+- Saves antigos já guardavam `eyes`: a cor guardada passa a valer.
+
 ## 334. Gatos refeitos no mesmo traço, diagonais e pelagem bicolor (30/12/2026)
 - Pedido: os gatos não pareciam do mesmo estilo entre as poses. O ruivo sentado virou a referência e todas as poses do ruivo foram refeitas; depois as outras 12 pelagens, repintadas em cima dele. Folha com 17 linhas: entram o andar na diagonal (4) e a passagem de em pé para estranhar (2).
 - Movimento: rosto e tronco são os mesmos em todos os quadros da caminhada; mudam só patas e rabo. O que não muda no ruivo também não muda na pelagem. O sentado das pelagens é um quadro parado.

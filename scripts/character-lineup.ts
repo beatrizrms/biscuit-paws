@@ -37,7 +37,7 @@ function protagonist(): PNG | null {
   const base = `public/${m.basePath}/`;
   try {
     const o = firstFrame(`${base}outfit_${m.fallback.outfit}_walk.png`, m.frameWidth, m.frameHeight);
-    const h = firstFrame(`${base}hair_${m.fallback.hair}_walk.png`, m.frameWidth, m.frameHeight);
+    const h = firstFrame(`${base}hair/${m.fallback.hair}/${data.default.hairColor}/walk.png`, m.frameWidth, m.frameHeight);
     for (let i = 0; i < o.data.length; i += 4) {
       const a = h.data[i + 3]! / 255;
       for (let c = 0; c < 3; c++) o.data[i + c] = Math.round(h.data[i + c]! * a + o.data[i + c]! * (1 - a));
