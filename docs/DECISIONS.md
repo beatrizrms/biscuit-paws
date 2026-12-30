@@ -1640,5 +1640,7 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Método: cada peça é gerada VESTIDA no gato cinza sentado (128 px) e `npm run fantasias` (`scripts/import-costumes.ts`) separa a peça em camadas (na frente e atrás do gato). Os adultos têm quase a mesma silhueta, então a mesma peça serve em todos. O equipamento do PixelLab não serve: em gatos, só arreio, sela, armadura e pernas.
 - Alças: o braço (pata da frente) fica por fora, por cima da peça; a alça some na axila.
 - Filhote: as peças mudam de lugar por código. As que não assentam (colar de conchas, gola de uniforme, capa, foguetinho, katana, cajado) são `adultOnly` e somem da lista dele.
+- Cada lugar tem um botão de vazio, o primeiro da linha, já marcado quando não há peça.
 - Saem 9 peças (ids em `data/costume.json`, não voltam a ser usados). O prêmio da reputação De confiança passa a ser o foguetinho; o sapinho e o casco vêm em Notada na vila.
 - Arte: 60 gerações (6 x `edit_image`). Fontes em `assets/_pixellab/fantasia_grande/` (fora do Git).
+- Halloween: as 10 roupas dos gatos foram refeitas no mesmo método (30 gerações, 3 x `edit_image`) e saem no mesmo comando, mas seguem fora de `data/costume.json`, guardadas para o concurso de Halloween. São só de adulto: lençol de fantasma, mochila de abóbora e capa de vampiro.

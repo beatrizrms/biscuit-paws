@@ -119,7 +119,7 @@ function icon(front: PNG, back: PNG): PNG {
 
 /** A peça de costas inteira, para o ícone: sem o gato no meio, as metades se juntam; a haste (katana, cajado) é completada. */
 function joined(p: Piece, front: PNG, back: PNG): [PNG, PNG] {
-  if (p.slot !== 'back' || p.id === 'cape_purple') return [front, back];
+  if (p.slot !== 'back' || p.id === 'cape_purple' || p.id === 'vampire_cape' || p.id === 'ghost_sheet') return [front, back];
   const cols = (from: number, to: number) => Array.from({ length: to - from }, (_, k) => from + k).filter((x) => Array.from({ length: W }, (_, y) => y).some((y) => on(back, y * W + x)));
   const left = Math.max(...cols(0, 63));
   const right = Math.min(...cols(63, W));
@@ -135,7 +135,15 @@ function joined(p: Piece, front: PNG, back: PNG): [PNG, PNG] {
     }
     return [blank(), shell];
   }
-  if (p.id !== 'katana' && p.id !== 'star_wand') return [blank(), shift(back, 0, 0, Math.ceil((right - left) / 2))];
+  if (p.id !== 'katana' && p.id !== 'star_wand') {
+    const whole = shift(back, 0, 0, Math.ceil((right - left) / 2) + (p.id === 'pumpkin_bag' ? 5 : 0));
+    // A abóbora fecha embaixo.
+    if (p.id === 'pumpkin_bag') for (let y = 60; y < W; y++) {
+      const xs = Array.from({ length: W }, (_, x) => x).filter((x) => on(whole, y * W + x));
+      if (xs.length > 6) for (let x = xs[0]!; x < xs[xs.length - 1]!; x++) if (!on(whole, y * W + x)) set(whole, x, y, [214, 104, 30]);
+    }
+    return [blank(), whole];
+  }
   const whole = blank();
   back.data.copy(whole.data);
   // O meio de cada ponta e uma coluna inteira da haste (3 px para dentro da ponta da direita), repetida na diagonal.
@@ -177,6 +185,33 @@ const straps = (tones: [Rgb, Rgb, Rgb]) => (front: PNG) => {
       set(front, 127 - x - n, y, y === 54 ? dark : c);
     });
   }
+};
+/**
+ * Pano inteiro (capa, lençol): os buracos onde o cinza do pano era igual ao do pelo são completados com a imagem vestida.
+ * rows: também de lado a lado. Fica só o que está entre as linhas y0 e y1; acima de y0, dentro do gato, sai.
+ */
+const cloth = (file: string, y0: number, y1: number, rows: boolean) => (front: PNG, back: PNG) => {
+  const v = read(`v_${file}.png`);
+  const has = (x: number, y: number) => on(front, y * W + x) || on(back, y * W + x);
+  for (let i = 0; rows && i < y0 * W; i++) front.data[i * 4 + 3] = 0;
+  const fill = (cells: [number, number][]) => {
+    const hit = cells.map(([x, y]) => has(x, y));
+    const [a, b] = [hit.indexOf(true), hit.lastIndexOf(true)];
+    for (let k = a + 1; a >= 0 && k < b; k++) {
+      const i = cells[k]![1] * W + cells[k]![0];
+      if (!hit[k] && on(v, i)) v.data.copy(front.data, i * 4, i * 4, i * 4 + 4);
+    }
+  };
+  const span = (n: number, from: number) => Array.from({ length: n }, (_, k) => from + k);
+  for (const x of span(W, 0)) fill(span(y1 - y0, y0).map((y) => [x, y]));
+  if (rows) for (const y of span(y1 - y0, y0)) fill(span(W, 0).map((x) => [x, y]));
+  // Fresta estreita no ombro (até 6 px): também é pano.
+  for (const y of span(y1 - y0, y0)) for (let x = 1, last = -1; x < W; x++) if (has(x, y)) {
+    if (last >= 0 && x - last > 1 && x - last <= 7) fill(span(x - last + 1, last).map((k) => [k, y]));
+    last = x;
+  }
+  // Alguns gatos são 1 px mais largos que o cinza: nessa faixa o pano passa todo para a frente.
+  for (let i = y0 * W; i < y1 * W; i++) if (on(back, i) && !on(front, i)) back.data.copy(front.data, i * 4, i * 4, i * 4 + 4);
 };
 const LEATHER: [Rgb, Rgb, Rgb] = [[84, 48, 32], [176, 116, 70], [140, 86, 52]];
 const WEBBING: [Rgb, Rgb, Rgb] = [[88, 90, 102], [226, 226, 232], [176, 178, 190]];
@@ -247,6 +282,17 @@ const PIECES: Piece[] = [
   { id: 'basket_red', file: 'mochila', slot: 'back', clean: true, fix: straps(LEATHER) },
   { id: 'katana', file: 'katana', slot: 'back', adultOnly: true, fix: (f, b) => { navy(f, b); underArm(f); } },
   { id: 'star_wand', file: 'cajado', slot: 'back', adultOnly: true, clean: true, fix: underArm },
+  // Halloween: prontas, guardadas para o concurso de Halloween (ainda fora de data/costume.json).
+  { id: 'witch_hat', file: 'bruxa', slot: 'head', kittenY: -4, clean: true },
+  { id: 'pumpkin_band', file: 'abobora', slot: 'head', kittenY: -2 },
+  { id: 'devil_horns', file: 'chifres', slot: 'head', kittenY: -2 },
+  { id: 'bat_bow', file: 'lacomorcego', slot: 'neck', clean: true },
+  { id: 'pumpkin_bell', file: 'guizo', slot: 'neck', clean: true },
+  { id: 'vampire_ruffle', file: 'golavampiro', slot: 'neck', min: 26, hole: 30 },
+  { id: 'bat_wings', file: 'asasmorcego', slot: 'back', kittenY: -4 },
+  { id: 'ghost_sheet', file: 'fantasma', slot: 'back', min: 20, hole: 400, adultOnly: true, fix: cloth('fantasma', 53, 82, true) },
+  { id: 'pumpkin_bag', file: 'mochilaabobora', slot: 'back', adultOnly: true, clean: true, fix: straps(LEATHER) },
+  { id: 'vampire_cape', file: 'vampiro', slot: 'back', min: 24, clean: true, adultOnly: true, fix: cloth('vampiro', 52, 66, false) },
 ];
 /** Do adulto para o filhote (px do quadro de 128). */
 const KITTEN: Record<Slot, [number, number]> = { head: [-3, 37], neck: [-3, 34], back: [-3, 32] };

@@ -31,8 +31,8 @@ const pieceFile = (p: CostumePiece) => `assets/minigames/costumes/${p.id.replace
 const ZOOM = 8;
 const CAT = { x: 236, y: 284 };
 const CATS = { x: 8, y: 64, w: 112, row: 34 };
-/** perRow: botões por linha; text: altura do nome da peça escolhida; title: altura do nome do lugar. */
-const SLOTS = { x: 362, y: 66, btn: 36, gap: 3, perRow: 7, title: 12, text: 18 };
+/** O primeiro botão de cada lugar é o vazio (sem peça). perRow: botões por linha; text: altura do nome da peça escolhida; title: altura do nome do lugar. */
+const SLOTS = { x: 362, y: 66, btn: 31, gap: 3, perRow: 8, title: 12, text: 18 };
 const REVIEW_MS = 2400;
 
 const C = { edge: 0x7f4b33, card: 0xfff7e6, pick: 0xe0a94e, on: 0xe4f2e8 };
@@ -137,9 +137,9 @@ export class CostumeScene extends MiniGameScene {
       return;
     }
     // Peças (à direita): clicar na escolhida tira.
-    const hit = this.pieceAt(x, y);
+    const hit = this.optionAt(x, y);
     if (hit) {
-      this.outfit[hit.slot] = this.outfit[hit.slot] === hit.id ? undefined : hit.id;
+      this.outfit[hit.slot] = this.outfit[hit.slot] === hit.piece?.id ? undefined : hit.piece?.id;
       this.sfx(this.def.sounds?.drop);
       this.redraw();
     }
@@ -156,7 +156,7 @@ export class CostumeScene extends MiniGameScene {
   }
 
   private slotHeight(slot: CostumeSlot): number {
-    return Math.max(1, Math.ceil(this.slotPieces(slot).length / SLOTS.perRow)) * (SLOTS.btn + SLOTS.gap) - SLOTS.gap;
+    return Math.max(1, Math.ceil(this.slotOptions(slot).length / SLOTS.perRow)) * (SLOTS.btn + SLOTS.gap) - SLOTS.gap;
   }
 
   private buttonAt(slot: CostumeSlot, k: number): { x: number; y: number } {
@@ -164,10 +164,10 @@ export class CostumeScene extends MiniGameScene {
     return { x: SLOTS.x + (k % SLOTS.perRow) * step, y: this.slotTop(slot) + Math.floor(k / SLOTS.perRow) * step };
   }
 
-  private pieceAt(x: number, y: number): CostumePiece | null {
-    for (const slot of COSTUME_SLOTS) for (const [k, p] of this.slotPieces(slot).entries()) {
+  private optionAt(x: number, y: number): { slot: CostumeSlot; piece: CostumePiece | null } | null {
+    for (const slot of COSTUME_SLOTS) for (const [k, piece] of this.slotOptions(slot).entries()) {
       const b = this.buttonAt(slot, k);
-      if (x >= b.x && x <= b.x + SLOTS.btn && y >= b.y && y <= b.y + SLOTS.btn) return p;
+      if (x >= b.x && x <= b.x + SLOTS.btn && y >= b.y && y <= b.y + SLOTS.btn) return { slot, piece };
     }
     return null;
   }
@@ -176,6 +176,11 @@ export class CostumeScene extends MiniGameScene {
   private pickCat(cat: ContestCat): void {
     this.catId = cat.id;
     for (const s of COSTUME_SLOTS) if (!this.slotPieces(s).some((p) => p.id === this.outfit[s])) this.outfit[s] = undefined;
+  }
+
+  /** As opções de um lugar: vazio (null) e as peças. */
+  private slotOptions(slot: CostumeSlot): (CostumePiece | null)[] {
+    return [null, ...this.slotPieces(slot)];
   }
 
   private slotPieces(slot: CostumeSlot): CostumePiece[] {
@@ -275,12 +280,19 @@ export class CostumeScene extends MiniGameScene {
     COSTUME_SLOTS.forEach((slot) => {
       const top = this.slotTop(slot);
       add(this.add.text(SLOTS.x, top - 12, data.slots[slot].name, textStyle(8, '#5c3428', true)));
-      this.slotPieces(slot).forEach((p, k) => {
+      this.slotOptions(slot).forEach((p, k) => {
         const { x, y } = this.buttonAt(slot, k);
-        const on = this.outfit[slot] === p.id;
+        const on = this.outfit[slot] === p?.id;
         const g = add(this.add.graphics());
         g.fillStyle(on ? C.on : C.card, 1).fillRoundedRect(x, y, SLOTS.btn, SLOTS.btn, 5);
         g.lineStyle(on ? 2 : 1, on ? C.pick : C.edge, 1).strokeRoundedRect(x, y, SLOTS.btn, SLOTS.btn, 5);
+        if (!p) {
+          // Vazio: o círculo cortado.
+          const [cx, cy, rad] = [x + SLOTS.btn / 2, y + SLOTS.btn / 2, 8];
+          const d = rad * Math.SQRT1_2;
+          g.lineStyle(2, 0xb09a8c, 1).strokeCircle(cx, cy, rad).lineBetween(cx - d, cy + d, cx + d, cy - d);
+          return;
+        }
         add(this.add.image(x + SLOTS.btn / 2, y + SLOTS.btn / 2, pieceKey(p), FRAME.icon)).setScale(this.iconScale(p));
       });
       // A escolhida: nome, cor e estilo.
@@ -312,7 +324,7 @@ export class CostumeScene extends MiniGameScene {
   /** O ícone em tamanho nítido (1 px da arte = 1 ou 2 px da tela); só o que não cabe no botão encolhe. */
   private iconScale(p: CostumePiece): number {
     const size = this.iconSize.get(p.id) ?? PIECE_PX;
-    const room = SLOTS.btn - 4;
+    const room = SLOTS.btn - 2;
     return size <= room ? 1 : Math.min(0.5, room / size);
   }
 
