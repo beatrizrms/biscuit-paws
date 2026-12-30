@@ -7,7 +7,8 @@ import type { SceneWarning } from '../../src/core/sceneCheck';
 import { signSize, type MapSign } from '../../src/core/signs';
 import type { SaveResult } from './apply';
 import { K, loadSheets, Painter, type Sheets } from './draw';
-import { addPiece, duplicatePiece, flipPiece, isYard, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, withDocs, type Piece, type SceneDoc, type SceneInfo, type Scope } from './ops';
+import { cellsBetween, eraseGround, groundAt, groundPalette, layerOf, paintGround, topLayer, type GroundLayer, type GroundTile } from './ground';
+import { addPiece, docId, duplicatePiece, flipPiece, isYard, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, VIEWS, withDocs, type Piece, type SceneDoc, type SceneInfo, type Scope } from './ops';
 import { newWarnings, ownErrors, sceneArea, sceneErrors, sceneMap } from './sceneMap';
 import { artIn, paletteFor, tileName, type PaletteTile } from './tiles';
 
@@ -31,6 +32,12 @@ let hover: Cell | null = null;
 let drag: { id: string; from: [number, number]; grab: [number, number]; doc: SceneDoc; last: string } | null = null;
 /** Letreiro sendo arrastado: onde o mouse pegou e onde ele estava, em pixels da arte. */
 let signDrag: { id: string; from: [number, number]; grab: [number, number]; doc: SceneDoc } | null = null;
+/** Pintando o chão e as paredes, em vez de arrumar as peças. */
+let ground = false;
+let brush: GroundTile | null = null;
+let eraser = false;
+/** Pincelada: os quadros já passados e o que ela muda (o primeiro quadro decide se é na parede). */
+let stroke: { from: Cell; last: Cell; cells: Map<string, Cell>; layer: GroundLayer; walls: boolean; doc: SceneDoc } | null = null;
 let zoom = 0;
 let sprites: MapSprite[] = [];
 let errors: string[] = [];
@@ -42,8 +49,8 @@ const scenes = new Map<string, History>();
 const view = $<HTMLCanvasElement>('view');
 const over = $<HTMLCanvasElement>('over');
 
-const now = () => scenes.get(scene.id)!;
-const doc = () => drag?.doc ?? signDrag?.doc ?? now().doc;
+const now = () => scenes.get(docId(scene))!;
+const doc = () => stroke?.doc ?? drag?.doc ?? signDrag?.doc ?? now().doc;
 const dirty = (id: string) => scenes.get(id)!.doc !== scenes.get(id)!.saved;
 const scope = (): Scope => (onlySeason && scene.seasonal ? { season } : { all: true });
 const seasonName = (s = season) => raw.seasons.names[s] ?? s;
@@ -55,7 +62,8 @@ const nameOf = (o: Piece) => (o.item ? raw.items.items.find((i) => i.id === o.it
 /** A peça aparece nesta estação? (a estação dela e a arte: o abeto de Natal só tem a de inverno) */
 const cellNow = (o: Piece): Cell | null => (scene.seasonal && !artIn(raw, scene.map, o.tile, season) ? null : placeInSeason(o, season));
 const background = (o: Piece) => !!o.inWall || defOf(o)?.layer === 'wall';
-const locked = (o: Piece) => background(o) && !$<HTMLInputElement>('unlock').checked;
+const locked = (o: Piece) => ground || background(o) && !$<HTMLInputElement>('unlock').checked;
+const sceneOf = (id: string) => [...SCENES, ...VIEWS].find((s) => s.id === id)!;
 const area = () => sceneArea(raw, scene);
 
 function status(text: string, kind: '' | 'good' | 'bad' = ''): void {
@@ -210,6 +218,58 @@ function add(cell: Cell, keep: boolean): void {
   drawPalette();
 }
 
+// ---------- Chão e paredes ----------
+
+const inArea = ([c, r]: Cell) => { const { from, to } = area(); return c >= from[0] && r >= from[1] && c <= to[0] && r <= to[1]; };
+
+/** Passa o pincel (ou a borracha) até este quadro; `rect`: o retângulo desde onde o botão foi apertado. */
+function brushTo(cell: Cell, rect: boolean): void {
+  const s = stroke!;
+  if (rect) s.cells.clear();
+  for (const c of cellsBetween(rect ? s.from : s.last, cell, rect)) if (inArea(c)) s.cells.set(c.join(), c);
+  s.last = cell;
+  const cells = [...s.cells.values()];
+  s.doc = eraser ? eraseGround(raw, scene, now().doc, cells, s.layer) : paintGround(raw, scene, now().doc, cells, brush!, s.walls);
+  paint();
+}
+
+function pickBrush(cell: Cell): void {
+  const t = inArea(cell) ? groundAt(raw, scene, now().doc, cell) : null;
+  if (!t) return status('Este quadro está vazio.');
+  setBrush(t);
+}
+
+function setBrush(t: GroundTile | null): void {
+  brush = t;
+  eraser = false;
+  if (t) status(`${t.name}: pinte na cena. Shift faz um retângulo; o botão direito copia o tile de um quadro.`);
+  drawPalette();
+  tools();
+  paintOver();
+}
+
+function setMode(on: boolean): void {
+  // O quintal das árvores não tem chão próprio: ele é pintado na vista do café.
+  if (on && isYard(scene)) return open(sceneOf('backyard_ground'));
+  if (!on && scene.of) return open(scene.room === 'room.backyard' ? SCENES.find(isYard)! : sceneOf(scene.of));
+  ground = on;
+  selected = null;
+  stamp = null;
+  drawPalette();
+  refresh();
+}
+
+/** O que aparece em cada modo. */
+function tools(): void {
+  $('mode-pieces').setAttribute('aria-pressed', String(!ground));
+  $('mode-ground').setAttribute('aria-pressed', String(ground));
+  $('ground-tools').hidden = !ground;
+  $('snap-label').hidden = $('unlock-label').hidden = ground;
+  $('tool-brush').setAttribute('aria-pressed', String(!eraser));
+  $('tool-eraser').setAttribute('aria-pressed', String(eraser));
+  $<HTMLInputElement>('search').placeholder = ground ? 'Buscar chão ou parede' : 'Buscar peça';
+}
+
 // ---------- Salvar ----------
 
 async function save(force = false): Promise<void> {
@@ -217,13 +277,13 @@ async function save(force = false): Promise<void> {
   if (!list.length || saving) return;
   const bad = list.filter((s) => sceneErrors(raw, s, scenes.get(s.id)!.doc).length);
   if (bad[0]) {
-    if (bad[0].id !== scene.id) open(bad[0]);
+    if (bad[0].id !== docId(scene)) open(bad[0]);
     return status(`Não salvou: ${bad.map((s) => s.name).join(', ')} tem problema para resolver (lista à direita).`, 'bad');
   }
   if (!force) {
     const worry = list.find((s) => newWarnings(raw, s, scenes.get(s.id)!.doc, scenes.get(s.id)!.saved).length);
     if (worry) {
-      if (worry.id !== scene.id) open(worry);
+      if (worry.id !== docId(scene)) open(worry);
       askWarnings = true;
       refresh();
       return status(`Ainda não salvou: confira os avisos de ${worry.name}, à direita.`, 'bad');
@@ -293,6 +353,12 @@ function paint(): void {
   paintOver(map);
 }
 
+/** A arte de um tile de chão nesta estação; no café, a da reforma. */
+function mapArt(t: GroundTile): string {
+  const shown = t.char ? sceneMap(raw, scene, now().doc, season).legend[t.char] : undefined;
+  return shown ?? artIn(raw, scene.map, t.tile, season) ?? t.tile;
+}
+
 function paintOver(map = mapNow()): void {
   const f = frame();
   const ctx = over.getContext('2d')!;
@@ -335,7 +401,7 @@ function paintOver(map = mapNow()): void {
   for (const w of warnings) if (w.season === season) box(w.at, 1, 1, '#ff9d3b', 'rgba(255,157,59,0.35)', 4);
   for (const b of signBoxes()) {
     const on = b.sign.id === selected;
-    if (!on && !$<HTMLInputElement>('show-marks').checked) continue;
+    if (ground || (!on && !$<HTMLInputElement>('show-marks').checked)) continue;
     ctx.setLineDash(on ? [] : [6, 5]);
     ctx.strokeStyle = on ? '#ffffff' : 'rgba(255,205,107,0.95)';
     ctx.lineWidth = on ? 3 : 2;
@@ -344,6 +410,14 @@ function paintOver(map = mapNow()): void {
   }
   const chosen = piece(selected);
   if (chosen) outline(chosen, '#ffffff');
+  if (ground && hover && inArea(hover) && !stroke) {
+    const art = brush && !eraser ? mapArt(brush) : undefined;
+    if (art) {
+      ctx.imageSmoothingEnabled = false;
+      painter.piece(ctx, raw.catalog.tiles[art]!, hover[0] * c, hover[1] * c, c);
+    }
+    box(hover, 1, 1, '#ffffff');
+  }
   if (stamp && hover) {
     const art = artIn(raw, scene.map, stamp.tile, season) ?? stamp.tile;
     const at = stampAt(hover);
@@ -380,15 +454,16 @@ function refresh(): void {
   }
   for (const b of $('seasons').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.season === season));
   $('scope-one').textContent = `só ${inThe()}`;
-  $('scope-all').setAttribute('aria-pressed', String(!onlySeason || !scene.seasonal));
-  $('scope-one').setAttribute('aria-pressed', String(onlySeason && scene.seasonal));
-  $('scope-one').disabled = !scene.seasonal;
+  $('scope-all').setAttribute('aria-pressed', String(!onlySeason || !scene.seasonal || ground));
+  $('scope-one').setAttribute('aria-pressed', String(onlySeason && scene.seasonal && !ground));
+  $('scope-one').disabled = !scene.seasonal || ground;
   $('undo').disabled = !now().past.length;
   $('redo').disabled = !now().future.length;
   const count = SCENES.filter((s) => dirty(s.id)).length;
   $('save').disabled = !count || saving;
   $('save').textContent = saving ? 'Salvando...' : 'Salvar';
-  for (const o of $<HTMLSelectElement>('scene').options) o.textContent = `${SCENES.find((s) => s.id === o.value)!.name}${dirty(o.value) ? ' (não salva)' : ''}`;
+  for (const o of $<HTMLSelectElement>('scene').options) o.textContent = `${sceneOf(o.value).name}${dirty(docId(sceneOf(o.value))) ? ' (não salva)' : ''}`;
+  tools();
   drawSide();
   paint();
 }
@@ -399,14 +474,25 @@ function fine(o: Piece): string {
   return `${x ? `, ${Math.abs(x)} px para a ${x > 0 ? 'direita' : 'esquerda'}` : ''}${y ? `, ${Math.abs(y)} px para ${y > 0 ? 'baixo' : 'cima'}` : ''}`;
 }
 
+function groundSide(side: HTMLElement): void {
+  const soft = (textContent: string) => el('p', { className: 'soft', textContent });
+  side.append(el('h2', { textContent: 'Chão e paredes' }));
+  side.append(el('p', {}, eraser ? 'Borracha: apaga a parede, ou o chão se não houver parede.' : brush ? el('strong', { textContent: brush.name }) : 'Escolha um tile à esquerda, ou clique com o botão direito num quadro da cena para copiar o dele.'));
+  side.append(soft('Arraste para pintar. Com Shift, um retângulo inteiro.'));
+  if (brush && !eraser) side.append(soft(layerOf(raw, brush.tile) === 'walls' ? 'Parede: a personagem não passa por ela.' : 'Chão: para trocar uma parede por chão, comece a pincelada em cima dela.'));
+  if (scene.seasonal) side.append(soft('Vale para todas as estações; a arte de cada uma entra sozinha.'));
+  if (scene.map === 'map.cafe_main') side.append(soft('O que está em "Já nesta cena" muda junto na reforma do jogo (papel de parede, piso...). Outro tile fica como você pintou, desde o começo.'));
+}
+
 function drawSide(): void {
   const side = $<HTMLElement>('side');
   const keep = side.scrollTop;
   side.replaceChildren();
   const o = piece(selected);
-  side.append(el('h2', { textContent: 'Peça escolhida' }));
+  if (ground) groundSide(side);
+  else side.append(el('h2', { textContent: 'Peça escolhida' }));
   const sign = signOf(selected);
-  if (sign) {
+  if (ground) { /* groundSide */ } else if (sign) {
     side.append(
       el('p', {}, el('strong', { textContent: `Letreiro ${sign.text}` })),
       el('p', { className: 'soft', textContent: 'Arraste, ou use as setas: 1 pixel por vez, 8 com Shift. Vale para todas as estações.' }),
@@ -450,7 +536,7 @@ function drawSide(): void {
     if (askWarnings) side.append(el('button', { className: 'main', textContent: 'Salvar mesmo assim', onclick: () => void save(true) }));
   }
 
-  if (scene.seasonal) {
+  if (scene.seasonal && !ground) {
     const hidden = now().doc.objects.filter((x) => !cellNow(x));
     side.append(el('h2', { textContent: `Escondidas ${inThe()}` }));
     if (!hidden.length) side.append(el('p', { className: 'soft', textContent: 'Nenhuma.' }));
@@ -464,7 +550,7 @@ function drawSide(): void {
   side.scrollTop = keep;
 }
 
-const openGroups = new Set(['Já nesta cena', 'Só desta estação']);
+const openGroups = new Set(['Já nesta cena', 'Só desta estação', 'Praça']);
 
 function drawPalette(): void {
   const query = $<HTMLInputElement>('search').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -489,13 +575,24 @@ function drawPalette(): void {
     };
     return b;
   };
+  const groundButton = (t: GroundTile) => {
+    const canvas = el('canvas', { width: 112, height: 112 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    // Quatro iguais lado a lado: dá para ver como o tile emenda.
+    for (const [x, y] of [[0, 0], [56, 0], [0, 56], [56, 56]] as const) painter.piece(ctx, raw.catalog.tiles[mapArt(t)]!, x, y, 56);
+    const same = brush?.tile === t.tile && brush.char === t.char && brush.auto === t.auto;
+    const b = el('button', { className: 'tile', title: t.name, onclick: () => { setBrush(same ? null : t); drawSide(); } }, canvas, el('span', { textContent: t.name }));
+    b.setAttribute('aria-pressed', String(same && !eraser));
+    return b;
+  };
   const box = $<HTMLDivElement>('groups');
   box.replaceChildren();
-  for (const g of paletteFor(raw, scene, used)) {
-    const list = g.tiles.filter((t) => (!t.only || t.only === season) && (t.item || !scene.seasonal || artIn(raw, scene.map, t.tile, season)) && (!query || plain(`${t.name} ${t.tile}`).includes(query)));
+  for (const g of ground ? groundPalette(raw, scene, now().doc) : paletteFor(raw, scene, used)) {
+    const list = g.tiles.filter((t) => (ground || ((!t.only || t.only === season) && (t.item || !scene.seasonal || artIn(raw, scene.map, t.tile, season)))) && (!query || plain(`${t.name} ${t.tile}`).includes(query)));
     if (!list.length) continue;
     const grid = el('div', { className: 'grid' });
-    const fill = () => { if (!grid.childElementCount) grid.append(...list.map(tileButton)); };
+    const fill = () => { if (!grid.childElementCount) grid.append(...list.map(ground ? groundButton : tileButton)); };
     const d = el('details', { open: !!query || openGroups.has(g.name) || isYard(scene) }, el('summary', { textContent: `${g.name} (${list.length})` }), grid);
     if (d.open) fill();
     d.ontoggle = () => {
@@ -503,7 +600,7 @@ function drawPalette(): void {
     };
     box.append(d);
   }
-  if (!box.childElementCount) box.append(el('p', { className: 'soft', textContent: 'Nenhuma peça com esse nome.' }));
+  if (!box.childElementCount) box.append(el('p', { className: 'soft', textContent: ground ? 'Nenhum chão ou parede com esse nome.' : 'Nenhuma peça com esse nome.' }));
 }
 
 // ---------- Mouse e teclado ----------
@@ -533,9 +630,19 @@ function pickSign([x, y]: [number, number]): MapSign | undefined {
   return front && !background(front) ? undefined : hit.sign;
 }
 
+over.oncontextmenu = (e) => { if (ground) e.preventDefault(); };
 over.onpointerdown = (e) => {
+  if (ground && e.button === 2 && !stroke) { pickBrush(cellAt(e)); return drawSide(); }
   if (e.button !== 0) return;
   $('stage').focus({ preventScroll: true });
+  if (ground) {
+    const cell = cellAt(e);
+    if (!brush && !eraser) return status('Escolha um tile à esquerda, ou clique com o botão direito num quadro para copiar o dele.');
+    const layer = topLayer(now().doc, cell) ?? 'floor';
+    stroke = { from: cell, last: cell, cells: new Map(), layer, walls: layer === 'walls', doc: now().doc };
+    over.setPointerCapture(e.pointerId);
+    return brushTo(cell, false);
+  }
   if (stamp) return add(cellAt(e), e.shiftKey);
   const p = world(e);
   const hit = pickSign(p);
@@ -557,6 +664,12 @@ over.onpointerdown = (e) => {
 };
 over.onpointermove = (e) => {
   const cell = cellAt(e);
+  if (ground) {
+    over.style.cursor = 'crosshair';
+    if (cell[0] === hover?.[0] && cell[1] === hover?.[1]) return;
+    hover = cell;
+    return stroke ? brushTo(cell, e.shiftKey) : paintOver();
+  }
   if (signDrag) {
     const { id, from, grab } = signDrag;
     const [x, y] = world(e);
@@ -575,6 +688,13 @@ over.onpointermove = (e) => {
   over.style.cursor = stamp ? 'copy' : drag || signDrag ? 'grabbing' : pickSign(world(e)) || pick(world(e)) ? 'grab' : 'default';
 };
 over.onpointerup = () => {
+  if (stroke) {
+    const { doc: next, cells } = stroke;
+    stroke = null;
+    const n = `${cells.size} ${cells.size === 1 ? 'quadro' : 'quadros'}`;
+    commit(next, eraser ? `Apagou ${n}.` : `${brush!.name}: pintou ${n}${scene.seasonal ? ' em todas as estações' : ''}.`);
+    return drawPalette();
+  }
   if (signDrag) {
     const { id, doc: next } = signDrag;
     signDrag = null;
@@ -588,7 +708,7 @@ over.onpointerup = () => {
   // Só um clique: a posição não mudou e nada entra no desfazer.
   if (JSON.stringify(next) !== JSON.stringify(now().doc)) commit(next, say(`${nameOf(o)} mudou de lugar`));
 };
-over.onpointercancel = () => { drag = null; signDrag = null; paint(); };
+over.onpointercancel = () => { stroke = null; drag = null; signDrag = null; paint(); };
 over.onpointerleave = () => { if (hover) { hover = null; paintOver(); } };
 
 // Arrastar da paleta direto para a cena.
@@ -613,7 +733,11 @@ window.addEventListener('keydown', (e) => {
     if (key === 'd') { e.preventDefault(); const o = piece(selected); if (o) duplicate(o); }
     return;
   }
-  if (key === 'escape') { stamp = null; selected = null; drag = null; signDrag = null; drawPalette(); refresh(); return; }
+  if (key === 'escape') { stroke = null; brush = null; eraser = false; stamp = null; selected = null; drag = null; signDrag = null; drawPalette(); refresh(); return; }
+  if (ground && !typing && !(e.target instanceof HTMLSelectElement)) {
+    if (key === 'b') $('tool-brush').click();
+    if (key === 'e') $('tool-eraser').click();
+  }
   const o = piece(selected);
   const dir = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, Cell>)[key];
   const sign = signOf(selected);
@@ -641,6 +765,10 @@ function open(s: SceneInfo): void {
   stamp = null;
   drag = null;
   signDrag = null;
+  stroke = null;
+  brush = null;
+  if (s.of) ground = true;
+  else if (isYard(s)) ground = false;
   $('cafe-label').hidden = s.map !== raw.finishes.facade?.map;
   askWarnings = false;
   fit();
@@ -682,13 +810,13 @@ async function start(): Promise<void> {
       const name = SCENES.find((s) => s.id === d.id)!.name;
       if (d.hash !== h.hash && !confirm(`${name}: o arquivo mudou desde a sua última edição, que não foi salva. Usar a sua edição mesmo assim? (Cancelar fica com a do arquivo.)`)) continue;
       h.past = [h.doc];
-      // Rascunho de antes de os letreiros entrarem no editor.
-      h.doc = h.saved.signs && !d.doc.signs ? { ...d.doc, signs: h.saved.signs } : d.doc;
+      // Rascunho de antes de os letreiros e o chão entrarem no editor.
+      h.doc = { ...(h.saved.signs ? { signs: h.saved.signs } : {}), ...(h.saved.layers ? { layers: h.saved.layers, legend: h.saved.legend } : {}), ...d.doc };
       note = 'Suas mudanças que não tinham sido salvas voltaram.';
     }
   } catch { localStorage.removeItem(DRAFT); }
-  $('scene').append(...SCENES.map((s) => el('option', { value: s.id })));
-  $<HTMLSelectElement>('scene').onchange = (e) => open(SCENES.find((s) => s.id === (e.target as HTMLSelectElement).value)!);
+  $('scene').append(...[...SCENES, ...VIEWS].map((s) => el('option', { value: s.id })));
+  $<HTMLSelectElement>('scene').onchange = (e) => open(sceneOf((e.target as HTMLSelectElement).value));
   $('seasons').append(...raw.seasons.order.map((s) => {
     const b = el('button', { textContent: seasonName(s), onclick: () => { season = s; if (stamp?.only) stamp = null; drawPalette(); refresh(); } });
     b.dataset.season = s;
@@ -702,6 +830,10 @@ async function start(): Promise<void> {
   $('zoom-in').onclick = () => { setZoom(zoom + 0.25); paint(); };
   $('zoom-out').onclick = () => { setZoom(zoom - 0.25); paint(); };
   $('search').oninput = drawPalette;
+  $('mode-pieces').onclick = () => setMode(false);
+  $('mode-ground').onclick = () => setMode(true);
+  $('tool-brush').onclick = () => { eraser = false; drawPalette(); refresh(); };
+  $('tool-eraser').onclick = () => { eraser = true; status('Borracha: arraste para apagar.'); drawPalette(); refresh(); };
   for (const id of ['show-grid', 'show-marks']) $(id).onchange = () => paintOver();
   $('show-cafe').onchange = () => refresh();
   // As setas voltam a mover a peça, e não a mudar o encaixe.

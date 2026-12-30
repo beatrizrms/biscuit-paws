@@ -53,6 +53,7 @@
     "map.street": {
       "prefixes": [
         "street_",
+        "parque_",
         "facade_",
         "prop_"
       ],
@@ -75,7 +76,8 @@
       "prefixes": [
         "street_",
         "prop_",
-        "beco_"
+        "beco_",
+        "parque_"
       ],
       "snowPrefix": "snow_"
     },

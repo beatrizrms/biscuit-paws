@@ -1667,3 +1667,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - **Letreiros:** o texto estava pintado nas imagens das fachadas. Saiu delas; o jogo escreve por cima ao abrir, no lugar que está em `street.json: signs`, com as mesmas letras. No lugar de hoje, a imagem final é igual pixel a pixel. A placa continua na arte da fachada.
 - **As imagens precisam ser refeitas junto com este código:** `npm run pixellab -- pixellab_fachadas pixellab_beco`. Com as antigas, o texto aparece duas vezes assim que um letreiro mudar de lugar.
 - **Ajuste fino:** `nudge` (e `seasonNudge`) em pixels, por cima da célula. Caminhos, portas e lugar ocupado continuam por célula; colisão, sombra, neve, luz e profundidade acompanham o desenho. Se a célula mais perto já tem outra peça, o editor usa a do lado com um ajuste maior. Passagem que ficou estreita demais para a personagem vira aviso.
+
+## 345. Pintar o chão e as paredes no editor de cena (30/12/2026)
+
+- Pedido dela: além das peças, mudar os tiles do chão e das paredes. O formato dos mapas não mudou: o editor troca as letras das camadas (`layers`) e põe as novas na legenda.
+- Só aparecem na lista os tiles que acompanham as estações naquele mapa. Para a grama e o caminho da praça valerem também na rua e no beco, `parque_` entrou nos prefixos deles em `seasons.json`.
+- Na rua, a neve do chão (`overlay`) acompanha a pintura.
+- O chão só tira uma parede se a pincelada começar em cima dela, para não furar a parede sem querer.
+- **Café:** as letras das superfícies (papel de parede, lambri, pisos) continuam mudando com a reforma. Um tile pintado por cima delas é fixo: a reforma não muda.

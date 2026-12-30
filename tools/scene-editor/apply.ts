@@ -2,9 +2,10 @@
 // Carregado pelo plugin (plugin.ts) a cada pedido, sempre com as regras atuais de src/core.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { validateContent } from '../../src/core/content';
+import { validateContent, type RawContent } from '../../src/core/content';
 import { readRawContent } from '../../scripts/content-node';
-import { byId, byKey, patchArray, same } from './jsonPatch';
+import { roomLetters } from './ground';
+import { byId, byKey, patchArray, patchFields, patchRows, same } from './jsonPatch';
 import { isYard, placeItems, SCENES, sceneDoc, withDocs, type SceneDoc, type SceneInfo } from './ops';
 import { sceneErrors } from './sceneMap';
 
@@ -37,7 +38,7 @@ const PIECE_KEYS = new Set(['id', 'tile', 'at', 'item', 'overlay', 'when', 'lift
 const isCell = (at: unknown) => Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n));
 
 /** O pedido só pode mexer nas peças e levar junto a luz e a interação delas. */
-function shapeErrors(scene: SceneInfo, doc: SceneDoc, before: SceneDoc): string[] {
+function shapeErrors(raw: RawContent, scene: SceneInfo, doc: SceneDoc, before: SceneDoc): string[] {
   const errors: string[] = [];
   if (!Array.isArray(doc?.objects) || !Array.isArray(doc.lights) || !Array.isArray(doc.interactions)) return [`${scene.name}: pedido incompleto`];
   for (const o of doc.objects) {
@@ -52,6 +53,15 @@ function shapeErrors(scene: SceneInfo, doc: SceneDoc, before: SceneDoc): string[
   if (!same(plain(doc), plain(before))) errors.push(`${scene.name}: os pontos de interação só podem mudar de lugar`);
   const fixed = (d: SceneDoc) => (d.signs ?? []).map(({ at: _, ...rest }) => rest);
   if (!same(fixed(doc), fixed(before)) || !(doc.signs ?? []).every((s) => isCell(s.at))) errors.push(`${scene.name}: os letreiros só podem mudar de lugar`);
+  if (!before.layers !== !doc.layers || !before.legend !== !doc.legend) return [...errors, `${scene.name}: pedido sem o chão e as paredes`];
+  if (doc.layers && doc.legend) {
+    const rows = Object.values(doc.layers);
+    if (!same(Object.keys(doc.layers).sort(), Object.keys(before.layers!).sort()) || !rows.every((l) => Array.isArray(l) && l.every((r) => typeof r === 'string'))) errors.push(`${scene.name}: camadas inválidas`);
+    // As letras das superfícies e dos cômodos do café têm outros usos: ficam como estão. As outras são só da pintura.
+    const fixed = new Set([...roomLetters(raw), ...(raw.maps.find((m) => m.id === scene.map)?.surfaces ?? []).map((x) => x.legend)]);
+    for (const [k, t] of Object.entries(before.legend!)) if (fixed.has(k) && doc.legend[k] !== t) errors.push(`${scene.name}: a letra "${k}" da legenda não pode mudar`);
+    if (!Object.values(doc.legend).every((t) => typeof t === 'string')) errors.push(`${scene.name}: legenda inválida`);
+  }
   return errors;
 }
 
@@ -66,6 +76,8 @@ export function patchScene(text: string, scene: SceneInfo, doc: SceneDoc): strin
   if (map.lights) out = patchArray(out, ['lights'], doc.lights, byKey('of'));
   if (map.signs && doc.signs) out = patchArray(out, ['signs'], doc.signs, byId);
   if (map.interactions) out = patchArray(out, ['interactions'], doc.interactions, byId);
+  if (doc.legend) out = patchFields(out, ['legend'], doc.legend);
+  for (const [name, rows] of Object.entries(doc.layers ?? {})) if (rows) out = patchRows(out, ['layers', name], rows);
   return out;
 }
 
@@ -83,7 +95,7 @@ export function save(scenes: SavedScene[], files: Files = disk, raw = readRawCon
       conflict.push(scene.name);
       continue;
     }
-    const shape = shapeErrors(scene, s.doc, sceneDoc(raw, scene));
+    const shape = shapeErrors(raw, scene, s.doc, sceneDoc(raw, scene));
     errors.push(...(shape.length ? shape : sceneErrors(raw, scene, s.doc)));
     if (shape.length) continue;
     docs.set(scene.id, s.doc);

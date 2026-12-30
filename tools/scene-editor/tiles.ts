@@ -13,7 +13,7 @@ export interface PaletteTile {
 }
 
 /** Só servem para grade, para o desenho de um estado ou para testes: não vão na paleta. */
-const HIDDEN = /^(snow_(?!monte)|trim_|wall_(?!clock|shelf)|floor_(?!rug)|street_|market_chao|market_parede|vet_piso|vet_parede|yard_grama_[abc]$|yard_pedra|yard_sebe|yard_fundo|yard_brilho|parque_|beco_muro|beco_chao|pl1_|ph_(?!bus_stop|fair)|room_(parede|porta)|fair_)|_(cheia|cheio|vazia|night|cadeado)$/;
+const HIDDEN = /^(snow_(?!monte)|trim_|wall_(?!clock|shelf)|floor_(?!rug)|street_|market_chao|market_parede|vet_piso|vet_parede|yard_grama_[abc]$|yard_pedra|yard_sebe|yard_fundo|yard_brilho|parque_|praca_v[23]_|beco_muro|beco_chao|pl1_|ph_(?!bus_stop|fair)|room_(parede|porta)|fair_)|_(cheia|cheio|vazia|night|cadeado)$/;
 const GROUPS: [string, RegExp][] = [
   ['Rua e praça', /^(prop_|praca_|beco_|ph_bus_stop|snow_)/],
   ['Plantas e jardim', /^(yard_|plant|decor_(floreira|regador|vaso|planta|cacto|pendente))/],
@@ -43,6 +43,27 @@ export function tileName(raw: RawContent, tile: string): string {
   if (item) return item.name;
   const season = raw.seasons.order.find((s) => tile.startsWith(`${s}_`));
   const words = (season ? tile.slice(season.length + 1) : tile).replace(/^(prop|ph|decor|street|market|vet|yard|room|quarto)_/, '').split('_').map((w) => WORDS[w] ?? w).filter(Boolean).join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Palavras dos tiles de chão e parede. */
+const GROUND: Record<string, string> = {
+  floor: 'piso', wall: 'parede', plaster: 'reboco', wainscot: 'lambri', old: '(velho)', wood: 'madeira', oak: 'carvalho', check: 'xadrez', tile: 'azulejo', stripe: 'listras', cream: 'creme', sage: 'sálvia',
+  pink: 'rosa', mint: 'menta', blue: 'azul', terra: 'terracota', asfalto: 'asfalto', calcada: 'calçada', agua: 'água', vinil: 'vinil', divisoria: 'divisória', lateral: 'lateral', rodape: 'rodapé',
+};
+const GROUND_NAMES: Record<string, string> = {
+  street_calcada_limpa: 'Calçada lisa', street_meio_fio: 'Meio-fio', street_asfalto_faixa: 'Asfalto com faixa', parque_sebe_topo: 'Sebe da praça', ph_basement_wall: 'Parede do porão', ph_basement_floor: 'Piso do porão', trim_divider_old: 'Divisória do café',
+  street_terra_a: 'Terra a', street_terra_b: 'Terra b', parque_v2_gggg: 'Grama', parque_v2_pppp: 'Caminho', room_parede_divisoria: 'Parede divisória',
+};
+
+/** O nome de um tile de chão ou parede: o do acabamento, se ele é vendido na reforma do café. */
+export function groundName(raw: RawContent, tile: string): string {
+  if (GROUND_NAMES[tile]) return GROUND_NAMES[tile]!;
+  const finish = raw.finishes.finishes.find((f) => f.tile === tile);
+  if (finish) return finish.name;
+  const park = /^parque_v([23])_([gp]{4})$/.exec(tile);
+  if (park) return `Borda ${park[2]}${park[1] === '3' ? ' B' : ''}`;
+  const words = tile.replace(/^(street|beco|market|vet|yard)_/, '').split('_').map((w) => GROUND[w] ?? WORDS[w] ?? w).join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

@@ -10,8 +10,9 @@ import { ambienceOf } from '../../src/core/ambience';
 import { blockedGrid, sceneWarnings, usedCells, validateScenes, walkLine } from '../../src/core/sceneCheck';
 import { patchScene, save, type Files, type SavedScene } from '../../tools/scene-editor/apply';
 import { isLocal } from '../../tools/scene-editor/plugin';
-import { addPiece, duplicatePiece, flipPiece, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, type SceneDoc } from '../../tools/scene-editor/ops';
-import { newWarnings, sceneErrors, sceneMap } from '../../tools/scene-editor/sceneMap';
+import { cellsBetween, eraseGround, groundPalette, layerOf, paintGround } from '../../tools/scene-editor/ground';
+import { addPiece, docId, duplicatePiece, flipPiece, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, VIEWS, type SceneDoc } from '../../tools/scene-editor/ops';
+import { newWarnings, sceneArea, sceneErrors, sceneMap } from '../../tools/scene-editor/sceneMap';
 import { createHash } from 'node:crypto';
 import { loadContent, rawContent } from './content';
 
@@ -336,5 +337,95 @@ describe('salvar no JSON', () => {
     expect(isLocal(req('192.168.0.9', '192.168.0.2:5173'))).toBe(false);
     expect(isLocal(req('127.0.0.1', 'site.exemplo:5173'))).toBe(false);
     expect(isLocal(req('127.0.0.1', 'localhost:5173', 'http://site.exemplo'))).toBe(false);
+  });
+});
+
+describe('chão e paredes', () => {
+  const text = (id: string) => readFileSync(scene(id).file, 'utf8');
+  const tileAt = (m: MapData | SceneDoc, layer: 'floor' | 'walls' | 'overlay', [c, r]: [number, number]) => m.legend![m.layers![layer]?.[r]?.[c] ?? '.'];
+  const praca = scene('praca');
+  const pracaDoc = sceneDoc(raw, praca);
+
+  it('na rua, a neve acompanha o chão, e cada estação usa a arte dela', () => {
+    const at: [number, number] = [12, 8];
+    const smooth = paintGround(raw, street, base, [at], { tile: 'street_calcada_limpa', name: '' }, false);
+    expect(tileAt(smooth, 'overlay', at)).toBe('snow_street_calcada_limpa');
+    const grass = paintGround(raw, street, base, [at], { tile: 'parque_v2_gggg', name: '', auto: 'g' }, false);
+    expect(tileAt(grass, 'overlay', at)).toBeUndefined();
+    expect(tileAt(inSeason(grass, 'summer'), 'floor', at)).toBe('summer_parque_v2_gggg');
+    expect(sceneErrors(raw, street, grass)).toEqual([]);
+    const gone = eraseGround(raw, street, base, [at], 'floor');
+    expect([tileAt(gone, 'floor', at), tileAt(gone, 'overlay', at)]).toEqual([undefined, undefined]);
+  });
+
+  it('grama e caminho acertam as bordas dos vizinhos: todo canto combina com os quadros em volta', () => {
+    const path = paintGround(raw, praca, pracaDoc, [[4, 12], [5, 12], [5, 13]], { tile: 'parque_v2_pppp', name: '', auto: 'p' }, false);
+    const code = (c: number, r: number) => tileAt(path, 'floor', [c, r])!.slice(-4);
+    expect([code(4, 12), code(3, 11), code(6, 14), code(4, 13)]).toEqual(['pppp', 'gggp', 'pggg', 'ppgp']);
+    // As linhas de cima ficam atrás do céu e da sebe.
+    for (let r = 3; r < 15; r++) for (let c = 0; c < 29; c++) {
+      expect(code(c, r)[1] + code(c, r)[3]!, `${c},${r}`).toBe(code(c + 1, r)[0] + code(c + 1, r)[2]!);
+      expect(code(c, r).slice(2), `${c},${r}`).toBe(code(c, r + 1).slice(0, 2));
+    }
+    const back = paintGround(raw, praca, path, [[4, 12], [5, 12], [5, 13]], { tile: 'parque_v2_gggg', name: '', auto: 'g' }, false);
+    expect(tileAt(back, 'floor', [4, 13])).toBe('parque_v2_gggg');
+  });
+
+  it('o chão só tira a parede quando a pincelada começa nela', () => {
+    const hedge: [number, number] = [5, 2];
+    const grass = { tile: 'parque_v2_gggg', name: '', auto: 'g' as const };
+    expect(tileAt(paintGround(raw, praca, pracaDoc, [hedge], grass, false), 'walls', hedge)).toBe('parque_sebe_topo');
+    expect(tileAt(paintGround(raw, praca, pracaDoc, [hedge], grass, true), 'walls', hedge)).toBeUndefined();
+  });
+
+  it('todo tile da paleta pode ser pintado em toda cena, em todas as estações', () => {
+    for (const s of [...SCENES.filter((x) => x.id !== 'backyard'), ...VIEWS]) {
+      const doc = sceneDoc(raw, SCENES.find((x) => x.id === docId(s))!);
+      const { from } = sceneArea(raw, s);
+      for (const t of groundPalette(raw, s, doc).flatMap((g) => g.tiles)) {
+        const next = paintGround(raw, s, doc, [from], t, true);
+        expect(tileAt(next, layerOf(raw, t.tile), from), `${s.id} ${t.tile}`).toBe(t.tile);
+        for (const season of S.order) expect(raw.catalog.tiles[tileAt(sceneMap(raw, s, next, season), layerOf(raw, t.tile), from)!], `${s.id} ${t.tile}`).toBeDefined();
+      }
+    }
+  });
+
+  it('grava só as linhas pintadas e a letra nova', () => {
+    for (const id of ['street', 'praca', 'alley', 'market', 'vet_clinic', 'minigame_chase', 'cafe_main']) {
+      const s = scene(id);
+      const doc = sceneDoc(raw, s);
+      const fresh = groundPalette(raw, s, doc).flatMap((g) => g.tiles).find((t) => !t.char && !t.auto && layerOf(raw, t.tile) === 'floor')!;
+      const next = paintGround(raw, s, doc, [[3, 9]], fresh, false);
+      const [a, b] = [text(id), patchScene(text(id), s, next)];
+      expect(JSON.parse(b).layers, id).toEqual(next.layers);
+      expect(JSON.parse(b).legend, id).toEqual(next.legend);
+      const old = new Set(a.split('\n'));
+      expect(b.split('\n').filter((l) => !old.has(l)).length, id).toBeLessThanOrEqual(5);
+      expect(patchScene(b, s, doc), id).toBe(a);
+    }
+  });
+
+  it('depois de salvar, desfazer e salvar de novo devolve o arquivo', () => {
+    const disk = new Map([[street.file, text('street')]]);
+    const files: Files = { read: (f) => disk.get(f) ?? readFileSync(f, 'utf8'), write: (f, t) => void disk.set(f, t) };
+    const hash = () => createHash('sha1').update(disk.get(street.file)!).digest('hex');
+    const painted = paintGround(raw, street, base, [[12, 8]], { tile: 'floor_oak', name: '' }, false);
+    expect(save([{ id: 'street', hash: hash(), doc: painted }], files, raw).ok).toBe(true);
+    const saved = { ...raw, maps: raw.maps.map((m) => (m.id === 'map.street' ? (JSON.parse(disk.get(street.file)!) as MapData) : m)) };
+    expect(save([{ id: 'street', hash: hash(), doc: base }], files, saved).ok).toBe(true);
+    expect(disk.get(street.file)).toBe(text('street'));
+  });
+
+  it('o servidor recusa mudar uma letra das superfícies do café, e a parede nova fecha o caminho', () => {
+    const hash = createHash('sha1').update(text('cafe_main')).digest('hex');
+    const files: Files = { read: (f) => readFileSync(f, 'utf8'), write: () => { throw new Error('não devia gravar'); } };
+    const cafe = sceneDoc(raw, scene('cafe_main'));
+    const bad = save([{ id: 'cafe_main', hash, doc: { ...cafe, legend: { ...cafe.legend, M: 'floor_walnut' } } }], files, raw);
+    expect(bad.ok).toBe(false);
+    const door = streetMap.doors![0]!.at;
+    const wall = { tile: 'wall_brick', name: '' };
+    const around = cellsBetween([door[0] - 1, door[1] + 1], [door[0] + 1, door[1] + 2], true);
+    const closed = paintGround(raw, street, base, around, wall, false);
+    expect(sceneErrors(raw, street, closed).length + newWarnings(raw, street, closed, base).length).toBeGreaterThan(0);
   });
 });

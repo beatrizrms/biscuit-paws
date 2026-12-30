@@ -2,7 +2,7 @@
 // Cada função devolve uma cena nova (o desfazer guarda as antigas).
 import { nudgeInSeason, placeInSeason } from '../../src/core/calendar';
 import type { RawContent } from '../../src/core/content';
-import type { Cell, MapInteraction, MapLight, MapObject } from '../../src/core/map';
+import type { Cell, MapData, MapInteraction, MapLight, MapObject } from '../../src/core/map';
 import type { MapSign } from '../../src/core/signs';
 
 /** Peça da cena; `item`: as árvores do quintal são itens da loja (rooms.json: placeItems), e não peças do mapa. */
@@ -14,6 +14,9 @@ export interface SceneDoc {
   interactions: MapInteraction[];
   /** Só nas cenas com fachadas de loja (a rua). */
   signs?: MapSign[];
+  /** O chão e as paredes, uma letra por quadro (menos na cena das árvores do quintal). */
+  layers?: MapData['layers'];
+  legend?: Record<string, string>;
 }
 
 /** Onde a edição vale: em todas as estações ou só na que está na tela. */
@@ -28,6 +31,8 @@ export interface SceneInfo {
   seasonal: boolean;
   /** Só este pedaço do mapa. */
   room?: string;
+  /** Outra vista da cena com este id: a edição e o arquivo são os dela, e só dá para pintar. */
+  of?: string;
 }
 
 /** As cenas que o editor abre. Só estes arquivos são gravados. */
@@ -42,6 +47,15 @@ export const SCENES: readonly SceneInfo[] = [
   { id: 'backyard', name: 'Quintal (árvores do começo)', file: 'data/rooms.json', map: 'map.cafe_main', seasonal: false, room: 'room.backyard' },
 ];
 
+/** Os cômodos que ficam no mesmo mapa do café: aqui só se pinta o chão e as paredes. */
+export const VIEWS: readonly SceneInfo[] = [
+  { id: 'back_room_ground', of: 'cafe_main', name: 'Porão (chão e paredes)', file: 'data/maps/cafe_main.json', map: 'map.cafe_main', seasonal: false, room: 'room.back_room' },
+  { id: 'backyard_ground', of: 'cafe_main', name: 'Quintal (chão e cerca)', file: 'data/maps/cafe_main.json', map: 'map.cafe_main', seasonal: false, room: 'room.backyard' },
+];
+
+/** A cena que guarda a edição. */
+export const docId = (s: SceneInfo) => s.of ?? s.id;
+
 export const isYard = (s: SceneInfo) => s.id === 'backyard';
 
 /** A cena como está nos dados. */
@@ -51,7 +65,7 @@ export function sceneDoc(raw: RawContent, scene: SceneInfo): SceneDoc {
     return { objects: (room.placeItems ?? []).map((p, i) => ({ id: `place.${i}`, tile: raw.items.items.find((x) => x.id === p.item)?.tile ?? '', at: p.at, item: p.item })), lights: [], interactions: [] };
   }
   const map = raw.maps.find((m) => m.id === scene.map)!;
-  return { objects: map.objects, lights: map.lights ?? [], interactions: map.interactions ?? [], ...(map.signs ? { signs: map.signs } : {}) };
+  return { objects: map.objects, lights: map.lights ?? [], interactions: map.interactions ?? [], layers: map.layers, legend: map.legend, ...(map.signs ? { signs: map.signs } : {}) };
 }
 
 /** Pixels do jogo por célula. */
@@ -203,7 +217,7 @@ export function withDocs(raw: RawContent, docs: ReadonlyMap<string, SceneDoc>): 
     const scene = SCENES.find((s) => s.id === id);
     if (!scene) continue;
     if (isYard(scene)) rooms = { ...rooms, rooms: rooms.rooms.map((r) => (r.id === scene.room ? { ...r, placeItems: placeItems(doc) } : r)) };
-    else maps = maps.map((m) => (m.id === scene.map ? { ...m, objects: doc.objects, ...(m.lights || doc.lights.length ? { lights: doc.lights } : {}), ...(m.interactions ? { interactions: doc.interactions } : {}), ...(doc.signs ? { signs: doc.signs } : {}) } : m));
+    else maps = maps.map((m) => (m.id === scene.map ? { ...m, objects: doc.objects, ...(m.lights || doc.lights.length ? { lights: doc.lights } : {}), ...(m.interactions ? { interactions: doc.interactions } : {}), ...(doc.signs ? { signs: doc.signs } : {}), ...(doc.layers && doc.legend ? { layers: doc.layers, legend: doc.legend } : {}) } : m));
   }
   return { ...raw, maps, rooms };
 }

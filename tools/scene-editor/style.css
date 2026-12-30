@@ -51,3 +51,6 @@ li button.link { width: 100%; text-align: left; }
 .bad-list button { border-color: var(--bad); }
 .hidden-row { display: flex; align-items: center; gap: 6px; }
 .hidden-row span { flex: 1; }
+.mode { display: flex; margin-bottom: 10px; }
+.mode button { flex: 1; }
+[hidden] { display: none !important; }

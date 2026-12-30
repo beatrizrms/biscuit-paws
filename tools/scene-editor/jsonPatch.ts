@@ -145,6 +145,25 @@ export function patchArray(text: string, path: (string | number)[], next: readon
   return out;
 }
 
+/** O texto com as linhas de texto (as camadas do mapa) trocadas: mesmo número de linhas, só mudam as pintadas. */
+export function patchRows(text: string, path: (string | number)[], next: readonly string[]): string {
+  const span = find(text, path);
+  const spans = span && elements(text, span);
+  if (!spans || spans.length !== next.length) throw new Error(`"${path.join('.')}" tem outro número de linhas no arquivo`);
+  let out = text;
+  for (let i = spans.length - 1; i >= 0; i--) out = out.slice(0, spans[i]!.start) + JSON.stringify(next[i]) + out.slice(spans[i]!.end);
+  return out;
+}
+
+/** O texto com os campos de um objeto simples (a legenda do mapa) trocados: os que não mudaram ficam como estão. */
+export function patchFields(text: string, path: (string | number)[], next: Record<string, Json>): string {
+  const span = find(text, path);
+  if (!span || text[span.start] !== '{') throw new Error(`"${path.join('.')}" não é um objeto do arquivo`);
+  const was = text.slice(span.start, span.end);
+  if (same(JSON.parse(was), next)) return text;
+  return text.slice(0, span.start) + patchObject(was, next, indentAt(text, span.start)) + text.slice(span.end);
+}
+
 function parseAt(text: string, path: (string | number)[]): Json {
   let v = JSON.parse(text) as Json;
   for (const p of path) v = (v as Record<string | number, Json>)[p];

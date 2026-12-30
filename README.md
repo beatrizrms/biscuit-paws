@@ -146,6 +146,7 @@ Com o `npm run dev` aberto, entre em `http://localhost:5173/tools/scene-editor/`
 
 - **Encaixe** (em cima da cena): de quanto em quanto a peça anda: 1 quadro, meio quadro, um quarto ou livre (pixel a pixel). Vale para arrastar e para as setas.
 - **Letreiros** (MÓVEIS, CAFÉ, MERCADO, VETERINÁRIA, PRAÇA): o contorno pontilhado mostra o texto; arraste ou use as setas (1 pixel, 8 com Shift). Valem para todas as estações. O do café só existe na fachada nova: marque **Café reformado** para ver.
+- **Chão e paredes** (botão em cima da lista): escolha um tile e arraste na cena. Shift faz um retângulo; o botão direito copia o tile de um quadro; B é o pincel e E a borracha. Vale para todas as estações. Na praça e na rua, "Grama" e "Caminho" acertam as bordas sozinhos. O porão e o quintal do café têm vistas próprias na lista de cenas.
 - Teclas: setas movem a peça, `F` espelha, `Ctrl+D` duplica, `Delete` tira, `Ctrl+Z` e `Ctrl+Y` desfazem e refazem, `Ctrl+S` salva.
 - **Problemas** (peças no mesmo lugar, lugar que o jogo usa para um pedido) impedem de salvar. **Avisos** (peça na frente de uma porta ou no caminho de alguém) deixam salvar com "Salvar mesmo assim".
 - Fachadas, céu e paredes ficam travados; "Destravar fachadas e paredes" libera. A porta não acompanha a fachada.
