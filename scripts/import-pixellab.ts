@@ -748,6 +748,18 @@ const SHEETS: Sheet[] = [
     },
   },
   {
+    // Ponto de ônibus e inauguração (cartaz e fita): trocam os provisórios ph_* de placeholders_extra.
+    image: 'public/assets/objects/pixellab/tile_pixellab_inauguracao.png',
+    pieces: 'data/tilesets/pixellab_inauguracao.json',
+    columns: 4,
+    auto: true,
+    layout: {
+      bus_stop: { file: 'lote_inauguracao/ponto_onibus.png', w: 1, h: 2 },
+      opening_poster: { file: 'lote_inauguracao/cartaz.png', w: 1, h: 1, aliases: ['opening_poster_post'] },
+      opening_ribbon: { file: 'lote_inauguracao/fita.png', w: 3, h: 1 },
+    },
+  },
+  {
     // Montar a feira (fase 4f), gerados no PixelLab: cercadinho 2x2, cartaz 'adote' (edição da placa da feira) e mesa
     // de petiscos. Nomes novos fair_* (data/fair_setup.json).
     image: 'public/assets/objects/pixellab/tile_pixellab_feira.png',
@@ -2490,7 +2502,7 @@ const OUTLINE_ADD = new Set([
  */
 const SELF_OUTLINE_SHEETS = new Set([
   'pixellab_lote01', 'pixellab_cafe', 'pixellab_cafe_cores', 'pixellab_mesas', 'pixellab_comodos', 'pixellab_comodos_portas',
-  'pixellab_feira', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
+  'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
   'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
   'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
 ]);

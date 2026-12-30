@@ -1197,6 +1197,15 @@
       }
     },
     {
+      "id": "pixellab_inauguracao",
+      "image": "assets/objects/pixellab/tile_pixellab_inauguracao.png",
+      "pieces": "pixellab_inauguracao.json",
+      "prefix": "ph_",
+      "layer": "object",
+      "solid": true,
+      "replaces": true
+    },
+    {
       "id": "placeholders",
       "image": "assets/objects/placeholders/tile_placeholders.png",
       "pieces": "placeholders.json",

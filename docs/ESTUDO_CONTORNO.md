@@ -76,4 +76,5 @@ Retratos ficam como estão, a não ser que ela peça.
 - Cópia da arte de antes: `Documents/biscuit-paws-bkp/2026-12-29_antes_contorno`.
 - 30/12/2026: aplicada nos 13 gatos e nas folhas de NPCs e clientes, em todos os quadros.
 - 30/12/2026: aplicada no mercado, na clínica, no quintal, na praça, no beco, nos objetos da rua, nos veículos e nos robôs.
-- Próximo: arte nova do ponto de ônibus, cartaz, fita e louça; depois ícones, itens de minigame e interface; fachadas por último.
+- 30/12/2026: ponto de ônibus, cartaz e fita da inauguração com arte nova do PixelLab (17 gerações, `assets/_pixellab/lote_inauguracao`, folha `pixellab_inauguracao`; a patinha do cartaz foi redesenhada à mão).
+- Próximo: louça; depois ícones, itens de minigame e interface; fachadas por último.
