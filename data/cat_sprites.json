@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_comment": "Gatos na arte do PixelLab (64 px, npm run pixellab / scripts/import-cats.ts): uma folha por pelagem, 6 colunas x até 17 linhas de 64x64, pés na linha de pixel 56 (o layout veio do Cosy Cats, que saiu do jogo). resolutions: 2 = quadro de 64 desenhado em meia escala. optional: linhas que nem toda folha tem (comer, estranhar, a passagem até ele e andar na diagonal); sem a linha, o gato senta, ou anda de lado, de frente ou de costas. kittens: a folha de filhote de cada pelagem (até 6 meses; repro.ts: ageBandOf); pelagem sem folha de filhote usa a de adulto.",
+  "_comment": "Gatos na arte do PixelLab (64 px, npm run pixellab / scripts/import-cats.ts): uma folha por pelagem, 6 colunas x até 17 linhas de 64x64, pés na linha de pixel 56 (o layout veio do Cosy Cats, que saiu do jogo). resolutions: 2 = quadro de 64 desenhado em meia escala. optional: linhas que nem toda folha tem (comer, estranhar, a passagem até ele e andar na diagonal); sem a linha, o gato senta, ou anda de lado, de frente ou de costas. kittens: a folha de filhote de cada pelagem (até 6 meses; repro.ts: ageBandOf); pelagem sem folha de filhote usa a de adulto. closeups: a mesma folha com o dobro do detalhe (quadros de 128, resolutions 4), para onde o gato aparece ampliado; sem ela, a comum.",
   "frameSize": 32,
   "columns": 6,
   "animations": [
@@ -136,7 +136,11 @@
     "bicolor_marrom": "assets/characters/cats/cat_bicolor_marrom.png",
     "kitten_branco": "assets/characters/cats/cat_kitten_branco.png",
     "kitten_preto": "assets/characters/cats/cat_kitten_preto.png",
-    "kitten_frajola": "assets/characters/cats/cat_kitten_frajola.png"
+    "kitten_frajola": "assets/characters/cats/cat_kitten_frajola.png",
+    "closeup_ruivo": "assets/characters/cats/cat_closeup_ruivo.png"
+  },
+  "closeups": {
+    "ruivo": "closeup_ruivo"
   },
   "kittens": {
     "branco": "kitten_branco",
@@ -162,6 +166,7 @@
     "bicolor_marrom": 2,
     "kitten_branco": 2,
     "kitten_preto": 2,
-    "kitten_frajola": 2
+    "kitten_frajola": 2,
+    "closeup_ruivo": 4
   }
 }

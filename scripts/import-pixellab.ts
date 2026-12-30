@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
+import { pillBowl } from './art/pill-bowl';
 import * as walls from './art/cafe-walls';
 import { alleyFront, alleySnow, facade, facadeSnow, parkFront, parkSnow } from './art/facades';
 
@@ -2781,15 +2782,19 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/minigames/pill';
   mkdirSync(dir, { recursive: true });
   for (const f of ['bowl', 'capsule']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(f === 'bowl' ? selfOutlined(readPng(`${SRC}/minigames/pill/${f}.png`)) : readPng(`${SRC}/minigames/pill/${f}.png`)));
+  // No tamanho da tela: a de cobrir o comprimido e a de oferecer (3/4 dela).
+  const bowl = selfOutlined(readPng(`${SRC}/minigames/pill/bowl.png`));
+  writeFileSync(`${dir}/bowl_large.png`, PNG.sync.write(pillBowl(bowl, 162, 108, 0.84, 'large')));
+  writeFileSync(`${dir}/bowl_small.png`, PNG.sync.write(pillBowl(bowl, 122, 82, 0.63, 'small')));
   console.log(`${dir}: tigela e comprimido`);
 }
 
-// ---------- Banho e escovação: toalha (192 x 64, desenhada em 3x), nó de pelo (32 x 32) e escova (48 x 24) ----------
+// ---------- Banho e escovação: toalha (288 x 96, desenhada em 2x), nó de pelo (32 x 32) e escova (48 x 24) ----------
 // src/game/minigames/assets.ts: GROOMING; fontes em assets/_pixellab/minigames/grooming.
 {
   const dir = 'public/assets/minigames/grooming';
   mkdirSync(dir, { recursive: true });
-  for (const f of ['towel', 'mat', 'brush']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(readPng(`${SRC}/minigames/grooming/${f}.png`)));
+  for (const f of ['towel_large', 'mat', 'brush']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(readPng(`${SRC}/minigames/grooming/${f}.png`)));
   console.log(`${dir}: toalha, nó de pelo e escova`);
 }
 

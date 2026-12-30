@@ -45,7 +45,9 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(id, sheet.image, { frameWidth: size, frameHeight: size });
     }
     // Todas as folhas dos gatos: os gerados pelas chegadas podem ter qualquer pelagem.
-    for (const variant of Object.keys(content.catSprites.variants)) loadCatSheet(this, variant);
+    // As de perto (closeups) são grandes: quem amplia o gato carrega a dele.
+    const closeups = new Set(Object.values(content.catSprites.closeups ?? {}));
+    for (const variant of Object.keys(content.catSprites.variants)) if (!closeups.has(variant)) loadCatSheet(this, variant);
     for (const npc of Object.values(content.npcs)) {
       this.load.spritesheet(npcTexture(npc.id), npc.sheet, { frameWidth: npc.frameWidth, frameHeight: npc.frameHeight });
     }

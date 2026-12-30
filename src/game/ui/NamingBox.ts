@@ -1,4 +1,5 @@
 // Caixa de nome: abre quando um gato novo é abrigado. Sugere um nome e deixa a jogadora trocar.
+import { catCloseup } from '../../core/cats';
 import type { GameSession } from '../../core/session';
 import { content, uiText } from '../content';
 
@@ -77,7 +78,7 @@ export class NamingBox {
     const sprites = content.catSprites;
     const sit = sprites.animations.find((a) => a.name === 'sit')!;
     (this.el.querySelector('.naming-cat') as HTMLElement).innerHTML = `<div class="cs-cat" style="background-image:url(${
-      sprites.variants[this.session.catLook(id)!]
+      sprites.variants[catCloseup(sprites, this.session.catLook(id)!)]
     });background-size:${sprites.columns * sprites.frameSize}px auto;background-position-y:${-sit.row * sprites.frameSize}px;--frames:${sit.frames};--frame-size:${sprites.frameSize}px;animation-duration:${
       sit.frames / sit.fps
     }s;animation-timing-function:steps(${sit.frames});transform:scale(3)"></div>`;

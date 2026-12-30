@@ -48,7 +48,9 @@ export const FISHING = {
 
 /** Remédio escondido (PixelLab, npm run pixellab): tigela com comida, comprimido e tubo de pasta. */
 export const PILL = {
-  bowl: { key: 'pill_bowl', file: `${DIR}/pill/bowl.png`, frameWidth: 192, frameHeight: 128, placeholder: 0x86b0d8 },
+  /** Já no tamanho da tela (scripts/art/pill-bowl.ts): a de cobrir o comprimido e a de oferecer (3/4 dela). */
+  bowl: { key: 'pill_bowl', file: `${DIR}/pill/bowl_large.png`, frameWidth: 162, frameHeight: 108, placeholder: 0x86b0d8 },
+  bowlSmall: { key: 'pill_bowl_small', file: `${DIR}/pill/bowl_small.png`, frameWidth: 122, frameHeight: 82, placeholder: 0x86b0d8 },
   capsule: { key: 'pill_capsule', file: `${DIR}/pill/capsule.png`, frameWidth: 48, frameHeight: 24, placeholder: 0xd9475d },
   /** O churu (PixelLab, robo_garcom/churu.png): 148 x 148, deitado na diagonal, a ponta aberta embaixo à esquerda. */
   tube: { key: 'pill_tube', file: `${DIR}/pill/churu.png`, frameWidth: 148, frameHeight: 148, placeholder: 0xf6e8cc },
@@ -56,7 +58,7 @@ export const PILL = {
 
 /** Banho e escovação (PixelLab, npm run pixellab): toalha, nó de pelo e escova. */
 export const GROOMING = {
-  towel: { key: 'grooming_towel', file: `${DIR}/grooming/towel.png`, frameWidth: 192, frameHeight: 64, placeholder: 0xf6f0e8 },
+  towel: { key: 'grooming_towel', file: `${DIR}/grooming/towel_large.png`, frameWidth: 288, frameHeight: 96, placeholder: 0xf6f0e8 },
   mat: { key: 'grooming_mat', file: `${DIR}/grooming/mat.png`, frameWidth: 32, frameHeight: 32, placeholder: 0x8a6a4a },
   brush: { key: 'grooming_brush', file: `${DIR}/grooming/brush.png`, frameWidth: 48, frameHeight: 24, placeholder: 0xa8663e },
 } satisfies Record<string, SheetSpec>;

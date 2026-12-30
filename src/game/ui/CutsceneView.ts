@@ -1,5 +1,6 @@
 // Mostra as cenas sem mapa (data/cutscenes.json) em HTML, por cima do jogo.
 // Só apresenta: quando a cena acaba, avisa a sessão (finishCutscene), que segue a história.
+import { catCloseup } from '../../core/cats';
 import { ARRIVAL_CAT, type CutsceneDef, type CutsceneStep } from '../../core/cutscene';
 import type { GameSession } from '../../core/session';
 import { formatClock } from '../../core/time';
@@ -219,7 +220,7 @@ export class CutsceneView {
     if (!cat || !anim) return '';
     const size = sprites.frameSize;
     const style = [
-      `background-image:url(${sprites.variants[this.session.catLook(catId)!]})`,
+      `background-image:url(${sprites.variants[catCloseup(sprites, this.session.catLook(catId)!)]})`,
       // Folha em 64 px: encolhida para o tamanho do jogo (o detalhe volta com o scale).
       `background-size:${sprites.columns * size}px auto`,
       ...this.animStyle(anim),

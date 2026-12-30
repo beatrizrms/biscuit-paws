@@ -1588,3 +1588,10 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Filhotes: folhas próprias em branco, preto e frajola (`kittens` em `data/cat_sprites.json`), com as mesmas poses do adulto. O filhote é desenhado com ela até os 6 meses e depois passa sozinho para a de adulto (`session.catLook`). O save guarda só a pelagem.
 - Gato gerado como filhote nasce só nessas pelagens (`kittenVariants` em `data/cat_profiles.json`); em outra (save antigo, gatos fixos), usa a folha de adulto. A caça aos filhotes sorteia só filhotes. Escovação: nós e zonas próprios (`kitten` em `data/minigames.json`).
 - Arte: 35 gerações. O branco foi feito no PixelLab sobre moldes tirados do adulto; o preto e o frajola são pintados por código com as marcas dos adultos. Fontes em `assets/_pixellab/gatos/pelagens/kitten_*`, scripts em `pelagens_scripts/filhote/` (fora do Git).
+
+## 337. Gato grande nos minigames: folha de perto (30/12/2026)
+- O gato ampliado mostrava pixels de até 10x. Agora a pelagem pode ter uma folha de perto, com o dobro do detalhe (128 px por quadro; `closeups` em `data/cat_sprites.json`), usada na escovação, no remédio, no concurso de fantasia, nas cenas e na caixa de nome. Sem ela, vale a folha comum. Por enquanto só o ruivo tem; as outras pelagens e os filhotes esperam o ok da Beatriz.
+- Regra dela: mesmo gato, só maior e mais detalhado (pose, listras e cores não mudam). Fontes em `assets/_pixellab/gatos/grandes/<pelagem>/` (fora do Git), 6 desenhos; os outros quadros são os comuns dobrados. Refazer: `npm run gatos`. Só carrega quando a cena precisa (`loadCatCloseup`).
+- Remédio: o gato tem o tamanho da escovação (`closeZoom`); o resto da cena não cresce, menos o pote, 40% maior. O pote vem no tamanho exato da tela (`scripts/art/pill-bowl.ts`), porque a escala quebrada serrilhava a borda.
+- Escovação: toalha em 288 x 96 (`towel_large.png`), desenhada em 2x. Fantasia: gato no dobro do tamanho; as 16 peças não aderem ao corpo e serão refeitas (ROADMAP).
+- Arte: 30 gerações (20 do ruivo, 10 da toalha).

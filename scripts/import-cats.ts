@@ -58,7 +58,7 @@ function breathe(p: PNG): PNG {
 const BRISTLE = { adult: { tail: 13, top: 46, back: [14, 34] }, kitten: { tail: 9, top: 29, back: [10, 23] } } as const;
 
 /** Eriçado: a ponta do rabo vai 1 px para o lado e os pelos mais altos das costas crescem 1 px; corpo, cabeça e patas não mexem. */
-function bristle(p: PNG, m: (typeof BRISTLE)['adult' | 'kitten'] = BRISTLE.adult): PNG {
+function bristle(p: PNG, m: { tail: number; top: number; back: readonly [number, number] } = BRISTLE.adult): PNG {
   const [x0, , , y1] = bbox([p]);
   const o = new PNG({ width: p.width, height: p.height });
   p.data.copy(o.data);
@@ -197,12 +197,77 @@ function outline(png: PNG, variant: string): PNG {
   return png;
 }
 
+/** Lado do quadro da folha de perto. */
+const BIG = S * 2;
+
+/** Dobra a folha suavizando os degraus (EPX), quadro a quadro: a base da folha de perto. */
+function double(p: PNG): PNG {
+  const o = new PNG({ width: p.width * 2, height: p.height * 2 });
+  const cell = (v: number) => Math.floor(v / S);
+  for (let y = 0; y < p.height; y++)
+    for (let x = 0; x < p.width; x++) {
+      const g = (dx: number, dy: number) => {
+        const [tx, ty] = [x + dx, y + dy];
+        return tx < 0 || ty < 0 || cell(tx) !== cell(x) || cell(ty) !== cell(y) ? 0 : p.data.readUInt32LE((ty * p.width + tx) * 4);
+      };
+      const [c, up, right, left, down] = [g(0, 0), g(0, -1), g(1, 0), g(-1, 0), g(0, 1)];
+      const out = [
+        left === up && left !== down && up !== right ? up : c,
+        up === right && up !== left && right !== down ? right : c,
+        down === left && down !== right && left !== up ? left : c,
+        right === down && right !== up && down !== left ? down : c,
+      ];
+      out.forEach((v, i) => o.data.writeUInt32LE(v, ((y * 2 + (i >> 1)) * o.width + x * 2 + (i & 1)) * 4));
+    }
+  return o;
+}
+
+/**
+ * A folha de perto (closeups): a folha da pelagem dobrada e, por cima, os desenhos redesenhados com o dobro do detalhe
+ * em grandes/<pelagem>/ (já na posição do quadro). São as poses que aparecem ampliadas; o resto fica só dobrado.
+ */
+function closeup(coat: string, small: PNG): PNG {
+  const o = double(small);
+  const big = (n: string) => read(`grandes/${coat}/${n}.png`);
+  const [sit, front, back, side, into, startle] = ['sentado', 'frente', 'costas', 'lado', 'passagem', 'estranhar'].map(big) as unknown as [PNG, PNG, PNG, PNG, PNG, PNG];
+  const put = (p: PNG, row: number, col: number, dx = 0) => {
+    for (let y = 0; y < BIG; y++)
+      for (let x = 0; x < BIG; x++) {
+        const at = ((row * BIG + y) * o.width + col * BIG + x) * 4;
+        const sx = x - dx;
+        if (sx < 0 || sx >= BIG) o.data.fill(0, at, at + 4);
+        else p.data.copy(o.data, at, (y * BIG + sx) * 4, (y * BIG + sx) * 4 + 4);
+      }
+  };
+  [sit, breathe(sit), breathe(sit), sit].forEach((p, c) => put(p, 0, c));
+  put(front, 1, 0);
+  put(back, 2, 0);
+  // O começo da passagem é o de lado, um pouco à frente: a mesma distância da folha comum.
+  const left = (row: number) => {
+    for (let x = 0; x < S; x++) for (let y = 0; y < S; y++) if (small.data[((row * S + y) * small.width + x) * 4 + 3]) return x;
+    return 0;
+  };
+  const ahead = (left(15) - left(3)) * 2;
+  const fuzz = bristle(startle, { tail: 26, top: 92, back: [28, 68] });
+  const rows: [number, PNG[], number][] = [[3, [side], 0], [9, [startle, fuzz], 0]];
+  for (const [row, imgs] of rows) imgs.forEach((p, c) => (put(p, row, c), put(mirror(p), row + 1, c)));
+  put(side, 15, 0, ahead);
+  put(mirror(side), 16, 0, -ahead);
+  put(into, 15, 2);
+  put(mirror(into), 16, 2);
+  return o;
+}
+
 // O ruivo é a âncora; cada pasta pelagens/<pelagem> vira a folha cat_<pelagem>.png.
 const coats = fs.readdirSync(path.join(SRC, 'pelagens'));
 const cats: Record<string, () => PNG[][]> = { ruivo, ...Object.fromEntries(coats.map((c) => [c, fromCoat(c)])) };
 fs.mkdirSync(OUT, { recursive: true });
 for (const [variant, build] of Object.entries(cats)) {
-  const file = path.join(OUT, `cat_${variant}.png`);
-  fs.writeFileSync(file, PNG.sync.write(outline(sheet(build()), variant)));
-  console.log(`${file}`);
+  const small = outline(sheet(build()), variant);
+  const files: [string, PNG][] = [[`cat_${variant}.png`, small]];
+  if (fs.existsSync(path.join(SRC, 'grandes', variant))) files.push([`cat_closeup_${variant}.png`, closeup(variant, small)]);
+  for (const [name, png] of files) {
+    fs.writeFileSync(path.join(OUT, name), PNG.sync.write(png));
+    console.log(path.join(OUT, name));
+  }
 }

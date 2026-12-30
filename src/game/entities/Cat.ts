@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { catResolution, catWalkAnim, isKittenLook, nextCatGoal, type CatGoal, type CatSpot } from '../../core/cats';
+import { catCloseup, catResolution, catWalkAnim, isKittenLook, nextCatGoal, type CatGoal, type CatSpot } from '../../core/cats';
 import type { Cell } from '../../core/map';
 import type { Rng } from '../../core/rng';
 import { ySortDepth } from '../../core/map';
@@ -72,6 +72,15 @@ export function playStartleOut(cat: Phaser.GameObjects.Sprite, variant: string, 
   else cat.playReverse({ key: into, repeat: 0 });
   return cat.scene.anims.get(into).duration;
 }
+
+/** A folha de perto da variante, se ela foi carregada (loadCatCloseup); senão, a comum. */
+export function catCloseupIn(scene: Phaser.Scene, variant: string): string {
+  const big = catCloseup(content.catSprites, variant);
+  return scene.textures.exists(catTexture(big)) ? big : variant;
+}
+
+/** Carrega a folha de perto (só as cenas que ampliam o gato: ela é grande). */
+export const loadCatCloseup = (scene: Phaser.Scene, variant: string) => loadCatSheet(scene, catCloseup(content.catSprites, variant));
 
 /** Carrega a folha de uma variante com o quadro do tamanho dela. */
 export function loadCatSheet(scene: Phaser.Scene, variant: string): void {

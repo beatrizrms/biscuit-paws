@@ -165,7 +165,7 @@ A história dispara com o efeito `{ "cutscene": "cs.id" }`. Ao terminar, a flag 
 ## Gatos (`data/cats.json`, `data/cat_sprites.json`)
 
 `id` é permanente; o nome escolhido pela jogadora fica no save. Gatos sem `name` fixo precisam de `nameSuggestions` (caixa de nome ao abrigar).
-`variant`: pelagem (`cat_sprites.json`: 6 colunas x 17 linhas, quadros de 64 desenhados em 32; animações sit, walk_* nas 8 direções, sleep, play, eat_*, startle_in_* e startle_*). `kittens` (pelagem -> variante): a folha de filhote, usada até os 6 meses (`session.catLook`). `memory: true`: só aparece em lembranças (Tekinha).
+`variant`: pelagem (`cat_sprites.json`: 6 colunas x 17 linhas, quadros de 64 desenhados em 32; animações sit, walk_* nas 8 direções, sleep, play, eat_*, startle_in_* e startle_*). `kittens` (pelagem -> variante): a folha de filhote, usada até os 6 meses (`session.catLook`). `closeups` (folha -> variante): a folha de perto, com o dobro do detalhe (quadros de 128, `resolutions` 4), para onde o gato aparece ampliado; sem ela, a comum (`catCloseup`). `memory: true`: só aparece em lembranças (Tekinha).
 
 `objectUses` (tile -> lugares): o que os gatos fazem nos objetos deles. Cada lugar tem `action` (`sleep`, `play`, `sit`) e `cell` (célula relativa ao canto do objeto, onde ele fica: a caminha, ao lado do arranhador) **ou** `px` (em cima do objeto, em pixels do jogo a partir do canto: as plataformas da árvore; ele chega pela célula livre na frente). Um gato por lugar; o jogo sorteia (`src/core/cats.ts`: `catSpots`, `nextCatGoal`). Objeto novo de gato: uma entrada aqui.
 

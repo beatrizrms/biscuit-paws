@@ -9,13 +9,14 @@ import { paramsOf } from '../../core/minigame';
 import { coverage, FULL_SUSPICION, newPill, offer, pillOutcome, spread, startOffering, stepPill, warning, type PillParams, type PillState } from '../../core/pill';
 import { content, uiText } from '../content';
 import { keyless, touch } from '../touch';
-import { CatSprite, catScale, catTexture } from '../entities/Cat';
+import { CatSprite, catCloseupIn, catScale, catTexture, loadCatCloseup } from '../entities/Cat';
 import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { loadSheets, PILL as PILL_ART } from './assets';
 import { fillBarPart } from './bar';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
+import { closeZoom } from './GroomingScene';
 
 export const PILL_SCENE = 'MiniGame.pill';
 
@@ -26,20 +27,23 @@ export const PILL_SCENE = 'MiniGame.pill';
 export const PILL_KEYS = { bowl: 'pill_bowl', pill: 'pill_capsule', paste: 'pill_paste', tube: 'pill_tube' } as const;
 
 /**
- * Onde fica o comprimido (px lógicos): a pasta conta só aqui. A arte vai em meia escala (ART: a densidade do mundo,
- * a tigela menor que o gato); dy: o meio da comida na tigela.
+ * Onde fica o comprimido (px lógicos): a pasta conta só aqui. A tigela vem no tamanho da tela
+ * (assets.ts: PILL); ART: a escala da pasta; dy: o meio da comida na tigela.
  */
-// Tudo no mesmo close (o assoalho 3x e o tapete 2x: minigames.json pill.backdrop): o pote é ~1 tile do assoalho;
-// a bisnaga, um terço; o gato, 3,5x o sprite do mundo, sentado em cima do tapete.
+// O assoalho em 3x e o tapete em 2x (minigames.json pill.backdrop); o pote é ~1 tile do assoalho; a bisnaga, um
+// terço. O gato é o destaque: do tamanho da escovação (closeZoom), sentado em cima do tapete.
 const ART = 0.6;
+/** Ao oferecer, a tigela vai para mais longe. */
+const OFFER_SCALE = 0.75;
 /** O churu na densidade do mundo (meia escala da arte de 64 px): uns 3 tiles de comprido. A ponta aberta é a origem. */
 const TUBE_ART = 0.5;
 const TUBE_TIP = { x: 6 / 148, y: 142 / 148 };
 /** No toque, o dedo segura a outra ponta (a de cima, à direita): a ponta aberta e a pasta ficam à vista. */
 const TUBE_END = { x: 134 / 148, y: 12 / 148 };
-const PILL = { x: 200, y: 215, w: 26, h: 13, dy: -5, tubeArt: 148 };
-const CAT = { x: 470, y: 250, scale: 3.5 };
-const BAR_W = 120;
+const PILL = { x: 200, y: 215, w: 26, h: 13, dy: -7, tubeArt: 148 };
+/** y: a linha dos pés; mark: onde fica o "!", ao lado da cabeça; textY: as falas, acima dela. */
+const CAT = { x: 470, y: 302, mark: { dx: 84, y: 92 }, textY: 66 };
+const BAR_W = 160;
 
 export class PillScene extends MiniGameScene {
   protected usesPointer = true;
@@ -47,10 +51,13 @@ export class PillScene extends MiniGameScene {
   private s!: PillState;
   private cat!: Phaser.GameObjects.Sprite;
   private catRows = { front: 0, back: 2 };
+  /** A folha que desenha o gato: a de perto, se a pelagem tem. */
+  private look = '';
   private mark!: Phaser.GameObjects.Text;
   private pasteLayer!: Phaser.GameObjects.Container;
   private tube!: Phaser.GameObjects.Image;
   private bowl!: Phaser.GameObjects.Container;
+  private bowlImg!: Phaser.GameObjects.Image;
   private bar!: Phaser.GameObjects.Graphics;
   private btn: HTMLButtonElement | null = null;
   private lastPaste = { x: -99, y: -99 };
@@ -62,12 +69,14 @@ export class PillScene extends MiniGameScene {
 
   preload(): void {
     loadSheets(this, Object.values(PILL_ART));
+    loadCatCloseup(this, this.launch.catVariant);
     // Bolinha de patê (PixelLab, 64 px como o resto: meia escala); sem ela, a desenhada por código.
     if (!this.textures.exists(PILL_KEYS.paste)) this.load.image(PILL_KEYS.paste, 'assets/minigames/pill/paste.png');
   }
 
   protected buildGame(): void {
     this.p = paramsOf<PillParams>(content.minigames, 'pill', this.launch.params.difficulty);
+    this.look = catCloseupIn(this, this.launch.catVariant);
     // O jeito do gato: desconfiado, a distração dura menos (cat_profiles.json: pillWindow).
     this.ensureArt();
     this.s = newPill(this.p, this.launch.pillWindow ?? 1, this.pillShape());
@@ -77,20 +86,21 @@ export class PillScene extends MiniGameScene {
     this.drawBackdrop();
 
     // Tigela (com o comprimido no meio) e a camada da pasta por cima.
-    const bowlImg = this.add.image(0, 0, PILL_KEYS.bowl).setScale(ART);
+    this.bowlImg = this.add.image(0, 0, PILL_KEYS.bowl);
+    this.showBowl(false);
     const pill = this.add.image(0, PILL.dy, PILL_KEYS.pill).setDisplaySize(PILL.w, PILL.h);
     this.pasteLayer = this.add.container(0, PILL.dy);
-    this.bowl = this.add.container(PILL.x, PILL.y, [bowlImg, pill, this.pasteLayer]);
+    this.bowl = this.add.container(PILL.x, PILL.y, [this.bowlImg, pill, this.pasteLayer]);
 
     // O gato grande: de frente (atento) ou de costas (distraído), pelos quadros parados das animações.
-    const variant = this.launch.catVariant;
+    const variant = this.look;
     CatSprite.createAnimations(this, variant);
     const anim = (name: string) => content.catSprites.animations.find((a) => a.name === name)?.row ?? 0;
     this.catRows = { front: anim('sit'), back: anim('walk_up') };
-    this.cat = this.add.sprite(CAT.x, CAT.y, catTexture(variant), this.catRows.front * content.catSprites.columns).setOrigin(0.5, 28 / 32).setScale(CAT.scale * catScale(variant));
+    this.cat = this.add.sprite(CAT.x, CAT.y, catTexture(variant), this.catRows.front * content.catSprites.columns).setOrigin(0.5, 28 / 32).setScale(closeZoom(this.launch.catVariant, variant) * catScale(variant));
     addGroundShadow(this, this.cat);
     this.mark = this.add
-      .text(CAT.x + 34, CAT.y - 128, '', { fontFamily: FONT, fontSize: '24px', color: '#d9475d', stroke: '#fff4e0', strokeThickness: 4, resolution: 4 })
+      .text(CAT.x + CAT.mark.dx, CAT.mark.y, '', { fontFamily: FONT, fontSize: '40px', color: '#d9475d', stroke: '#fff4e0', strokeThickness: 4, resolution: 4 })
       .setOrigin(0.5);
     this.bar = this.add.graphics().setDepth(100);
     this.tube = this.add.image(0, 0, PILL_KEYS.tube).setScale(TUBE_ART).setDepth(200).setVisible(false);
@@ -142,19 +152,21 @@ export class PillScene extends MiniGameScene {
       startOffering(this.s, this.p, this.rng);
       this.sfx(this.def.sounds?.ready);
       if (this.btn) this.setHudLabel(this.btn, t.offer);
-      this.tweens.add({ targets: this.bowl, x: PILL.x + 90, y: PILL.y + 60, scale: 0.75, duration: 300 });
+      this.tweens.add({ targets: this.bowl, x: PILL.x + 90, y: PILL.y + 80, scale: OFFER_SCALE, duration: 300 });
+      this.showBowl(true);
       return;
     }
     const r = offer(this.s, this.p);
     if (!r) return;
     // A tigela vai até o gato e volta (se ele não comer).
-    this.tweens.add({ targets: this.bowl, x: CAT.x - 70, duration: 180, yoyo: r === 'caught', ease: 'Quad.Out' });
+    this.tweens.add({ targets: this.bowl, x: CAT.x - 100, duration: 180, yoyo: r === 'caught', ease: 'Quad.Out' });
     if (r === 'smelled') {
       // Recusou pelo cheiro: a tigela volta para ela cobrir mais.
       this.sfx(this.def.sounds?.caught);
       this.float(t.smelled, '#d9475d');
       if (this.btn) this.setHudLabel(this.btn, t.ready);
       this.tweens.killTweensOf(this.bowl);
+      this.showBowl(false);
       this.tweens.add({ targets: this.bowl, x: PILL.x, y: PILL.y, scale: 1, delay: 360, duration: 300 });
       return;
     }
@@ -171,6 +183,14 @@ export class PillScene extends MiniGameScene {
       this.float(t.ate, '#68ad8a');
       this.end();
     }
+  }
+
+  /** A tigela perto (cobrir) ou longe (oferecer): cada uma na arte do seu tamanho, para os pixels saírem inteiros. */
+  private showBowl(offering: boolean): void {
+    const small = offering && this.textures.exists(PILL_ART.bowlSmall.key);
+    this.bowlImg.setTexture(small ? PILL_ART.bowlSmall.key : PILL_KEYS.bowl);
+    // A desenhada por código (sem o arquivo) é ajustada à mesma largura.
+    this.bowlImg.setScale(small ? 1 / OFFER_SCALE : PILL_ART.bowl.frameWidth / this.bowlImg.width);
   }
 
   /** Pasta onde a ponta do tubo passa (a cada poucos pixels, para não empilhar): conta em cima do comprimido. */
@@ -193,8 +213,8 @@ export class PillScene extends MiniGameScene {
     const out = pillOutcome(this.s) ?? 'fail';
     if (out === 'fail') {
       this.cat.setFrame(this.catRows.back * content.catSprites.columns);
-      this.tweens.add({ targets: this.cat, x: 720, duration: 700, ease: 'Quad.In' }); // recusou e foi embora
-    } else this.cat.play(`${catTexture(this.launch.catVariant)}-sit`);
+      this.tweens.add({ targets: this.cat, x: 820, duration: 700, ease: 'Quad.In' }); // recusou e foi embora
+    } else this.cat.play(`${catTexture(this.look)}-sit`);
     this.time.delayedCall(900, () => this.finish(out, Math.round(FULL_SUSPICION - this.s.suspicion)));
   }
 
@@ -209,14 +229,14 @@ export class PillScene extends MiniGameScene {
         // Distraído: de costas (olhando outra coisa); atento: de frente, "!". No aviso, a orelha mexe ("?" tremendo).
         const warn = warning(s, this.p);
         this.cat.setFrame((s.mood === 'attentive' ? this.catRows.front : this.catRows.back) * cols);
-        this.mark.setText(s.mood === 'attentive' ? '!' : warn ? '?' : '').setX(CAT.x + 34 + (warn ? Math.sin(s.elapsed / 40) * 2 : 0));
+        this.mark.setText(s.mood === 'attentive' ? '!' : warn ? '?' : '').setX(CAT.x + CAT.mark.dx + (warn ? Math.sin(s.elapsed / 40) * 2 : 0));
       } else this.mark.setText('');
     }
     // Desconfiança embaixo do gato (só no passo 2).
     this.bar.clear();
     if (s.phase !== 'cover') {
       const x = CAT.x - BAR_W / 2;
-      const y = CAT.y + 20;
+      const y = CAT.y + 28;
       const k = s.suspicion / FULL_SUSPICION;
       this.bar
         .fillStyle(0x3b2a32, 0.85)
@@ -232,7 +252,7 @@ export class PillScene extends MiniGameScene {
 
   private float(text: string, color: string): void {
     const label = this.add
-      .text(CAT.x, CAT.y - 150, text, { fontFamily: FONT, fontSize: '16px', color, stroke: '#fff4e0', strokeThickness: 3, resolution: 4 })
+      .text(CAT.x, CAT.textY, text, { fontFamily: FONT, fontSize: '16px', color, stroke: '#fff4e0', strokeThickness: 3, resolution: 4 })
       .setOrigin(0.5, 1)
       .setDepth(1e5);
     this.tweens.add({ targets: label, y: label.y - 16, alpha: 0, delay: 400, duration: 700, onComplete: () => label.destroy() });

@@ -7,7 +7,7 @@ import { isKittenLook } from '../../core/cats';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
-import { CatSprite, catAnim, catFrameSize, catScale, catTexture, playStartle, playStartleOut } from '../entities/Cat';
+import { CatSprite, catAnim, catCloseupIn, catFrameSize, catScale, catTexture, loadCatCloseup, playStartle, playStartleOut } from '../entities/Cat';
 import { addGroundShadow } from '../groundShadow';
 import { services } from '../services';
 import { GROOMING, loadSheets } from './assets';
@@ -39,6 +39,17 @@ const FUZZ_STEP_MS = 65;
 /** Os tufos só nas costas e no rabo: a parte de trás do contorno (o gato olha para a direita). */
 const FUZZ_BACK_SHARE = 0.62;
 
+/** O corpo próprio da arte da folha (nós, zonas e aumento): o do filhote, o da arte em 64 px ou nenhum. */
+function ownBody(variant: string, look: string) {
+  const def = content.minigames.games['grooming']!;
+  return (isKittenLook(content.catSprites, variant) ? def.kitten : undefined) ?? (catScale(look) < 1 ? def.art64 : undefined);
+}
+
+/** Quanto o gato aumenta no close (px por pixel do jogo): o mesmo na escovação e no remédio. */
+export function closeZoom(variant: string, look: string): number {
+  return ownBody(variant, look)?.bodyScale ?? content.minigames.games['grooming']!.bodyScale ?? 8;
+}
+
 export class GroomingScene extends MiniGameScene {
   protected usesPointer = true;
   private p!: GroomingParams;
@@ -62,6 +73,8 @@ export class GroomingScene extends MiniGameScene {
   private fuzzing = false;
   /** O quadro parado de lado (o primeiro da caminhada para a direita): volta a ele depois da pose de bravo. */
   private sideFrame = 0;
+  /** A folha que desenha o gato: a de perto, se a pelagem tem. */
+  private look = '';
   /** Pixels da folha por pixel do jogo (2 na arte em 64 px): o tufo tem o mesmo tamanho na tela. */
   private furRes = 1;
 
@@ -71,17 +84,17 @@ export class GroomingScene extends MiniGameScene {
 
   preload(): void {
     loadSheets(this, Object.values(GROOMING));
+    loadCatCloseup(this, this.launch.catVariant);
   }
 
   protected buildGame(): void {
     this.p = paramsOf<GroomingParams>(content.minigames, 'grooming', this.launch.params.difficulty);
+    this.look = catCloseupIn(this, this.launch.catVariant);
     // O gato da arte nova (64 px) tem o corpo noutro lugar do quadro: nós e zonas próprios.
-    const kitten = isKittenLook(content.catSprites, this.launch.catVariant) ? this.def.kitten : undefined;
-    const own = kitten ?? (catScale(this.launch.catVariant) < 1 ? this.def.art64 : undefined);
-    const art = own ?? this.def;
+    const art = ownBody(this.launch.catVariant, this.look) ?? this.def;
     this.mats = art.mats ?? [];
     this.zones = art.zones ?? [];
-    this.zoom = own?.bodyScale ?? this.def.bodyScale ?? 8;
+    this.zoom = closeZoom(this.launch.catVariant, this.look);
     this.s = newGrooming(this.mats, this.p);
     this.ended = false;
     this.reactAt = { sensitive: -Infinity, comfort: -Infinity };
@@ -93,11 +106,11 @@ export class GroomingScene extends MiniGameScene {
     const size = 32 * this.zoom;
     this.origin = { x: Math.round(320 - size / 2), y: Math.round(180 - size / 2) + 6 };
     const towel = this.add.image(320, this.origin.y + size - 40, GROOMING_KEYS.towel);
-    if (towel.width === GROOMING.towel.frameWidth) towel.setScale(3);
+    if (towel.width === GROOMING.towel.frameWidth) towel.setScale(2);
     else towel.setDisplaySize(size + 80, 90);
 
     // O gato parado de lado: o primeiro quadro da caminhada para a direita, ampliado (pixel art, sem suavizar).
-    const variant = this.launch.catVariant;
+    const variant = this.look;
     CatSprite.createAnimations(this, variant);
     const sprites = content.catSprites;
     const row = sprites.animations.find((a) => a.name === SIDE_ANIM)?.row ?? 3;
@@ -234,7 +247,7 @@ export class GroomingScene extends MiniGameScene {
     if (outcome === 'fail') {
       // Perdeu a paciência: sai correndo pela direita.
       this.sfx(this.def.sounds?.fled);
-      this.cat.play(`${catTexture(this.launch.catVariant)}-${SIDE_ANIM}`);
+      this.cat.play(`${catTexture(this.look)}-${SIDE_ANIM}`);
       this.tweens.add({ targets: this.cat, x: 700, duration: 700, ease: 'Quad.In' });
     } else {
       this.sfx(this.def.sounds?.done);
@@ -248,7 +261,7 @@ export class GroomingScene extends MiniGameScene {
    * corpo naquela coluna (do topo do pelo até onde ele acaba) nas duas poses, e o nó fica na mesma proporção dentro dele.
    */
   private startleLift(atX: number, atY: number): number {
-    const variant = this.launch.catVariant;
+    const variant = this.look;
     const sprites = content.catSprites;
     const row = sprites.animations.find((a) => a.name === STARTLE_ANIM)?.row;
     if (row === undefined) return 0;
@@ -305,10 +318,10 @@ export class GroomingScene extends MiniGameScene {
    */
   private fuzz(): void {
     if (this.fuzzing) return;
-    const startle = catAnim(this, this.launch.catVariant, STARTLE_ANIM);
+    const startle = catAnim(this, this.look, STARTLE_ANIM);
     if (!startle.endsWith('-sit')) {
       this.fuzzing = true;
-      const variant = this.launch.catVariant;
+      const variant = this.look;
       const intoMs = playStartle(this.cat, variant, 'right') ?? 0;
       // Os nós sobem junto com o corpo (curvado, ele fica mais alto) e voltam quando ele relaxa.
       const lifted = this.mats.flatMap((m) => {

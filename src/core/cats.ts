@@ -35,10 +35,17 @@ export interface CatSpritesData {
   /** optional: só algumas folhas têm a linha (as de 64 px); sem ela, quem pede a animação usa sit. */
   animations: { name: string; row: number; frames: number; fps: number; optional?: boolean }[];
   variants: Record<string, string>;
-  /** Pixels da folha por pixel do jogo, por variante (2 = arte em 64 px; quadro de frameSize x 2). Sem entrada, 1. */
+  /** Pixels da folha por pixel do jogo, por variante (2 = arte em 64 px; quadro de frameSize x 2; 4 = folha de perto, 128 px). Sem entrada, 1. */
   resolutions?: Record<string, number>;
   /** A folha de filhote de cada pelagem (pelagem -> variante). Pelagem sem folha de filhote usa a de adulto. */
   kittens?: Record<string, string>;
+  /** A folha de perto de cada folha (o dobro do detalhe), para onde o gato aparece ampliado. Sem ela, a comum. */
+  closeups?: Record<string, string>;
+}
+
+/** A folha para o gato ampliado (escovação, remédio, fantasia, cenas, caixa de nome). */
+export function catCloseup(sprites: CatSpritesData, look: string): string {
+  return sprites.closeups?.[look] ?? look;
 }
 
 /** A folha que desenha o gato: a de filhote enquanto ele é filhote (se a pelagem tem), senão a da pelagem. */
@@ -51,7 +58,7 @@ export function isKittenLook(sprites: CatSpritesData, look: string): boolean {
   return Object.values(sprites.kittens ?? {}).includes(look);
 }
 
-/** Resolução da folha de uma variante (1 = folha em 32 px; 2 = arte em 64 px, a de todos os gatos hoje). */
+/** Resolução da folha de uma variante (1 = folha em 32 px; 2 = arte em 64 px, a de todos os gatos hoje; 4 = a folha de perto). */
 export function catResolution(sprites: CatSpritesData, variant: string): number {
   return sprites.resolutions?.[variant] ?? 1;
 }
@@ -85,11 +92,15 @@ export function validateCats(data: CatsData, sprites: CatSpritesData): string[] 
   }
   for (const [variant, r] of Object.entries(sprites.resolutions ?? {})) {
     if (!sprites.variants[variant]) errors.push(`cat_sprites: resolução para variante inexistente "${variant}"`);
-    if (r !== 1 && r !== 2) errors.push(`cat_sprites: resolução de "${variant}" deve ser 1 ou 2`);
+    if (r !== 1 && r !== 2 && r !== 4) errors.push(`cat_sprites: resolução de "${variant}" deve ser 1, 2 ou 4`);
   }
   for (const [variant, look] of Object.entries(sprites.kittens ?? {})) {
     if (!sprites.variants[variant]) errors.push(`cat_sprites: filhote de variante inexistente "${variant}"`);
     if (!sprites.variants[look]) errors.push(`cat_sprites: filhote de "${variant}" sem a folha "${look}"`);
+  }
+  for (const [look, big] of Object.entries(sprites.closeups ?? {})) {
+    if (!sprites.variants[look]) errors.push(`cat_sprites: folha de perto de variante inexistente "${look}"`);
+    if (!sprites.variants[big]) errors.push(`cat_sprites: folha de perto de "${look}" sem a folha "${big}"`);
   }
   const ids = new Set<string>();
   for (const cat of data.cats) {

@@ -8,7 +8,8 @@ import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { frameOf } from '../../core/tiles';
 import { content, uiText } from '../content';
-import { catTexScale, catTexture } from '../entities/Cat';
+import { catCloseup } from '../../core/cats';
+import { catCloseupIn, catTexScale, catTexture } from '../entities/Cat';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
 import { loadCatVariants } from './assets';
@@ -25,9 +26,9 @@ export const COSTUME_SCENE = 'MiniGame.costume';
 const pieceKey = (p: CostumePiece) => `costume_${p.id.replace('costume.', '')}`;
 const pieceFile = (p: CostumePiece) => `assets/minigames/costume/${p.id.replace('costume.', '')}.png`;
 
-/** Escala do gato no palco: o quadro de 32 vira 128 px. */
-const ZOOM = 4;
-const CAT = { x: 236, y: 270 };
+/** Escala do gato no palco (e das peças vestidas nele): o quadro de 32 vira 256 px. */
+const ZOOM = 8;
+const CAT = { x: 236, y: 284 };
 const CATS = { x: 8, y: 64, w: 112, row: 34 };
 const SLOTS = { x: 362, y: 66, row: 84, btn: 40 };
 const REVIEW_MS = 2400;
@@ -66,7 +67,7 @@ export class CostumeScene extends MiniGameScene {
   }
 
   preload(): void {
-    loadCatVariants(this, this.catList().map((c) => c.variant));
+    loadCatVariants(this, this.catList().flatMap((c) => [c.variant, catCloseup(content.catSprites, c.variant)]));
     for (const p of content.costume.pieces) if (!this.textures.exists(pieceKey(p))) this.load.image(pieceKey(p), pieceFile(p));
   }
 
@@ -204,8 +205,8 @@ export class CostumeScene extends MiniGameScene {
     if (bunting) for (let c = 0; c < cols; c++) addTileImage(this, left + c * 32, top - 6, bunting.sheet, frameOf(content.catalog, bunting, 0, 0));
     const g = this.add.graphics();
     g.lineStyle(2, C.edge, 1).strokeRect(left - 1, top - 1, cols * 32 + 2, rows * 32 + 2);
-    g.fillStyle(0xf5d6dc, 1).fillEllipse(CAT.x, CAT.y - 4, 150, 34); // tapetinho do desfile
-    g.lineStyle(1, 0xc98a98, 1).strokeEllipse(CAT.x, CAT.y - 4, 150, 34);
+    g.fillStyle(0xf5d6dc, 1).fillEllipse(CAT.x, CAT.y - 8, 150, 34); // tapetinho do desfile
+    g.lineStyle(1, 0xc98a98, 1).strokeEllipse(CAT.x, CAT.y - 8, 150, 34);
   }
 
   private redraw(): void {
@@ -242,7 +243,8 @@ export class CostumeScene extends MiniGameScene {
         add(this.add.image(x, y, pieceKey(piece)).setOrigin(0.5, slot === 'head' ? 1 : 0).setScale(this.codeArt.has(pieceKey(piece)) ? ZOOM * (data.slots[slot].scale ?? 1) : ZOOM / 2));
       };
       for (const s of COSTUME_SLOTS) if (data.slots[s].behind) wear(s);
-      add(this.add.sprite(CAT.x, CAT.y, this.catTex(cat.variant), 0).setOrigin(0.5, 28 / 32).setScale(ZOOM * catTexScale(this.catTex(cat.variant))));
+      const tex = this.catTex(catCloseupIn(this, cat.variant));
+      add(this.add.sprite(CAT.x, CAT.y, tex, 0).setOrigin(0.5, 28 / 32).setScale(ZOOM * catTexScale(tex)));
       for (const s of COSTUME_SLOTS) if (!data.slots[s].behind) wear(s);
     }
 
