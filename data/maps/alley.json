@@ -7,7 +7,7 @@
   "background": "#3a3036",
   "lighting": "outdoor",
   "lights": [
-    {"at":[4,3.45],"radius":40,"color":"#ffd59a"}
+    {"at":[4,3.45],"of":"obj.beco_poste","radius":40,"color":"#ffd59a"}
   ],
   "legend": {
     "A": "beco_chao_b",

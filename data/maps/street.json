@@ -9,16 +9,16 @@
   "background": "#a9d4ea",
   "lighting": "outdoor",
   "lights": [
-    { "at": [4, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [14, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [19, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [30, 7.2], "radius": 46, "color": "#ffe2a0" },
-    { "at": [3.1, 5.2], "radius": 30, "color": "#ffd59a" },
-    { "at": [11.6, 5.1], "radius": 30, "color": "#ffd59a" },
-    { "at": [6.2, 5.5], "radius": 28, "color": "#ffd59a" },
-    { "at": [31, 5.5], "radius": 22, "color": "#ffe9b0" },
-    { "at": [32.2, 5.5], "radius": 22, "color": "#ffe9b0" },
-    { "at": [38, 4.7], "radius": 30, "color": "#ffd59a" }
+    { "at": [4, 7.2], "of": "obj.lamp_1", "radius": 46, "color": "#ffe2a0" },
+    { "at": [14, 7.2], "of": "obj.lamp_2", "radius": 46, "color": "#ffe2a0" },
+    { "at": [19, 7.2], "of": "obj.lamp_3", "radius": 46, "color": "#ffe2a0" },
+    { "at": [30, 7.2], "of": "obj.lamp_4", "radius": 46, "color": "#ffe2a0" },
+    { "at": [3.1, 5.2], "of": "obj.facade_house_a", "radius": 30, "color": "#ffd59a" },
+    { "at": [11.6, 5.1], "of": "obj.facade_house_b", "radius": 30, "color": "#ffd59a" },
+    { "at": [6.2, 5.5], "of": "obj.facade_furniture", "radius": 28, "color": "#ffd59a" },
+    { "at": [31, 5.5], "of": "obj.facade_vet", "radius": 22, "color": "#ffe9b0" },
+    { "at": [32.2, 5.5], "of": "obj.facade_vet", "radius": 22, "color": "#ffe9b0" },
+    { "at": [38, 4.7], "of": "obj.facade_alley", "radius": 30, "color": "#ffd59a" }
   ],
   "legend": {
     "A": "street_calcada_a",
@@ -105,14 +105,21 @@
     { "id": "obj.facade_praca", "tile": "facade_praca", "at": [40, 0], "overlay": "snow_facade_praca" },
     { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [39, 7] }
   ],
+  "signs": [
+    { "id": "sign.furniture", "text": "MÓVEIS", "tiles": ["facade_loja_moveis"], "at": [158, 274], "size": 2, "ink": [252, 238, 212], "shadow": [70, 36, 24] },
+    { "id": "sign.cafe", "text": "CAFÉ", "tiles": ["facade_loja_menta", "facade_loja_rosa", "facade_loja_ceu"], "at": [137, 269], "size": 2, "ink": [250, 240, 214], "shadow": [34, 52, 44] },
+    { "id": "sign.market", "text": "MERCADO", "tiles": ["facade_mercado"], "at": [161, 272], "size": 3, "ink": [200, 52, 70], "shadow": [250, 226, 214] },
+    { "id": "sign.vet", "text": "VETERINÁRIA", "tiles": ["facade_veterinaria"], "at": [103, 267], "size": 2, "ink": [70, 120, 84], "shadow": [236, 218, 204] },
+    { "id": "sign.praca", "text": "PRAÇA", "tiles": ["facade_praca"], "at": [99, 315], "size": 2, "ink": [250, 234, 204], "shadow": [70, 40, 26] }
+  ],
   "spawn": {
     "player": [15, 9]
   },
   "interactions": [
-    { "id": "int.hours_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
-    { "id": "int.hours_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
-    { "id": "int.hours_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
-    { "id": "int.bus_stop", "at": [39, 8], "reach": 1, "action": { "bus": true } }
+    { "id": "int.hours_cafe", "of": "obj.facade_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
+    { "id": "int.hours_market", "of": "obj.facade_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
+    { "id": "int.hours_vet", "of": "obj.facade_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
+    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [39, 8], "reach": 1, "action": { "bus": true } }
   ],
   "doors": [
     {

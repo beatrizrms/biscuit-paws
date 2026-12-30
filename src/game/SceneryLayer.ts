@@ -1,4 +1,4 @@
-// Acabamento das cenas ao ar livre (decisão 346): o chão pintado numa imagem só, os tufos e plantas, a sombra que o sol
+// Acabamento das cenas ao ar livre (decisão 347): o chão pintado numa imagem só, os tufos e plantas, a sombra que o sol
 // joga (das peças, numa imagem; de quem anda, o próprio desenho inclinado), a luz quente do canto e a água do chafariz.
 // As contas são do núcleo (src/core/scenery.ts e fountain.ts); os números, de data/scenery.json.
 import Phaser from 'phaser';
@@ -226,14 +226,17 @@ export class SceneryLayer {
       ctx.drawImage(img, 0, 0);
     };
     const pieces = new Map<string, MapSprite[]>();
-    for (const s of map.sprites) if (s.obj && s.depth >= STANDING && !s.dy && this.inRegion(s) && !s.obj.startsWith('marker.') && !sun.noShadow.some((t) => s.tile.startsWith(t))) pieces.set(s.obj, [...(pieces.get(s.obj) ?? []), s]);
+    for (const s of map.sprites) if (s.obj && s.depth >= STANDING && this.inRegion(s) && !s.obj.startsWith('marker.') && !sun.noShadow.some((t) => s.tile.startsWith(t))) pieces.set(s.obj, [...(pieces.get(s.obj) ?? []), s]);
     for (const cells of pieces.values()) {
       const c0 = Math.min(...cells.map((s) => s.col));
       const r0 = Math.min(...cells.map((s) => s.row));
+      // Em cima de outra peça (lift) não joga sombra no chão; fora da grade (nudge), a sombra vai junto.
+      const dy = cells[0]!.dy ?? 0;
+      if (Math.abs(cells[0]!.depth + dy - (Math.max(...cells.map((s) => s.row)) + 1) * map.tileSize) > 0.5) continue;
       const [piece, pctx] = makeCanvas((Math.max(...cells.map((s) => s.col)) - c0 + 1) * ts, (Math.max(...cells.map((s) => s.row)) - r0 + 1) * ts);
       if (!pctx) continue;
       for (const s of cells) this.drawCell(pctx, s, (s.col - c0) * ts, (s.row - r0) * ts, ts);
-      lay(piece, c0 * ts - ox + (cells[0]!.dx ?? 0) * RES, r0 * ts - oy, lastRow(pctx, piece.width, piece.height) - 1);
+      lay(piece, c0 * ts - ox + (cells[0]!.dx ?? 0) * RES, r0 * ts - oy - dy * RES, lastRow(pctx, piece.width, piece.height) - 1);
     }
     for (const p of plants) {
       if (!p.shadow) continue;

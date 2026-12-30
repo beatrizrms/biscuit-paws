@@ -15,7 +15,7 @@ import { catAnim, CatSprite, catScale, catTexture, playStartle, playStartleOut }
 import { Player } from '../entities/Player';
 import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
 import { services } from '../services';
-import { addTileImage } from '../tileArt';
+import { addMapSprite } from '../tileArt';
 import { ART_SCALE, CHASE, ensurePlaceholders, loadSheets, TRUST } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
@@ -77,7 +77,7 @@ export class TrustScene extends MiniGameScene {
     const map = resolveMap(mapInSeason(content.seasons, raw, this.launch.season, (t) => !!content.catalog.tiles[t]), content.catalog);
     const ts = map.tileSize;
     this.cameras.main.setBackgroundColor(map.background ?? '#a9d4ea');
-    for (const s of map.sprites) addTileImage(this, s.col * ts, s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth);
+    for (const s of map.sprites) addMapSprite(this, s, ts);
     const [vc, vr, vw, vh] = def.view ?? [0, 0, map.cols, map.rows];
     this.cameras.main.centerOn((vc + vw / 2) * ts, (vr + vh / 2) * ts);
 

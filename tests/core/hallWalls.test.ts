@@ -59,3 +59,23 @@ describe('paredes do salão (decisão 328)', () => {
     expect(errors.some((e) => e.includes('trim_pillar_old') || e.includes('trim_crown'))).toBe(true);
   });
 });
+
+describe('moldura da clínica e do mercado (decisão 346)', () => {
+  for (const id of ['map.vet_clinic', 'map.market']) {
+    it(`${id}: madeira dos quatro lados, soleira nas portas e nada em cima das laterais`, () => {
+      const map = content.maps[id]!;
+      const { cols, rows } = map.size;
+      const { sprites, solid } = resolveMap(map, content.catalog);
+      const trimAt = (col: number, row: number) => sprites.find((s) => s.tile.startsWith('trim_') && s.col === col && s.row === row);
+      for (let r = 0; r < rows; r++) {
+        expect(trimAt(0, r)).toMatchObject({ tile: 'trim_side', dx: 15 });
+        expect(trimAt(cols - 1, r)).toMatchObject({ tile: 'trim_side', dx: -15, flipX: true });
+        expect(solid[r]![0] && solid[r]![cols - 1]).toBe(true);
+      }
+      for (let c = 1; c < cols - 1; c++) expect(trimAt(c, 0)?.tile).toBe('trim_crown');
+      const doors = map.doors!.map((d) => d.at[0]);
+      for (let c = 0; c < cols; c++) expect(trimAt(c, rows)?.tile === 'trim_sill').toBe(doors.includes(c));
+      expect(sprites.filter((s) => s.obj && (s.col <= 0 || s.col >= cols - 1))).toEqual([]);
+    });
+  }
+});

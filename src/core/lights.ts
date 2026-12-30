@@ -28,8 +28,9 @@ export function mapLights(map: Pick<MapData, 'objects' | 'lights'>, catalog: Til
   for (const o of map.objects) {
     const spots = lightTiles[o.tile];
     if (!spots || !catalog.tiles[o.tile]) continue;
+    const [nx, ny] = (o.nudge ?? [0, 0]).map((n) => n / catalog.tileSize) as [number, number];
     for (const s of spots) {
-      const at: [number, number] = [o.at[0] + s.at[0], o.at[1] + s.at[1]];
+      const at: [number, number] = [o.at[0] + s.at[0] + nx, o.at[1] + s.at[1] + ny];
       if (manual.some((m) => Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) < SAME_LIGHT)) continue;
       out.push({ at, ...(s.radius !== undefined ? { radius: s.radius } : {}), ...(s.color ? { color: s.color } : {}) });
     }

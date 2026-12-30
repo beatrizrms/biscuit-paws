@@ -42,7 +42,7 @@ import { findPath } from './path';
 const PET_LOW_DAYS = 2;
 import { stageAtLeast, type BusinessStage } from './business';
 import type { Appearance } from './appearance';
-import { calendarEntries, dayInSeason, daysUntil, firstDayOf, mapInSeason, seasonOf, tileVariantOf, variantNight, weatherOf, yearLength, yearOf, type CalendarEntry } from './calendar';
+import { calendarEntries, dayInSeason, daysUntil, firstDayOf, mapInSeason, seasonOf, tileVariantOf, variantNight, weatherOf, withSnowCaps, yearLength, yearOf, type CalendarEntry } from './calendar';
 import { isNewYearEve, newYearFlag } from './newYear';
 import { halloweenOfYear, inInviteWindow, isHalloween, pickFood, type HalloweenFriend, type HalloweenRecord } from './halloween';
 import { drawFriend, inDrawWindow, isChristmas, pickGift, pickGiver, playerGift, recordOfYear, type SantaFriend, type SantaRecord } from './secretSanta';
@@ -5293,28 +5293,9 @@ export class GameSession {
     }));
   }
 
-  /**
-   * Inverno: neve por cima das coisas ao ar livre (regra geral; data/seasons.json: snowCaps). Nos mapas de fora (os
-   * de seasons.maps) e nos cômodos outdoor do café (o quintal), todo objeto sem neve própria (overlay) ganha a dele,
-   * desenhada pelo jogo seguindo o contorno; fora os de parede, de chão, embutidos e os tiles de snowCaps.skip.
-   */
+  /** Inverno: neve por cima das coisas ao ar livre (a regra está em calendar.ts). */
   private withSnowCaps(map: MapData): MapData {
-    const cfg = this.content.seasons.snowCaps;
-    if (!cfg || this.season() !== this.content.seasons.base) return map;
-    const outdoorMap = map.id in this.content.seasons.maps;
-    const { tiles } = this.content.catalog;
-    const objects = map.objects.map((o) => {
-      const def = tiles[o.tile];
-      if (!def || o.overlay || o.inWall || def.layer !== 'object' || o.id.startsWith('marker.') || cfg.skip.some((p) => o.tile.startsWith(p))) return o;
-      if (!outdoorMap && !roomAt(this.content.rooms, o.at)?.outdoor) return o;
-      return { ...o, snowCap: true };
-    });
-    // A sujeira ao ar livre também (o mato, os galhos, a tora e as folhas do quintal); a de parede, não.
-    const dirt = map.dirt?.map((d) => (tiles[d.tile] && tiles[d.tile]!.layer !== 'wall' && !cfg.skip.some((p) => d.tile.startsWith(p)) && (outdoorMap || roomAt(this.content.rooms, d.at)?.outdoor) ? { ...d, snowCap: true } : d));
-    // Grade (a sebe do quintal): a peça com neve no lugar.
-    const swap = cfg.tiles ?? {};
-    const legend = Object.fromEntries(Object.entries(map.legend).map(([k, t]) => [k, swap[t] && tiles[swap[t]!] ? swap[t]! : t]));
-    return { ...map, legend, objects, ...(dirt ? { dirt } : {}) };
+    return withSnowCaps(this.content.seasons, map, this.season(), this.content.catalog, (at) => !!roomAt(this.content.rooms, at)?.outdoor);
   }
 
   /** O pintor já foi apresentado (flag do conteúdo)? Sem flag configurada, está sempre liberado. */

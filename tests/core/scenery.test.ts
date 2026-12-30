@@ -69,6 +69,10 @@ describe('acabamento das cenas ao ar livre', () => {
     expect(trimmed({ w: 2, h: 2, px: new Uint8ClampedArray(16) })).toBeNull();
   });
 
+  it('toda planta e todo canteiro se encosta numa peça que existe', () => {
+    for (const [id, m] of Object.entries(scenery.maps)) for (const p of [...m.plants, ...(m.beds?.list ?? [])]) expect(anchorOf(content.maps[id]!, catalog, p), `${id}: ${p.of}`).not.toBeNull();
+  });
+
   it('as plantas da praça ficam na grama, com verdes de várias plantas', () => {
     const cells = groundCells(praca);
     for (const p of cfg.plants) {
@@ -110,12 +114,17 @@ describe('acabamento das cenas ao ar livre', () => {
     }
   });
 
-  it('peça que mudou de lugar leva o que está encostado nela; a que saiu do mapa dá erro na conferência', () => {
+  it('peça que mudou de lugar leva o que está encostado nela; a que saiu do mapa leva junto, sem erro', () => {
     const moved = { ...praca, objects: praca.objects.map((o) => (o.id === 'obj.praca_poste_1' ? { ...o, at: [o.at[0] + 1, o.at[1]] as [number, number] } : o)) };
     expect(baseOf(moved, catalog, 'obj.praca_poste_1')![0] - baseOf(praca, catalog, 'obj.praca_poste_1')![0]).toBe(32);
     expect(validateScenery(only('map.praca'), [praca], catalog)).toEqual([]);
     const without = { ...praca, objects: praca.objects.filter((o) => o.id !== 'obj.praca_poste_1') };
-    expect(validateScenery(only('map.praca'), [without], catalog).join()).toContain('obj.praca_poste_1');
+    expect(baseOf(without, catalog, 'obj.praca_poste_1')).toBeNull();
+    expect(validateScenery(only('map.praca'), [without], catalog)).toEqual([]);
+    // Ajuste fino (nudge): o que está encostado acompanha.
+    const nudged = { ...praca, objects: praca.objects.map((o) => (o.id === 'obj.praca_poste_1' ? { ...o, nudge: [5, -7] as [number, number] } : o)) };
+    const [a, b] = [baseOf(praca, catalog, 'obj.praca_poste_1')!, baseOf(nudged, catalog, 'obj.praca_poste_1')!];
+    expect([b[0] - a[0], b[1] - a[1]]).toEqual([5, -7]);
   });
 
   it('rua: só chão da linha da calçada para baixo, e nenhuma planta nem canteiro na frente de uma porta', () => {

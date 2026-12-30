@@ -22,7 +22,7 @@ import { NpcSprite, npcTexture } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { iconFrameHalf } from '../icons';
 import { services } from '../services';
-import { addTileImage } from '../tileArt';
+import { addMapSprite } from '../tileArt';
 import { ART_SCALE, CHASE, DELIVERY, ensurePlaceholders, loadSheets } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
@@ -89,7 +89,7 @@ export class DeliveryScene extends MiniGameScene {
     const width = this.map.cols * ts;
     const height = this.map.rows * ts;
     this.cameras.main.setBackgroundColor(this.map.background ?? '#a9d4ea');
-    for (const s of this.map.sprites) addTileImage(this, s.col * ts, s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth);
+    for (const s of this.map.sprites) addMapSprite(this, s, ts);
     this.physics.world.setBounds(0, 0, width, height);
     const solids = this.physics.add.staticGroup();
     for (const r of solidRects(this.map.solid)) solids.add(this.add.zone(r.col * ts + (r.w * ts) / 2, r.row * ts + (r.h * ts) / 2, r.w * ts, r.h * ts));

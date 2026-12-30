@@ -14,7 +14,7 @@ import { nowAbs } from '../../core/state';
 import { stationKind } from '../../core/petcare';
 import type { GameSession } from '../../core/session';
 import { frameOf, sheetResolution } from '../../core/tiles';
-import { snowCapDepth, snowCapPixels } from '../../core/snowCap';
+import { snowCapCanvas, snowCapCells } from '../snowCapArt';
 import { Player } from '../entities/Player';
 import { CatSprite, catScale, catTexture, catWalkKey, type CatPlaces } from '../entities/Cat';
 import { NpcSprite } from '../entities/Npc';
@@ -23,7 +23,7 @@ import { pickETarget, type ECandidate } from '../../core/eTarget';
 import { themeColor } from '../theme';
 import { CustomerSprite } from '../entities/Customer';
 import { iconFrame, iconFrameHalf, iconSheetKey } from '../icons';
-import { addTileImage, applyHue, tileScale } from '../tileArt';
+import { addMapSprite, addTileImage, applyHue, tileScale } from '../tileArt';
 import { RobotVacuumView } from '../RobotVacuumView';
 import { WaiterRobotView } from '../WaiterRobotView';
 import { MiniGameRegistry } from '../minigames/MiniGameRegistry';
@@ -1127,7 +1127,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const painted = this.scenery.setMap(this.map, this.session.mapData(mapId), this.session.season(), (room) => this.session.roomState(room) === 'restored');
     for (const s of this.map.sprites) {
       if (painted?.(s)) continue;
-      const img = addTileImage(this, s.col * ts + (s.dx ?? 0), s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth).setFlipX(!!s.flipX);
+      const img = addMapSprite(this, s, ts);
       // Sujeira com cor chapada (a teia clara na pedra do porão).
       if (s.fill) img.setTintFill(Phaser.Display.Color.HexStringToColor(s.fill).color);
       // Móvel com outra cor (o mesmo desenho, ex.: os automáticos): giro de cor do item.
@@ -1214,7 +1214,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const home = this.map.id === this.session.content.map.id;
     // Lugar à parte (o quintal): o que está em volta dele no mapa fica escuro (a sobra da tela não mostra o vizinho).
     this.roomView?.isolate(home ? this.roomView.separateArea(this.feetCell()) : null, Phaser.Display.Color.HexStringToColor(this.map.background ?? '#2b1d1a').color);
-    const area = (home && this.roomView?.cameraArea(this.feetCell())) || { x: 0, y: 0, w: this.map.cols * ts, h: this.map.rows * ts };
+    // Os acabamentos fora da grade (a moldura da clínica e do mercado) entram na vista.
+    const { left = 0, bottom = 0 } = this.session.mapData(this.map.id).margin ?? {};
+    const area = (home && this.roomView?.cameraArea(this.feetCell())) || { x: -left, y: 0, w: this.map.cols * ts + left, h: this.map.rows * ts + bottom };
     const cam = this.cameras.main;
     this.dayNight.setOutdoorAreas(home ? (this.roomView?.outdoorAreas() ?? []) : []);
     this.refreshWeather();
@@ -2621,32 +2623,17 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       const sheet = parts[0]?.sheet;
       if (!sheet || parts.some((p) => p.sheet !== sheet)) continue;
       const res = sheetResolution(content.catalog, sheet);
-      const cell = ts * res;
-      const top = Math.min(...parts.map((p) => p.row));
-      const cols = Math.max(...parts.map((p) => p.col)) - cap.col + 1;
-      const rows = Math.max(...parts.map((p) => p.row)) - top + 1;
-      const key = `snowcap:${sheet}:${parts.map((p) => `${p.col - cap.col},${p.row - top},${p.frame}`).join(';')}`;
+      const cells = snowCapCells(parts, cap.col);
+      const key = `snowcap:${sheet}:${cells.cells.map((p) => `${p.x},${p.y},${p.frame}${p.flipX ? 'f' : ''}`).join(';')}`;
       if (!this.textures.exists(key)) {
-        const canvas = document.createElement('canvas');
-        canvas.width = cols * cell;
-        canvas.height = rows * cell;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) continue;
-        ctx.imageSmoothingEnabled = false;
-        for (const p of parts) {
-          const f = this.textures.getFrame(sheet, p.frame);
-          if (!f) continue;
-          ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, f.cutWidth, f.cutHeight, (p.col - cap.col) * cell, (p.row - top) * cell, f.cutWidth, f.cutHeight);
-        }
-        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        const snow = snowCapPixels(pixels, canvas.width, canvas.height, snowCapDepth(canvas.height, res), parts[0]!.frame + 1);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const image = ctx.createImageData(canvas.width, canvas.height);
-        image.data.set(snow);
-        ctx.putImageData(image, 0, 0);
+        const canvas = snowCapCanvas(cells, ts * res, res, (frame) => {
+          const f = this.textures.getFrame(sheet, frame);
+          return f ? { image: f.source.image as CanvasImageSource, x: f.cutX, y: f.cutY } : null;
+        });
+        if (!canvas) continue;
         this.textures.addCanvas(key, canvas);
       }
-      const img = this.add.image(cap.col * ts, top * ts - cap.dy, key).setOrigin(0).setScale(1 / res).setDepth(cap.depth);
+      const img = this.add.image(cap.col * ts + (cap.dx ?? 0), cells.top * ts - cap.dy, key).setOrigin(0).setScale(1 / res).setDepth(cap.depth);
       this.mapImages?.add(img);
       this.objectImages.set(cap.obj, [...(this.objectImages.get(cap.obj) ?? []), img]);
     }

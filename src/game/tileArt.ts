@@ -2,8 +2,11 @@
 // Uma folha em 64 px (resolução 2) é desenhada na metade do tamanho: ocupa a mesma célula de 32 do mundo
 // e, com a câmera em zoom 2, aparece pixel a pixel na tela.
 import type Phaser from 'phaser';
+import type { MapSprite } from '../core/map';
+import { signsOnSheets } from '../core/signs';
 import { sheetResolution } from '../core/tiles';
 import { content } from './content';
+import { sheetWithSigns } from './signArt';
 
 /** Escala para desenhar um quadro da folha no mundo (1 para 32 px, 0.5 para 64 px). */
 export function tileScale(sheet: string): number {
@@ -26,6 +29,24 @@ export const hueCss = (hue: number | undefined) => (hue ? `filter:hue-rotate(${h
 /** Imagem de um quadro da folha com a origem no canto superior esquerdo, em (x, y) do mundo. */
 export function addTileImage(scene: Phaser.Scene, x: number, y: number, sheet: string, frame: number): Phaser.GameObjects.Image {
   return scene.add.image(x, y, sheet, frame).setOrigin(0).setScale(tileScale(sheet));
+}
+
+/** Uma célula do mapa pronta (resolveMap): no lugar, na profundidade, deslocada (dx, dy) e espelhada como a peça pede. */
+export function addMapSprite(scene: Phaser.Scene, s: MapSprite, ts: number): Phaser.GameObjects.Image {
+  return addTileImage(scene, s.col * ts + (s.dx ?? 0), s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth).setFlipX(!!s.flipX);
+}
+
+/** Troca as folhas das fachadas pelas mesmas com os letreiros escritos. Antes de criar qualquer cena com mapa. */
+export function writeSigns(scene: Phaser.Scene): void {
+  const signs = Object.values(content.maps).flatMap((m) => m.signs ?? []);
+  for (const [key, list] of signsOnSheets(content.catalog, signs, content.seasons.order)) {
+    if (!scene.textures.exists(key)) continue;
+    const sheet = sheetWithSigns(scene.textures.get(key).getSourceImage() as HTMLImageElement, list);
+    const size = sheetFrameSize(key);
+    scene.textures.remove(key);
+    // O Phaser aceita um canvas aqui; só o tipo dele diz que é imagem.
+    scene.textures.addSpriteSheet(key, sheet as unknown as HTMLImageElement, { frameWidth: size, frameHeight: size });
+  }
 }
 
 /**

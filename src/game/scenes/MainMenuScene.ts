@@ -1,10 +1,11 @@
 // Home: a rua da Vila das Baunilhas no inverno, ao entardecer, com neve caindo e os postes acesos (ADD),
 // a câmera passeando devagar; por cima, o menu (HTML).
 import Phaser from 'phaser';
+import { mapInSeason } from '../../core/calendar';
 import { resolveMap } from '../../core/map';
 import { parseClock, tintAt } from '../../core/time';
 import { content } from '../content';
-import { addTileImage } from '../tileArt';
+import { addMapSprite } from '../tileArt';
 import { DayNightLayer } from '../DayNightLayer';
 import { GAME_HEIGHT, GAME_WIDTH, SCREEN_OFFSET_X, SCREEN_OFFSET_Y, setupCamera } from '../screen';
 import { services } from '../services';
@@ -24,9 +25,11 @@ export class MainMenuScene extends Phaser.Scene {
   create(): void {
     const street = content.maps['map.street']!;
     // Sem o que depende da história (ex.: a lousa só depois de comprada).
-    const map = resolveMap({ ...street, objects: street.objects.filter((o) => !o.when) }, content.catalog);
+    // Na estação da Home: as peças fixas podem mudar de lugar ou sumir com ela, e as luzes vão junto.
+    const scene = mapInSeason(content.seasons, { ...street, objects: street.objects.filter((o) => !o.when) }, content.world.season, (t) => !!content.catalog.tiles[t]);
+    const map = resolveMap(scene, content.catalog);
     const ts = map.tileSize;
-    for (const s of map.sprites) addTileImage(this, s.col * ts, s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth);
+    for (const s of map.sprites) addMapSprite(this, s, ts);
     const width = map.cols * ts;
     const cam = setupCamera(this);
     cam.setBackgroundColor(street.background ?? '#a9d4ea');
@@ -37,7 +40,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.tweens.add({ targets: cam, scrollX: width - GAME_WIDTH - SCREEN_OFFSET_X, duration: 45_000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const dayNight = new DayNightLayer(this);
-    dayNight.setLights(street.lights ?? [], ts);
+    dayNight.setLights(scene.lights ?? [], ts);
     dayNight.update(tintAt(parseClock(HOME_CLOCK), content.dayNight, content.world.season, false));
 
     // Neve leve, por cima de tudo (já com a cor do entardecer, sem ficar branca demais).

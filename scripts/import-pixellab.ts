@@ -13,6 +13,7 @@ import { PNG } from 'pngjs';
 import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
 import { pillBowl } from './art/pill-bowl';
 import * as walls from './art/cafe-walls';
+import { signCells, signSize } from '../src/core/signs';
 import { alleyFront, alleySnow, facade, facadeSnow, parkFront, parkSnow } from './art/facades';
 
 const TS = 64;
@@ -447,7 +448,7 @@ const SHEETS: Sheet[] = [
   },
   {
     // Fachadas da rua: trocam as antigas (mesmos nomes e tamanhos). A arte é a mesma o ano todo (rua agnóstica):
-    // as versões por estação apontam para a mesma imagem. Letreiros escritos por código (signText). Vistas um
+    // as versões por estação apontam para a mesma imagem. Sem os letreiros: o jogo escreve por cima (street.json: signs, decisão 344). Vistas um
     // pouco de cima, com o contorno da cor da peça (art/facades.ts, decisão 330).
     image: 'public/assets/env/street/tile_pixellab_fachadas.png',
     pieces: 'data/tilesets/pixellab_fachadas.json',
@@ -458,9 +459,9 @@ const SHEETS: Sheet[] = [
       facade_loja_menta: { file: '', w: 5, h: 8, build: () => cafeFacade(), aliases: seasonal('loja_menta') },
       facade_loja_rosa: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_ROSA), aliases: seasonal('loja_rosa') },
       facade_loja_ceu: { file: '', w: 5, h: 8, build: () => cafeFacade(CAFE_CEU), aliases: seasonal('loja_ceu') },
-      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => signText(facade('loja_moveis'), 'MÓVEIS', [22, 270, 362, 299], [252, 238, 212], [70, 36, 24]), aliases: seasonal('loja_moveis') },
-      facade_mercado: { file: '', w: 7, h: 8, build: () => signText(facade('mercado'), 'MERCADO', [20, 268, 428, 299], [200, 52, 70], [250, 226, 214]), aliases: seasonal('mercado') },
-      facade_veterinaria: { file: '', w: 6, h: 8, build: () => signText(facade('veterinaria'), 'VETERINÁRIA', [20, 260, 309, 295], [70, 120, 84], [236, 218, 204]) },
+      facade_loja_moveis: { file: '', w: 6, h: 8, build: () => facade('loja_moveis'), aliases: seasonal('loja_moveis') },
+      facade_mercado: { file: '', w: 7, h: 8, build: () => facade('mercado'), aliases: seasonal('mercado') },
+      facade_veterinaria: { file: '', w: 6, h: 8, build: () => facade('veterinaria') },
       facade_casa_a: { file: '', w: 4, h: 8, build: () => facade('casa_a'), aliases: seasonal('casa_a') },
       facade_casa_b: { file: '', w: 4, h: 8, build: () => facade('casa_b'), aliases: seasonal('casa_b') },
       facade_casa_c: { file: '', w: 4, h: 8, build: () => facade('casa_c'), aliases: seasonal('casa_c') },
@@ -826,10 +827,10 @@ const SHEETS: Sheet[] = [
       ...parkTree('fina', 1, 3, '', null, null),
       // As entradas na rua (depois da clínica), no ângulo das fachadas (scripts/art/facades.ts): a do beco e a da praça.
       facade_beco: { file: '', w: 4, h: 8, build: () => alleyFront(), aliases: seasonal('beco') },
-      facade_praca: { file: '', w: 4, h: 8, build: () => plazaEntrance(), aliases: ['summer_facade_praca'] },
+      facade_praca: { file: '', w: 4, h: 8, build: () => parkFront(), aliases: ['summer_facade_praca'] },
       // Primavera e outono: as copas das árvores da praça (cerejeiras rosa; laranja no outono). A sebe fica verde.
-      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 92], hue: 338, sat: 0.85, light: 0.16 }) },
-      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), [{ from: [60, 92], hue: 26, sat: 1.35, light: 0.03 }, { from: [92, 180], hue: 40, sat: 1.3, light: 0 }]) },
+      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(parkFront(), { from: [60, 92], hue: 338, sat: 0.85, light: 0.16 }) },
+      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(parkFront(), [{ from: [60, 92], hue: 26, sat: 1.35, light: 0.03 }, { from: [92, 180], hue: 40, sat: 1.3, light: 0 }]) },
       // Inverno: a neve por cima, pelo contorno de cima (muros, copas e o portal), como nas outras fachadas.
       snow_facade_beco: { file: '', w: 4, h: 8, build: () => alleySnow() },
       snow_facade_praca: { file: '', w: 4, h: 8, build: () => winterDeco(parkSnow(), [['wreath', 128, 332]]) },
@@ -1042,7 +1043,7 @@ const SHEETS: Sheet[] = [
     },
   },
   {
-    // Plantas naturais (sem vaso) e árvores altas em canteiro redondo (PixelLab, assets/_pixellab/natureza; decisão 347), para
+    // Plantas naturais (sem vaso) e árvores altas em canteiro redondo (PixelLab, assets/_pixellab/natureza; decisão 348), para
     // a rua e a praça: prop_ muda com a estação. A arte é a do verão; as outras saem dela por código.
     image: 'public/assets/env/street/tile_pixellab_natureza.png',
     pieces: 'data/tilesets/pixellab_natureza.json',
@@ -1051,7 +1052,7 @@ const SHEETS: Sheet[] = [
     layout: { ...naturePieces() },
   },
   {
-    // Árvores de rua, da altura das casas (PixelLab, assets/_pixellab/arvores_rua; decisão 349): tronco fino, copa
+    // Árvores de rua, da altura das casas (PixelLab, assets/_pixellab/arvores_rua; decisão 350): tronco fino, copa
     // torta e canteiro justo. O pé fica no meio da peça, na célula da `base` (data/tilesets.json).
     image: 'public/assets/env/street/tile_pixellab_arvores_rua.png',
     pieces: 'data/tilesets/pixellab_arvores_rua.json',
@@ -1190,60 +1191,17 @@ const CAFE_CEU: Recolor[] = [{ from: MINT, hue: 208, sat: 0.95 }, { from: ROSE, 
 function cafeFacade(colors?: Recolor[]): PNG {
   const png = facade('cafe_menta');
   if (colors) recolor(png, colors);
-  return signText(png, 'CAFÉ', [22, 264, 300, 296], [250, 240, 214], [34, 52, 44]);
+  return png;
 }
 
-/** Letras 5x7 (I tem 3 de largura); o acento agudo fica nas 2 linhas de cima. */
-const FONT: Record<string, string[]> = {
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
-  'Ç': ['.####', '#....', '#....', '#....', '#....', '#....', '.####', '..#..'],
-  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
-  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
-  I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
-  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
-  N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
-  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-  V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
-  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
-  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
-};
-const ACUTE = ['...#.', '..#..'];
-const PLAIN: Record<string, string> = { 'É': 'E', 'Á': 'A', 'Ó': 'O' };
-
-/**
- * Escreve o texto do letreiro (letras por código, não por IA), centrado na caixa [x0, y0, x1, y1],
- * na maior escala inteira que couber, com sombra de 1 pixel na cor `shadow`.
- */
+/** Texto por código (letras de src/core/signs.ts), centrado na caixa, na maior escala inteira que couber, com sombra. */
 function signText(png: PNG, text: string, [x0, y0, x1, y1]: [number, number, number, number], ink: [number, number, number], shadow: [number, number, number]): PNG {
-  const glyphs = [...text].map((ch) => ({ rows: FONT[PLAIN[ch] ?? ch]!, accent: ch in PLAIN }));
-  const accent = glyphs.some((g) => g.accent);
-  const width = (k: number) => glyphs.reduce((w, g) => w + g.rows[0]!.length * k, 0) + (glyphs.length - 1) * k + k;
-  const height = (k: number) => (7 + (accent ? 3 : 0)) * k + k;
   let k = 4;
-  while (k > 1 && (width(k) > x1 - x0 - 8 || height(k) > y1 - y0 - 4)) k--;
-  let x = x0 + Math.floor((x1 - x0 + 1 - width(k)) / 2);
-  const top = y0 + Math.floor((y1 - y0 + 1 - height(k)) / 2) + (accent ? 3 * k : 0);
-  const cell = (cx: number, cy: number, rgb: [number, number, number]) => {
-    for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) plot(png, cx + dx, cy + dy, rgb);
-  };
-  const draw = (gx: number, g: (typeof glyphs)[number], rgb: [number, number, number], off: number) => {
-    g.rows.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === '#') cell(gx + rx * k + off, top + ry * k + off, rgb); }));
-    if (g.accent) {
-      const ax = gx + Math.floor((g.rows[0]!.length - 5) / 2) * k;
-      ACUTE.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === '#') cell(ax + rx * k + off, top - (3 - ry) * k + off, rgb); }));
-    }
-  };
-  for (const g of glyphs) {
-    draw(x, g, shadow, k);
-    draw(x, g, ink, 0);
-    x += (g.rows[0]!.length + 1) * k;
-  }
+  while (k > 1 && (signSize(text, k).w > x1 - x0 - 8 || signSize(text, k).h > y1 - y0 - 4)) k--;
+  const { w, h } = signSize(text, k);
+  const x = x0 + Math.floor((x1 - x0 + 1 - w) / 2);
+  const y = y0 + Math.floor((y1 - y0 + 1 - h) / 2);
+  for (const c of signCells(text, k)) for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) plot(png, x + c.x + dx, y + c.y + dy, c.shadow ? shadow : ink);
   return png;
 }
 
@@ -1746,11 +1704,6 @@ function snowFloor(): PNG {
 /** Um tile (64 px) da imagem, começando na linha y0. */
 function sliceRows(src: PNG, y0: number): PNG {
   return pickRows(src, range(y0, y0 + TS - 1));
-}
-
-/** A entrada da praça na rua, com "PRAÇA" na placa do portal (letras por código). */
-function plazaEntrance(): PNG {
-  return signText(parkFront(), 'PRAÇA', [84, 312, 174, 334], [250, 234, 204], [70, 40, 26]);
 }
 
 /** As copas das árvores da praça noutra cor (até a altura da sebe, que fica como está). */

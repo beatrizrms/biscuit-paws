@@ -2,9 +2,8 @@
 // anda, o escurecido onde a parede encontra o piso, a luz das janelas no piso (some à noite) e a vinheta.
 // As formas vêm do núcleo (src/core/ambience.ts); aqui só se desenha. Fica acima do piso e abaixo dos objetos.
 import Phaser from 'phaser';
-import type { Ambience, AmbienceConfig } from '../core/ambience';
+import { drawnFoot, type Ambience, type AmbienceConfig, type DrawnFoot } from '../core/ambience';
 import { hexToRgb, rgbToHex } from '../core/time';
-import { frameOf } from '../core/tiles';
 import { content } from './content';
 import { ensureShadowTexture, FLOOR_FX_DEPTH, placeShadow, SHADOW_TEXTURE, type GroundShadow } from './groundShadow';
 import { fixedScreenRect } from './screen';
@@ -12,8 +11,6 @@ import { fixedScreenRect } from './screen';
 const VIGNETTE_TEXTURE = 'ambience-vignette';
 /** Abaixo da cor do dia/noite (150 000): a vinheta escurece junto com a noite. */
 const VIGNETTE_DEPTH = 149_000;
-/** A base de uma peça é a faixa desenhada mais baixa: até esta fração da altura do quadro acima do último pixel. */
-const FOOT_BAND = 0.12;
 /** Camadas da luz da janela (de fora para dentro): mais camadas = borda mais macia. */
 const WINDOW_STEPS = 4;
 
@@ -23,7 +20,7 @@ export class AmbienceLayer {
   private actorShadows: Phaser.GameObjects.Image[] = [];
   private vignette: Phaser.GameObjects.Image;
   /** Base desenhada de cada peça (medida na arte uma vez): onde a sombra encosta. */
-  private feet = new Map<string, { bottom: number; left: number; right: number } | null>();
+  private feet = new Map<string, DrawnFoot | null>();
   /** Pixels de cada folha (lidos uma vez), para medir as bases. */
   private pixels = new Map<string, { data: Uint8ClampedArray; width: number } | null>();
 
@@ -124,42 +121,12 @@ export class AmbienceLayer {
    * Base desenhada da peça, em px do mundo a partir do canto dela: a última linha com pixel (bottom) e, na faixa
    * logo acima, onde a arte começa e termina (left, right). null = não deu para medir (fica a base da célula).
    */
-  private footOf(tile: string): { bottom: number; left: number; right: number } | null {
+  private footOf(tile: string): DrawnFoot | null {
     if (this.feet.has(tile)) return this.feet.get(tile)!;
     const def = content.catalog.tiles[tile];
     const texture = def && this.scene.textures.exists(def.sheet) ? this.scene.textures.get(def.sheet) : null;
     const px = def && texture ? this.sheetPixels(def.sheet, texture) : null;
-    let foot: { bottom: number; left: number; right: number } | null = null;
-    if (def && texture && px) {
-      // Por linha da peça inteira (todas as células): a primeira e a última coluna com pixel.
-      const rows = new Map<number, { x0: number; x1: number }>();
-      let fs = 0;
-      for (let dy = 0; dy < def.h; dy++) {
-        for (let dx = 0; dx < def.w; dx++) {
-          const f = texture.get(frameOf(content.catalog, def, dx, dy));
-          if (!f || f.name === '__BASE') continue;
-          fs = f.cutHeight;
-          for (let y = 0; y < f.cutHeight; y++) {
-            for (let x = 0; x < f.cutWidth; x++) {
-              if (px.data[((f.cutY + y) * px.width + f.cutX + x) * 4 + 3]! < 40) continue;
-              const gy = dy * f.cutHeight + y;
-              const gx = dx * f.cutWidth + x;
-              const row = rows.get(gy);
-              if (row) {
-                row.x0 = Math.min(row.x0, gx);
-                row.x1 = Math.max(row.x1, gx);
-              } else rows.set(gy, { x0: gx, x1: gx });
-            }
-          }
-        }
-      }
-      if (rows.size > 0 && fs > 0) {
-        const k = content.catalog.tileSize / fs; // px da arte -> px do mundo (folha de 64 px: 0,5)
-        const bottom = Math.max(...rows.keys());
-        const band = [...rows].filter(([y]) => y >= bottom - fs * FOOT_BAND).map(([, r]) => r);
-        foot = { bottom: (bottom + 1) * k, left: Math.min(...band.map((r) => r.x0)) * k, right: (Math.max(...band.map((r) => r.x1)) + 1) * k };
-      }
-    }
+    const foot = def && px ? drawnFoot(content.catalog, def, (x, y) => (px.data[(y * px.width + x) * 4 + 3] ?? 0) >= 40) : null;
     this.feet.set(tile, foot);
     return foot;
   }

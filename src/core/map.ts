@@ -2,6 +2,7 @@
 // Puro: sem Phaser, DOM ou window.
 import type { Condition } from './content';
 import { cellHash } from './rng';
+import type { MapSign } from './signs';
 import { frameOf, type TileCatalog, type TileDef, type TileLayer } from './tiles';
 
 export type Cell = [col: number, row: number];
@@ -15,6 +16,8 @@ export interface MapLight {
   radius?: number;
   /** Cor da luz (padrão quente). */
   color?: string;
+  /** Id do objeto que ela acompanha (o poste): some com ele e anda junto quando ele muda de lugar numa estação. */
+  of?: string;
 }
 
 export interface MapObject {
@@ -24,6 +27,17 @@ export interface MapObject {
   at: Cell;
   /** Tile desenhado por cima, do mesmo tamanho (ex.: neve sobre o banco). */
   overlay?: string;
+  /** Só aparece nestas estações (data/seasons.json: order). Sem o campo, em todas. Veja mapInSeason (calendar.ts). */
+  seasons?: string[];
+  /** Outro lugar em algumas estações: estação -> célula. Nas que não estão aqui, vale `at`. */
+  seasonAt?: Record<string, Cell>;
+  /**
+   * Ajuste fino do lugar, em pixels do jogo (32 por célula), para a direita e para baixo. Vai tudo junto: desenho, neve,
+   * sombra, colisão e quem fica na frente. `at` continua sendo a célula dela nas contas de caminho e de lugar ocupado.
+   */
+  nudge?: [number, number];
+  /** O ajuste fino do lugar próprio de cada estação (seasonAt); sem ele ali, nenhum. */
+  seasonNudge?: Record<string, [number, number]>;
   /** Inverno ao ar livre: o jogo desenha a neve por cima, pelo contorno do desenho (src/core/snowCap.ts). */
   snowCap?: boolean;
   /** Só aparece quando a condição vale (ex.: a lousa depois de comprada). */
@@ -86,6 +100,8 @@ export interface MapTrim {
   repeat?: [number, number];
   /** Pixels para a direita. */
   dx?: number;
+  /** Espelhada (a parede da direita usa a peça da esquerda). */
+  flipX?: boolean;
   /** Por cima dos outros acabamentos (o pilar, na frente da moldura). */
   front?: boolean;
   when?: DoorCondition;
@@ -95,6 +111,8 @@ export interface MapTrim {
 export interface MapInteraction {
   id: string;
   at: Cell;
+  /** Id do objeto que ela acompanha (o ponto de ônibus): some com ele e anda junto quando ele muda de lugar numa estação. */
+  of?: string;
   /** Distância máxima (em células) entre os pés da personagem e `at`. */
   reach?: number;
   /** shop: o caixa (paga o carrinho); shelf: prateleira da loja (só os itens com estas tags vão para o carrinho); board: mural de pedidos; vet: a consulta na clínica; door: passagem entre cômodos; sleep: a cama do quartinho;
@@ -174,6 +192,8 @@ export interface MapData {
   /** floor: piso; walls: paredes; overlay (opcional): por cima do piso, como neve na calçada. */
   layers: { floor: string[]; walls: string[]; overlay?: string[] };
   objects: MapObject[];
+  /** Letreiros das fachadas, escritos por código por cima da arte (src/core/signs.ts). */
+  signs?: MapSign[];
   spawn: { player: Cell };
   doors?: MapDoor[];
   interactions?: MapInteraction[];
@@ -193,8 +213,8 @@ export interface MapData {
   trims?: MapTrim[];
   /** Depois do reparo interno, estes tiles (velhos) viram estes (novos), na legenda, nos objetos e nos acabamentos. */
   renewed?: Record<string, string>;
-  /** Quantos pixels de acabamento sobram para fora da grade: a câmera do café mostra até aí. */
-  margin?: { left: number; bottom: number };
+  /** Quantos pixels de acabamento sobram para fora da grade: a câmera mostra até aí. */
+  margin?: { left?: number; bottom?: number };
 }
 
 export type SurfaceKind = 'floor' | 'wall' | 'wainscot' | 'facade';
@@ -243,7 +263,7 @@ export interface ResolvedMap {
   interactions: MapInteraction[];
   background?: string;
   /** Objetos e sujeiras com neve por cima (snowCap): o id, a origem da peça, a profundidade (logo acima dela) e quanto sobe. */
-  snowCaps: { obj: string; col: number; row: number; depth: number; dy: number }[];
+  snowCaps: { obj: string; col: number; row: number; depth: number; dy: number; dx?: number }[];
 }
 
 export interface Rect {
@@ -400,7 +420,14 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
 export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
   const errors = validateMap(map, catalog);
   if (errors.length > 0) throw new Error(`Mapa inválido:\n${errors.join('\n')}`);
+  return layoutMap(map, catalog);
+}
 
+/**
+ * As células prontas para desenhar, sem validar (os tiles precisam existir). O jogo usa resolveMap; o editor de cena
+ * usa esta, para mostrar também uma peça em cima da outra enquanto a pessoa arruma.
+ */
+export function layoutMap(map: MapData, catalog: TileCatalog): ResolvedMap {
   const ts = map.tileSize;
   const sprites: MapSprite[] = [];
   const snowCaps: ResolvedMap['snowCaps'] = [];
@@ -425,8 +452,9 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
     for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
       const at: Cell = [t.at[0] + i * def.w, t.at[1] + j * def.h];
       for (const [col, row] of cellsOf(at, def)) {
-        const frame = frameOf(catalog, def, col - at[0], row - at[1], variantAt(def, col, row));
-        sprites.push({ tile: t.tile, sheet: def.sheet, frame, col, row, depth, ...(t.dx ? { dx: t.dx } : {}) });
+        const artCol = t.flipX ? def.w - 1 - (col - at[0]) : col - at[0];
+        const frame = frameOf(catalog, def, artCol, row - at[1], variantAt(def, col, row));
+        sprites.push({ tile: t.tile, sheet: def.sheet, frame, col, row, depth, ...(t.dx ? { dx: t.dx } : {}), ...(t.flipX ? { flipX: true } : {}) });
       }
     }
   }
@@ -434,29 +462,32 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
   for (const obj of map.objects) {
     const def = catalog.tiles[obj.tile]!;
     const [c0, r0] = obj.at;
+    const [nx, ny] = obj.nudge ?? [0, 0];
+    const right = (obj.shiftX ?? 0) + nx;
     // Todas as células da peça usam a base da peça inteira.
     const depth =
-      def.layer === 'floor' ? DEPTH.floorObject : def.layer === 'wall' || obj.inWall ? DEPTH.wallObject : ySortDepth((r0 + def.h) * ts);
+      def.layer === 'floor' ? DEPTH.floorObject : def.layer === 'wall' || obj.inWall ? DEPTH.wallObject : ySortDepth((r0 + def.h) * ts + ny);
     const over = obj.overlay ? catalog.tiles[obj.overlay] : undefined;
-    if (obj.snowCap) snowCaps.push({ obj: obj.id, col: c0, row: r0, depth: depth + OVERLAY_LIFT * 2, dy: obj.lift ?? 0 });
+    if (obj.snowCap) snowCaps.push({ obj: obj.id, col: c0, row: r0, depth: depth + OVERLAY_LIFT * 2, dy: (obj.lift ?? 0) - (obj.drop ?? 0) - ny, ...(right ? { dx: right } : {}) });
     // Arte que sobe acima da peça (rise): mesma profundidade, sem ocupar a célula de cima.
     for (let k = 1; k <= (def.rise ?? 0); k++) {
       for (let dx = 0; dx < def.w; dx++) {
         // Espelhada, o pedaço de cima também troca de lado; o deslocamento (shiftX) vale para a peça inteira.
         const fx = obj.flipX ? def.w - 1 - dx : dx;
         const frame = frameOf(catalog, def, fx, -k);
-        sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col: c0 + dx, row: r0 - k, depth: depth + (obj.lift ? 1 : 0), ...(obj.lift ? { dy: obj.lift } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
+        sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col: c0 + dx, row: r0 - k, depth: depth + (obj.lift ? 1 : 0), ...((obj.lift ?? 0) - ny ? { dy: (obj.lift ?? 0) - ny } : {}), ...(right ? { dx: right } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       }
     }
     for (const [col, row] of cellsOf(obj.at, def)) {
       // Espelhada: cada célula desenha a do lado oposto da peça, virada.
       const fx = obj.flipX ? def.w - 1 - (col - c0) : col - c0;
       const frame = frameOf(catalog, def, fx, row - r0, variantAt(def, c0, r0));
-      const dy = (obj.lift ?? 0) - (obj.drop ?? 0);
-      sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col, row, depth: depth + (obj.lift ? 1 : 0), ...(dy ? { dy } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
+      const dy = (obj.lift ?? 0) - (obj.drop ?? 0) - ny;
+      sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col, row, depth: depth + (obj.lift ? 1 : 0), ...(dy ? { dy } : {}), ...(right ? { dx: right } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       if (over) {
-        const overFrame = frameOf(catalog, over, col - c0, row - r0);
-        sprites.push({ obj: obj.id, tile: over.name, sheet: over.sheet, frame: overFrame, col, row, depth: depth + OVERLAY_LIFT });
+        // A neve acompanha a peça: espelhada, deslocada ou levantada junto.
+        const overFrame = frameOf(catalog, over, fx, row - r0);
+        sprites.push({ obj: obj.id, tile: over.name, sheet: over.sheet, frame: overFrame, col, row, depth: depth + (obj.lift ? 1 : 0) + OVERLAY_LIFT, ...(dy ? { dy } : {}), ...(right ? { dx: right } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       }
     }
   }
@@ -533,7 +564,7 @@ export function solidBoxes(map: MapData, catalog: TileCatalog, baseDepth = 1): P
       const h = Math.round(ts * d);
       // A arte deslocada (shiftX: as prateleiras do mercado) leva a colisão junto: sem isto, a célula da ponta ficava
       // sólida e vazia (parede invisível) e a arte passava por cima do chão livre.
-      boxes.push({ x: c * ts + (obj.shiftX ?? 0), y: (r + 1) * ts - h, w: ts, h });
+      boxes.push({ x: c * ts + (obj.shiftX ?? 0) + (obj.nudge?.[0] ?? 0), y: (r + 1) * ts - h + (obj.nudge?.[1] ?? 0), w: ts, h });
     }
   }
   return boxes;
@@ -550,7 +581,7 @@ export function playerBlockBoxes(map: MapData, catalog: TileCatalog, tiles: read
   for (const obj of map.objects) {
     const def = catalog.tiles[obj.tile];
     if (!def || def.solid || !tiles.includes(obj.tile)) continue;
-    for (const [c, r] of footprintOf(obj.at, def)) boxes.push({ x: c * ts, y: (r + 1) * ts - h, w: ts, h });
+    for (const [c, r] of footprintOf(obj.at, def)) boxes.push({ x: c * ts + (obj.nudge?.[0] ?? 0), y: (r + 1) * ts - h + (obj.nudge?.[1] ?? 0), w: ts, h });
   }
   return boxes;
 }
@@ -655,7 +686,7 @@ export function cellsOf([c0, r0]: Cell, def: TileDef): Cell[] {
 }
 
 /** Células que a peça ocupa no chão: só a última linha (e só as colunas da `base`, na árvore de copa larga). */
-function footprintOf([c0, r0]: Cell, def: TileDef): Cell[] {
+export function footprintOf([c0, r0]: Cell, def: TileDef): Cell[] {
   const [first, last] = def.base ?? [0, def.w - 1];
   return cellsOf([c0, r0], def).filter(([c, r]) => r === r0 + def.h - 1 && c >= c0 + first && c <= c0 + last);
 }

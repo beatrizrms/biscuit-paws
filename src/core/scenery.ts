@@ -1,4 +1,4 @@
-// Acabamento das cenas ao ar livre (decisão 346), sem mudar os PNGs: o chão mais calmo que os objetos, com desenho de
+// Acabamento das cenas ao ar livre (decisão 347), sem mudar os PNGs: o chão mais calmo que os objetos, com desenho de
 // piso e a grama entrando na beira da pedra; as plantas no pé das peças; e o sol, que joga a sombra de tudo para o
 // mesmo lado. Aqui ficam as contas sobre pixels (RGBA); quem desenha é src/game/SceneryLayer.ts. Números em data/scenery.json.
 // Puro: sem Phaser, DOM ou window.
@@ -401,7 +401,8 @@ export function trimmed(src: Pixels, flip = false): Pixels | null {
 export function baseOf(map: MapData, catalog: TileCatalog, id: string): [number, number] | null {
   const obj = map.objects.find((o) => o.id === id);
   const def = obj && catalog.tiles[obj.tile];
-  return def ? [(obj.at[0] + def.w / 2) * map.tileSize + (obj.shiftX ?? 0), (obj.at[1] + def.h) * map.tileSize] : null;
+  const [nx, ny] = obj?.nudge ?? [0, 0];
+  return def ? [(obj.at[0] + def.w / 2) * map.tileSize + (obj.shiftX ?? 0) + nx, (obj.at[1] + def.h) * map.tileSize + ny] : null;
 }
 
 /** O lugar de uma planta ou canteiro, em px do jogo (null: a peça não está no mapa). */
@@ -441,11 +442,9 @@ export function validateScenery(data: SceneryData, maps: readonly MapData[], cat
       err(`o mapa "${id}" não existe`);
       continue;
     }
-    const known = new Set(map.objects.map((o) => o.id));
-    if (m.ground.rings && !known.has(m.ground.rings.of)) err(`"${id}": anéis em volta de "${m.ground.rings.of}", que não está no mapa`);
+    // Peça que saiu do mapa (no editor de cena) não é erro: o que estava encostado nela some junto.
     for (const p of [...m.plants, ...(m.beds?.list ?? [])]) {
       if (!p.of === !p.at) err(`"${id}": planta ou canteiro precisa de "of" ou "at" (um só)`);
-      if (p.of && !known.has(p.of)) err(`"${id}": planta ou canteiro junto de "${p.of}", que não está no mapa`);
     }
     for (const p of m.plants) {
       if (!catalog.tiles[p.tile]) err(`"${id}": a planta "${p.tile}" não existe`);
