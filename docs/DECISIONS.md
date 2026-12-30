@@ -1606,3 +1606,12 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Remédio: o gato tem o tamanho da escovação (`closeZoom`); o resto da cena não cresce, menos o pote, 40% maior. O pote vem no tamanho exato da tela (`scripts/art/pill-bowl.ts`), porque a escala quebrada serrilhava a borda.
 - Escovação: toalha em 288 x 96 (`towel_large.png`), desenhada em 2x. Fantasia: gato no dobro do tamanho; as 16 peças não aderem ao corpo e serão refeitas (ROADMAP).
 - Arte: 310 gerações (20 por pelagem gerada, 14 com o filhote branco, mais o ruivo e a toalha). A bicolor preta e a marrom, e os filhotes preto e frajola, são pintados por código (`assets/_pixellab/gatos/pelagens_scripts/grandes/`, fora do Git). O olho da escaminha ficou âmbar em todas as poses, na folha comum e na de perto (`escaminha_olho.cjs`).
+
+## 338. Protagonista masculino: arte pronta, falta entrar no jogo (30/12/2026)
+- Arte aprovada pela Beatriz em `assets/_pixellab/personagens/protagonista_v2/masculino/` (fora do Git), no mesmo esquema da feminina: corpo, roupa e cabelo em camadas, 8 direções, com o lado esquerdo sendo o espelho do direito (decisão 320).
+- Poses: parado, andar, bandeja, trabalhar, sentado e varrer.
+- Roupas (4): moletom azul, moletom laranja, jaqueta college e jaqueta marrom.
+- Cabelos (7): topete espetado, penteado de lado, tranças rasteiras, crespo com degradê, black power, repicado com franja e cacheado com franja. Todos usam os 7 castanhos do topete, para a troca de cor ser uma só. Nas tranças, o couro cabeludo é transparente e mostra a pele do corpo.
+- Só a roupa é gerada em cada pose. O cabelo é gerado parado e encaixado nas poses por código (`13_cabelos/encaixa.cjs`), na posição medida com o topete; no trabalhar, a frente estica 2 px, porque a cabeça inclina.
+- Limpeza por script: `12_roupas/limpa_pecas.cjs`, `12_roupas/furos.cjs` e `13_cabelos/limpa.cjs`.
+- Falta: montar as folhas no `npm run mannequin`, a roupa na respiração da parada e a escolha no criador.
