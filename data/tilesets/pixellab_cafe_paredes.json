@@ -1,0 +1,168 @@
+{
+ "tileSize": 64,
+ "columns": 8,
+ "rows": 8,
+ "pieces": {
+  "wall_wainscot_sage": {
+   "col": 0,
+   "row": 0,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "wall_wainscot_cream": {
+   "col": 1,
+   "row": 0,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "wall_wainscot_blue": {
+   "col": 2,
+   "row": 0,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "wall_wainscot_terra": {
+   "col": 3,
+   "row": 0,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "wall_wainscot_sage_old": {
+   "col": 4,
+   "row": 0,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
+  },
+  "trim_crown": {
+   "col": 0,
+   "row": 1,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_crown_old": {
+   "col": 1,
+   "row": 1,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
+  },
+  "trim_side": {
+   "col": 5,
+   "row": 1,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_side_old": {
+   "col": 0,
+   "row": 2,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
+  },
+  "trim_bottom": {
+   "col": 4,
+   "row": 2,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_bottom_old": {
+   "col": 0,
+   "row": 3,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
+  },
+  "trim_divider_old": {
+   "col": 4,
+   "row": 3,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
+  },
+  "trim_bottom_end_right": {
+   "col": 0,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_bottom_end_right_old": {
+   "col": 1,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_bottom_end_left": {
+   "col": 2,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_bottom_end_left_old": {
+   "col": 3,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_corner": {
+   "col": 4,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_corner_old": {
+   "col": 5,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_divider_foot": {
+   "col": 6,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_divider_foot_old": {
+   "col": 7,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_sill": {
+   "col": 0,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_sill_old": {
+   "col": 1,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_divider": {
+   "col": 2,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 1
+  },
+  "trim_pillar": {
+   "col": 3,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 3
+  },
+  "trim_pillar_old": {
+   "col": 4,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 3
+  },
+  "trim_ivy": {
+   "col": 5,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 2
+  }
+ }
+}

@@ -1514,3 +1514,11 @@ Consequência:
 - De lado, a protagonista usa o desenho do olho da Núbia (na cor dela) e o nariz da cliente 08, em todas as poses. De frente e na diagonal não muda.
 - Ação (`work`) de lado: a cabeça, o pescoço e o cabelo são os da parada, encaixados nos ombros de cada quadro; antes o pescoço curvava demais. A gola do casaco caramelo foi acertada.
 - A arte anterior está em `assets/_pixellab/_historico/2026-12-30_feminina_antes_rosto_nubia/` e os scripts em `protagonista_v2/rosto_nubia/` (fora do Git).
+
+## 328. Paredes do salão: lambri em painéis, madeira em volta e versão velha (30/12/2026)
+- O salão ganhou paredes de cômodo: moldura no teto, pilares nos cantos, laterais e divisória de madeira vistas de cima e lambri em painéis. A arte é a aprovada no piloto (`assets/_pixellab/lote_paredes`), montada em peças de 64 px por `scripts/art/cafe-walls.ts` (folha `pixellab_cafe_paredes`).
+- A parede de baixo está de costas para a tela: só o topo dela aparece, sem lambri, com a soleira no vão da porta.
+- Duas fases: antes da reforma, cada peça tem a versão velha (`_old`: desbotada, suja, com a tinta falhada); o reparo interno do Tião troca tudo pelas novas (`renewed` no mapa).
+- O reparo interno entrega o lambri sálvia. No pintor entraram também o creme, o azul e o terracota; o envernizado continua à venda. Save já reformado guarda o lambri que tinha.
+- Os acabamentos (`trims`) são só desenho e podem ficar fora da grade: nenhuma célula mudou, então móveis e saves continuam valendo. `margin` diz à câmera quanto mostrar para fora; com 8 px embaixo, o salão tem os 360 px da tela e não rola na vertical.
+- As paredes lisas do pintor ficaram com menos manchas (de perto parecia mofo); a velha não mudou.

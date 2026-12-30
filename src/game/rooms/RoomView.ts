@@ -45,7 +45,7 @@ export class RoomView {
       if (s !== 'locked' && s !== 'discovered') continue;
       // Cobre o cômodo e a parede do lado (a passagem ainda fechada fica visível no meio-escuro).
       const r = this.rectOf([room.area.from[0], room.area.from[1]], [room.area.to[0], room.area.to[1]]);
-      this.fog.push(this.scene.add.rectangle(r.x, r.y, r.w, r.h, FOG_COLOR, FOG_ALPHA[s]).setOrigin(0).setDepth(FOG_DEPTH));
+      this.fog.push(this.scene.add.rectangle(r.x, r.y, r.w, r.h + (this.session.content.map.margin?.bottom ?? 0), FOG_COLOR, FOG_ALPHA[s]).setOrigin(0).setDepth(FOG_DEPTH));
     }
   }
 
@@ -56,7 +56,11 @@ export class RoomView {
     const here = at ? roomAt(rooms, at) : undefined;
     if (here?.separateView) return this.rectOf(here.area.from, here.area.to);
     const a = visibleArea({ ...rooms, rooms: rooms.rooms.filter((r) => !r.separateView) }, this.session.state);
-    return a ? this.rectOf(a.from, a.to) : null;
+    if (!a) return null;
+    // Os acabamentos fora da grade (a parede da esquerda e o topo da de baixo) entram na vista.
+    const r = this.rectOf(a.from, a.to);
+    const { left = 0, bottom = 0 } = this.session.content.map.margin ?? {};
+    return { x: r.x - left, y: r.y, w: r.w + left, h: r.h + bottom };
   }
 
   /**

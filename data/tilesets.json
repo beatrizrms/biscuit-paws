@@ -885,6 +885,17 @@
       }
     },
     {
+      "id": "pixellab_cafe_paredes",
+      "image": "assets/interiors/cafe/tile_pixellab_cafe_paredes.png",
+      "pieces": "pixellab_cafe_paredes.json",
+      "prefix": "",
+      "layer": "wall",
+      "solid": true,
+      "overrides": {
+        "wall_wainscot_sage_old": { "variantWeights": [6, 2, 1, 2] }
+      }
+    },
+    {
       "id": "pixellab_comodos",
       "image": "assets/interiors/cafe/tile_pixellab_comodos.png",
       "pieces": "pixellab_comodos.json",

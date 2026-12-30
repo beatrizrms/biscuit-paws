@@ -114,6 +114,9 @@ export function ambienceOf(map: MapData, catalog: TileCatalog, cfg: AmbienceConf
     }
   }
 
+  // A parede à esquerda do mapa (só acabamento, fora da grade) também faz a faixa no piso.
+  if (map.margin?.left) for (let r = 0; r < rows; r++) if (isOpen(0, r)) edges.push({ x: 0, y: r * ts, w: e, h: ts, wall: 'left' });
+
   const windows: WindowLight[] = [];
   if (indoor) {
     for (const obj of map.objects) {

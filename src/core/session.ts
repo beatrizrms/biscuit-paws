@@ -5254,12 +5254,16 @@ export class GameSession {
       return this.withSnowCaps({ ...inSeason, npcs, objects: [...kept, ...this.jobMarkers(mapId), ...this.siteMarkerObjects({ ...inSeason, objects: kept }, blocked)] });
     }
     const rooms = this.roomsMapParts();
+    // Paredes e acabamentos velhos viram os novos quando o reparo interno termina.
+    const renewed = this.state.construction.repaired.includes('inside') ? (this.content.map.renewed ?? {}) : {};
+    const fresh = <T extends { tile: string }>(x: T): T => (renewed[x.tile] ? { ...x, tile: renewed[x.tile]! } : x);
     const base = {
       ...this.content.map,
-      objects: ((others) => [...others, ...this.festivalObjects(others)])(this.withVariants([...this.visibleObjects(this.content.map), ...rooms.objects, ...this.jobMarkers(mapId)])),
+      trims: (this.content.map.trims ?? []).filter((t) => !t.when || evaluate(t.when as Condition, this.state, this.storyContext())).map(fresh),
+      objects: ((others) => [...others, ...this.festivalObjects(others)])(this.withVariants([...this.visibleObjects(this.content.map), ...rooms.objects.map(fresh), ...this.jobMarkers(mapId)])),
       interactions: [...(this.content.map.interactions ?? []), ...rooms.interactions],
     };
-    const legend = { ...base.legend, ...rooms.legend };
+    const legend = Object.fromEntries(Object.entries({ ...base.legend, ...rooms.legend }).map(([ch, tile]) => [ch, renewed[tile] ?? tile]));
     for (const surface of base.surfaces ?? []) {
       const finish = this.content.finishes[this.state.finishes[surface.id] ?? ''];
       if (finish) legend[surface.legend] = finish.tile;

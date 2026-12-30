@@ -210,7 +210,7 @@
       "to": "room.back_room",
       "initial": "hidden",
       "tiles": {
-        "hidden": "room_parede_divisoria",
+        "hidden": "trim_divider_old",
         "locked": "room_porta_quarto"
       },
       "lockedDialogue": "dlg.door_back_room_locked"

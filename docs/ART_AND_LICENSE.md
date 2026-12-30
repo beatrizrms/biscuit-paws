@@ -166,7 +166,7 @@ Gerada por IA no PixelLab (https://www.pixellab.ai, assinatura Tier 1) em **64 p
 
 | Onde | Folhas | Observação |
 | --- | --- | --- |
-| Café | `pixellab_cafe`, `pixellab_cafe_superficies`, `pixellab_cafe_cores`, `pixellab_sujeira`, tiras `*_pixellab.png` (equipamentos, espresso, pia) | troca a arte dos tiles antigos (`replaces`); cores e balcões A/B como itens novos |
+| Café | `pixellab_cafe`, `pixellab_cafe_superficies`, `pixellab_cafe_paredes`, `pixellab_cafe_cores`, `pixellab_sujeira`, tiras `*_pixellab.png` (equipamentos, espresso, pia) | troca a arte dos tiles antigos (`replaces`); cores e balcões A/B como itens novos |
 | Cômodos | `pixellab_comodos`, `pixellab_comodos_portas` | módulos do playground, cama, mato; parede divisória por código; portas 1x2 |
 | Mercado | `pixellab_market`, `pixellab_market_novos` | layout novo do mapa |
 | Clínica | `pixellab_vet`, `pixellab_vet_novos` | layout novo do mapa |

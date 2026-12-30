@@ -32,6 +32,8 @@ export interface MapObject {
   lift?: number;
   /** Desenhado tantos pixels para a direita (ex.: o cartaz no meio do poste de 2 tiles). */
   shiftX?: number;
+  /** Desenhado tantos pixels abaixo, sem mudar a célula nem a camada (a janela, para caber embaixo da moldura do teto). */
+  drop?: number;
   /** Espelhado (ex.: a banca de frutas virada, para duas bancas iguais lado a lado não parecerem cópias). */
   flipX?: boolean;
   /** Embutido na parede (a porta do jardim): pode ter a base na parede e fica atrás de quem passa na frente. */
@@ -70,6 +72,23 @@ export interface DirtSpot {
   snowCap?: boolean;
   /** Cor chapada por cima do desenho ("#rrggbb"): a teia cinza-clara some na pedra do porão; clara, aparece. */
   fill?: string;
+}
+
+/**
+ * Acabamento em volta de um cômodo (moldura do teto, pilar, topo das paredes vistas de cima): só desenho, embaixo de
+ * tudo o que vai na parede. Não ocupa célula nem bloqueia, e pode ficar fora da grade (a parede à esquerda da coluna 0).
+ */
+export interface MapTrim {
+  id: string;
+  tile: string;
+  at: Cell;
+  /** Repete a peça: quantas vezes para a direita e para baixo (padrão 1 x 1). */
+  repeat?: [number, number];
+  /** Pixels para a direita. */
+  dx?: number;
+  /** Por cima dos outros acabamentos (o pilar, na frente da moldura). */
+  front?: boolean;
+  when?: DoorCondition;
 }
 
 /** Ponto de interação (tecla E ou clique, de perto): ex.: o caixa do mercado abre a loja. */
@@ -170,6 +189,12 @@ export interface MapData {
   lights?: MapLight[];
   /** Superfícies que o pintor pode reformar (opcional). */
   surfaces?: SurfaceDef[];
+  /** Acabamentos em volta dos cômodos (só desenho). */
+  trims?: MapTrim[];
+  /** Depois do reparo interno, estes tiles (velhos) viram estes (novos), na legenda, nos objetos e nos acabamentos. */
+  renewed?: Record<string, string>;
+  /** Quantos pixels de acabamento sobram para fora da grade: a câmera do café mostra até aí. */
+  margin?: { left: number; bottom: number };
 }
 
 export type SurfaceKind = 'floor' | 'wall' | 'wainscot' | 'facade';
@@ -233,7 +258,7 @@ export interface Rect {
  * personagens usam a coordenada Y da base em pixels (y-sort), sempre >= 32.
  */
 // floorCrack: estrago do piso (rachadura, sujeira de reforma): embaixo do tapete; a sujeira de varrer fica por cima.
-export const DEPTH = { floor: 0, floorOverlay: 0.25, floorCrack: 0.4, floorObject: 0.5, floorDirt: 0.6, wall: 1, wallObject: 1.5, wallDirt: 1.6 } as const;
+export const DEPTH = { floor: 0, floorOverlay: 0.25, floorCrack: 0.4, floorObject: 0.5, floorDirt: 0.6, wall: 1, wallTrim: 1.1, wallTrimFront: 1.2, wallObject: 1.5, wallDirt: 1.6 } as const;
 
 /** Quanto acima do objeto fica o que é desenhado por cima dele (overlay). */
 const OVERLAY_LIFT = 0.01;
@@ -322,6 +347,18 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
     }
   }
 
+  // Acabamentos
+  for (const t of map.trims ?? []) {
+    if (ids.has(t.id)) err(`acabamento "${t.id}" repetido`);
+    ids.add(t.id);
+    if (!catalog.tiles[t.tile]) err(`acabamento "${t.id}": tile inexistente "${t.tile}"`);
+  }
+  for (const [old, renewed] of Object.entries(map.renewed ?? {})) {
+    const [a, b] = [catalog.tiles[old], catalog.tiles[renewed]];
+    if (!a || !b) err(`renewed: tile inexistente em "${old}" -> "${renewed}"`);
+    else if (a.w !== b.w || a.h !== b.h || a.layer !== b.layer || a.solid !== b.solid) err(`renewed: "${renewed}" não é do mesmo tipo e tamanho de "${old}"`);
+  }
+
   // Sujeira
   const dirtIds = new Set<string>();
   for (const d of map.dirt ?? []) {
@@ -380,6 +417,19 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
     });
   });
 
+  for (const t of map.trims ?? []) {
+    const def = catalog.tiles[t.tile]!;
+    const depth = t.front ? DEPTH.wallTrimFront : DEPTH.wallTrim;
+    const [across, down] = t.repeat ?? [1, 1];
+    for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
+      const at: Cell = [t.at[0] + i * def.w, t.at[1] + j * def.h];
+      for (const [col, row] of cellsOf(at, def)) {
+        const frame = frameOf(catalog, def, col - at[0], row - at[1], variantAt(def, col, row));
+        sprites.push({ tile: t.tile, sheet: def.sheet, frame, col, row, depth, ...(t.dx ? { dx: t.dx } : {}) });
+      }
+    }
+  }
+
   for (const obj of map.objects) {
     const def = catalog.tiles[obj.tile]!;
     const [c0, r0] = obj.at;
@@ -401,7 +451,8 @@ export function resolveMap(map: MapData, catalog: TileCatalog): ResolvedMap {
       // Espelhada: cada célula desenha a do lado oposto da peça, virada.
       const fx = obj.flipX ? def.w - 1 - (col - c0) : col - c0;
       const frame = frameOf(catalog, def, fx, row - r0, variantAt(def, c0, r0));
-      sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col, row, depth: depth + (obj.lift ? 1 : 0), ...(obj.lift ? { dy: obj.lift } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
+      const dy = (obj.lift ?? 0) - (obj.drop ?? 0);
+      sprites.push({ obj: obj.id, tile: obj.tile, sheet: def.sheet, frame, col, row, depth: depth + (obj.lift ? 1 : 0), ...(dy ? { dy } : {}), ...(obj.shiftX ? { dx: obj.shiftX } : {}), ...(obj.flipX ? { flipX: true } : {}) });
       if (over) {
         const overFrame = frameOf(catalog, over, col - c0, row - r0);
         sprites.push({ obj: obj.id, tile: over.name, sheet: over.sheet, frame: overFrame, col, row, depth: depth + OVERLAY_LIFT });

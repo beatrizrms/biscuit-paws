@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { selfOutline } from './art/self-outline';
+import * as walls from './art/cafe-walls';
 
 const TS = 64;
 const SRC = 'assets/_pixellab';
@@ -196,7 +197,42 @@ const SHEETS: Sheet[] = [
       wall_plaid_sage: { file: 'cafe_superficies_neutras/tile_14.png', w: 1, h: 1 },
       // O café do começo: tábua de carvalho e reboco creme, gastos (4 variações de desgaste, como os antigos).
       floor_oak_old: { file: 'cafe_superficies_neutras/tile_0.png', w: 1, h: 1, wear: true, variants: 4 },
-      wall_plaster_old: { file: '', w: 1, h: 1, build: () => plaster([232, 220, 196], 11), wear: true, variants: 4 },
+      wall_plaster_old: { file: '', w: 1, h: 1, build: () => plaster([232, 220, 196], 11, 0.08), wear: true, variants: 4 },
+    },
+  },
+  {
+    // Paredes do salão (decisão 328): lambri em 4 cores e os acabamentos em volta, cada um com a versão velha (_old).
+    image: 'public/assets/interiors/cafe/tile_pixellab_cafe_paredes.png',
+    pieces: 'data/tilesets/pixellab_cafe_paredes.json',
+    columns: 8,
+    auto: true,
+    layout: {
+      wall_wainscot_sage: { file: '', w: 1, h: 1, build: () => walls.wainscot() },
+      wall_wainscot_cream: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 40, sat: 2.2, light: 0.3 } },
+      wall_wainscot_blue: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 205, sat: 1.5, light: 0.03 } },
+      wall_wainscot_terra: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 14, sat: 2, light: 0.02 } },
+      wall_wainscot_sage_old: { file: '', w: 1, h: 1, build: (v) => walls.wainscot(true, v), wear: true, variants: 4 },
+      trim_crown: { file: '', w: 1, h: 1, build: () => walls.crown() },
+      trim_crown_old: { file: '', w: 1, h: 1, build: (v) => walls.crown(true, v), wear: true, variants: 4 },
+      trim_side: { file: '', w: 1, h: 1, build: () => walls.lateral() },
+      trim_side_old: { file: '', w: 1, h: 1, build: (v) => walls.lateral(true, v), wear: true, variants: 4 },
+      trim_bottom: { file: '', w: 1, h: 1, build: () => walls.bottom() },
+      trim_bottom_old: { file: '', w: 1, h: 1, build: (v) => walls.bottom(true, v), wear: true, variants: 4 },
+      trim_divider_old: { file: '', w: 1, h: 1, build: (v) => walls.divider(true, v), wear: true, variants: 4 },
+      trim_bottom_end_right: { file: '', w: 1, h: 1, build: () => walls.bottom(false, 0, 'right') },
+      trim_bottom_end_right_old: { file: '', w: 1, h: 1, build: () => walls.bottom(true, 1, 'right'), wear: true },
+      trim_bottom_end_left: { file: '', w: 1, h: 1, build: () => walls.bottom(false, 0, 'left') },
+      trim_bottom_end_left_old: { file: '', w: 1, h: 1, build: () => walls.bottom(true, 2, 'left'), wear: true },
+      trim_corner: { file: '', w: 1, h: 1, build: () => walls.corner() },
+      trim_corner_old: { file: '', w: 1, h: 1, build: () => walls.corner(true), wear: true },
+      trim_divider_foot: { file: '', w: 1, h: 1, build: () => walls.dividerFoot() },
+      trim_divider_foot_old: { file: '', w: 1, h: 1, build: () => walls.dividerFoot(true), wear: true },
+      trim_sill: { file: '', w: 1, h: 1, build: () => walls.sill() },
+      trim_sill_old: { file: '', w: 1, h: 1, build: () => walls.sill(true), wear: true },
+      trim_divider: { file: '', w: 1, h: 1, build: () => walls.divider() },
+      trim_pillar: { file: '', w: 1, h: 3, build: () => walls.pillar() },
+      trim_pillar_old: { file: '', w: 1, h: 3, build: () => walls.pillar(true), wear: true },
+      trim_ivy: { file: '', w: 1, h: 2, build: () => walls.ivy() },
     },
   },
   {
@@ -2099,7 +2135,7 @@ function load(p: Piece, variant = 0): PNG {
  * Reboco (parede lisa) desenhado no código: a cor de base com uma textura bem leve de manchas e pontinhos, que emenda
  * nos quatro lados (o ruído é de uma grade que dá a volta). As cores das paredes lisas saem daqui (decisão 244).
  */
-function plaster([r, g, b]: [number, number, number], seed: number): PNG {
+function plaster([r, g, b]: [number, number, number], seed: number, blotch = 0.025): PNG {
   const out = blank(TS, TS);
   const N = 8; // grade do ruído (dá a volta: emenda)
   let s = seed >>> 0;
@@ -2111,9 +2147,9 @@ function plaster([r, g, b]: [number, number, number], seed: number): PNG {
     const fx = (x / TS) * N, fy = (y / TS) * N;
     const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = smooth(fx - x0), ty = smooth(fy - y0);
     const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
-    // Manchas suaves (±4%) e um pontinho mais escuro de vez em quando.
-    let k = 1 + (v - 0.5) * 0.08;
-    if (rnd() < 0.025) k -= 0.06;
+    // Manchas quase lisas (o reboco velho pede mais: blotch 0.08) e um pontinho mais escuro de vez em quando.
+    let k = 1 + (v - 0.5) * blotch;
+    if (rnd() < 0.025) k -= blotch * 0.75;
     const i = (y * TS + x) * 4;
     out.data[i] = Math.round(Math.min(255, r * k)); out.data[i + 1] = Math.round(Math.min(255, g * k)); out.data[i + 2] = Math.round(Math.min(255, b * k)); out.data[i + 3] = 255;
   }

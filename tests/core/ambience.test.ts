@@ -19,6 +19,7 @@ function room(over: Partial<MapData> = {}): MapData {
     legend: { ...base.legend, f: base.legend[Object.keys(base.legend).find((k) => content.catalog.tiles[base.legend[k]!]?.layer === 'floor')!]!, W: base.legend[Object.keys(base.legend).find((k) => content.catalog.tiles[base.legend[k]!]?.layer === 'wall')!]! },
     objects: [],
     dirt: [],
+    margin: undefined,
     ...over,
   } as MapData;
 }
@@ -29,6 +30,11 @@ describe('luz e sombra de ambiente', () => {
     const a = ambienceOf(room({ objects: [{ id: 'o1', tile: table, at: [1, 3] }, { id: 'o2', tile: table, at: [4, 3], lift: 8 }, { id: 'w', tile: 'window', at: [1, 0] }] }), content.catalog, cfg, true);
     expect(a.shadows).toHaveLength(1);
     expect(a.shadows[0]).toMatchObject({ x: 1.5 * ts, y: 4 * ts - 2 });
+  });
+
+  it('parede da esquerda fora da grade (margin): também faz a faixa no piso da primeira coluna', () => {
+    const a = ambienceOf(room({ margin: { left: 17, bottom: 13 } }), content.catalog, cfg, false);
+    expect(a.edges.filter((e) => e.wall === 'left' && e.x === 0).map((e) => e.y / ts)).toEqual([2, 3, 4]);
   });
 
   it('parede encontra o piso: faixa em cima do piso embaixo da parede e dos lados da parede vertical', () => {
