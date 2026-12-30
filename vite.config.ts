@@ -1,5 +1,9 @@
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
+
+/** A pasta do projeto, com barras normais (o vigia do Vite usa assim também no Windows). */
+const ROOT = fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
 
 /** No build de produção, tira as notas de desenvolvimento ("devNote") dos JSON de data/. */
 function stripDevNotes(): Plugin {
@@ -44,7 +48,9 @@ function rebuildTilesOnChange(): Plugin {
 export default defineConfig({
   plugins: [stripDevNotes(), rebuildTilesOnChange()],
   // host: true = também aceita conexões da rede local (abrir de outra máquina pelo IP deste PC).
-  server: { port: 5173, strictPort: true, host: true },
+  // watch: não vigiar a arte original nem as cópias das outras conversas (.claude/worktrees). São dezenas de milhares de
+  // arquivos e o servidor para de entregar as imagens. Caminho absoluto: '**/.claude/**' pegaria também o próprio worktree.
+  server: { port: 5173, strictPort: true, host: true, watch: { ignored: ['assets', '.claude', 'dist'].map((d) => `${ROOT}/${d}/**`) } },
   // O Phaser sozinho tem ~1,2 MB; num jogo isso é esperado.
   build: { chunkSizeWarningLimit: 2000 },
   test: { include: ['tests/core/**/*.test.ts'] },
