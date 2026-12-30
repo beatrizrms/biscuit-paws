@@ -1732,3 +1732,10 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Um desenho novo de 4 x 4 tiles (10 gerações no PixelLab), nos verdes das árvores de rua. O chão usa pedaços diferentes dele em cada mancha, para o mesmo tufo não voltar em fila.
 - A cor do gramado é dado, uma por estação (`lawn.color` em `data/scenery.json`), igual nos dois lugares. Na praça, no inverno, continua o piso de neve.
 - Só no jardim já reformado. O piso antigo segue no mapa: é ele que aparece no editor de cena.
+
+## 353. Contorno das árvores no padrão (30/12/2026)
+
+- Pedido dela: o contorno das árvores estava fora do padrão da decisão 325 (tom mais escuro da própria peça).
+- As árvores de rua e as altas não passavam pela regra. As de rua também ganharam tronco marrom mais claro e sombra da copa verde: eram quase pretos, e o contorno saía preto junto.
+- As árvores do jardim e da praça ainda tinham contorno marrom em volta da copa verde: a regra só clareava. Nas copas (`SELF_OUTLINE_LEAFY`), o marrom agora vira o tom da folhagem; tronco e vaso seguem como antes.
+- As plantas pequenas (`prop_planta_*`) ficam de fora: já têm contorno na cor delas, e a regra acinzentava os caules finos.

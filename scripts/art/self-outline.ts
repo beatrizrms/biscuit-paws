@@ -31,10 +31,19 @@ export interface OutlineOptions {
   linesFrom?: number;
   /** Todas as linhas finas de dentro, mesmo soltas da borda (o rabo do gato de costas, no meio do corpo). */
   allLines?: boolean;
+  /** Árvores: a copa troca o contorno marrom pelo tom dela, mesmo que escureça (o tronco segue a regra de sempre). */
+  leafy?: boolean;
 }
 
+/** Marrom do contorno antigo (decisão 280), e madeira: a cor que a copa não usa. */
+const brownLine = (r: number, g: number, b: number) => r > g * 1.12 && g >= b && lumOf(r, g, b) < 80;
+/** Folha verde: o tom puxa para o verde, e não para o marrom. O resto da árvore segue a regra geral. */
+const leafTone = (r: number, g: number, b: number): [number, number, number] =>
+  g > r * 0.88 && g > b * 1.1 ? [Math.round(r * 0.46), Math.round(g * 0.62), Math.round(b * 0.55)] : outlineTone(r, g, b);
+const wood = (r: number, g: number, b: number) => r > g * 1.3 && g > b;
+
 /** Aplica na área (x0, y0, w, h) da folha; devolve quantos pixels mudaram. Partir sempre da arte original. */
-export function selfOutline(png: PNG, x0: number, y0: number, w: number, h: number, { minFill = 45, skip, eye, linesFrom = 0, allLines = false }: OutlineOptions = {}): number {
+export function selfOutline(png: PNG, x0: number, y0: number, w: number, h: number, { minFill = 45, skip, eye, linesFrom = 0, allLines = false, leafy = false }: OutlineOptions = {}): number {
   const src = Buffer.from(png.data);
   const at = (x: number, y: number) => ((y0 + y) * png.width + x0 + x) * 4;
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h;
@@ -60,7 +69,7 @@ export function selfOutline(png: PNG, x0: number, y0: number, w: number, h: numb
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !op(x + dx, y + dy) || mark[(y + dy) * w + x + dx] === 1) continue;
       if (lum(x + dx, y + dy) < minFill) continue;
       const i = at(x + dx, y + dy);
-      (skip?.(src[i]!, src[i + 1]!, src[i + 2]!) ? skipped : found).push(i);
+      (skip?.(src[i]!, src[i + 1]!, src[i + 2]!) || (leafy && brownLine(src[i]!, src[i + 1]!, src[i + 2]!)) ? skipped : found).push(i);
     }
     const l = (i: number) => lumOf(src[i]!, src[i + 1]!, src[i + 2]!);
     if (!found.length) found.push(...skipped);
@@ -97,8 +106,9 @@ export function selfOutline(png: PNG, x0: number, y0: number, w: number, h: numb
     if (!mark[y * w + x] || lum(x, y) > EDGE_MAX) continue;
     const k = fill(x, y);
     if (k < 0) continue;
-    const c = outlineTone(src[k]!, src[k + 1]!, src[k + 2]!), i = at(x, y);
-    if (lumOf(...c) <= lum(x, y)) continue; // nunca escurece: o contorno só clareia para o tom da peça
+    const c = (leafy ? leafTone : outlineTone)(src[k]!, src[k + 1]!, src[k + 2]!), i = at(x, y);
+    const swap = leafy && brownLine(src[i]!, src[i + 1]!, src[i + 2]!) && !wood(src[k]!, src[k + 1]!, src[k + 2]!);
+    if (!swap && lumOf(...c) <= lum(x, y)) continue; // nunca escurece: o contorno só clareia para o tom da peça
     png.data[i] = c[0]; png.data[i + 1] = c[1]; png.data[i + 2] = c[2];
     n++;
   }

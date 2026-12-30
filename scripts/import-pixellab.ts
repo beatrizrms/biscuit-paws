@@ -2167,6 +2167,23 @@ function naturePieces(): Record<string, Piece> {
   return out;
 }
 
+/**
+ * Tronco e sombra da copa vieram quase pretos: sobem para um marrom e um verde fundo. Sem isto o contorno, que é um tom
+ * mais escuro da peça (art/self-outline.ts), sairia preto do mesmo jeito.
+ */
+function liftDarks(png: PNG): PNG {
+  const d = png.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = [d[i]!, d[i + 1]!, d[i + 2]!];
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (d[i + 3]! < 100 || l < 24 || l > 88) continue;
+    const up = (88 - l) / 64;
+    const to = r > g ? [r * (1 + 0.95 * up), g * (1 + 0.75 * up), b * (1 + 0.5 * up)] : [r + 18 * up, g * (1 + 0.42 * up), b + (r - b) * 0.55 * up];
+    for (let c = 0; c < 3; c++) d[i + c] = Math.min(255, Math.round(to[c]!));
+  }
+  return png;
+}
+
 /** As 6 árvores de rua, nas 4 estações, como em naturePieces: summer_ é a arte, sem prefixo é o inverno. */
 function streetTrees(): Record<string, Piece> {
   /** Linhas do canteiro, que não mudam de cor com a copa. */
@@ -2183,7 +2200,7 @@ function streetTrees(): Record<string, Piece> {
   const out: Record<string, Piece> = {};
   kinds.forEach(([name, w, spring, autumn], n) => {
     const h = 7;
-    const summer = () => planted(name, w, h, 'arvores_rua');
+    const summer = () => liftDarks(planted(name, w, h, 'arvores_rua'));
     const id = `prop_arvore_rua_${name}`;
     out[id] = { file: '', w, h, build: () => snowBed(withSnow(dusted(tintAbove(summer(), [leaf(118, 0.4, -0.06)], BED), 0.14, BED), 97 + n, 6), [25, 11, 21, 38]) };
     out[`summer_${id}`] = { file: '', w, h, build: summer };
@@ -2618,12 +2635,15 @@ const SELF_OUTLINE_SHEETS = new Set([
   'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pendentes', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
   'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
   'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
+  'pixellab_natureza', 'pixellab_arvores_rua',
 ]);
-const SELF_OUTLINE_SKIP = /(^|_)(parede|divisoria|muro|sebe|chao|piso|facade|fachada|fundo|grama|mato|folhas_secas|neve_poca|neve_monte|monte_neve|pedra_[ab])(_|$)/;
+const SELF_OUTLINE_SKIP = /(^|_)(parede|divisoria|muro|sebe|chao|piso|facade|fachada|fundo|grama|mato|folhas_secas|neve_poca|neve_monte|monte_neve|pedra_[ab]|prop_planta)(_|$)/;
 /** Objetos que o padrão acima pegaria pelo nome. */
 const SELF_OUTLINE_KEEP = new Set(['yard_luminaria_parede_sebe', 'yard_lampada_chao']);
 /** Prateleiras cheias: todas as linhas de dentro mudam, senão uns potes ficam claros e outros pretos. */
-const SELF_OUTLINE_ALL = /prateleira_corredor|expositor_ponta|gondola/;
+const SELF_OUTLINE_ALL = /prateleira_corredor|expositor_ponta|gondola|prop_arvore_(rua|alta)/;
+/** Copas: o contorno marrom antigo vira o tom da folhagem. A neve por cima (snow_) fica de fora. */
+const SELF_OUTLINE_LEAFY = /^(?!snow_).*(arvore|muda|topiaria|abeto)/;
 /** Imagem solta (veículos e robôs), inteira. */
 const selfOutlined = (png: PNG): PNG => { selfOutline(png, 0, 0, png.width, png.height); return png; };
 const sheetName = (pieces: string) => pieces.replace(/^.*\//, '').replace('.json', '');
@@ -2702,7 +2722,7 @@ for (const sheet of SHEETS) {
     const mode = names.some((n) => OUTLINE_RECOLOR.has(n)) ? 'recolor' : names.some((n) => OUTLINE_ADD.has(n)) ? 'add' : null;
     if (mode) outlined.push(`${prefix + name} (${mode}: ${outlinePass(out, p.col! * TS, p.row! * TS, p.w * (p.variants ?? 1) * TS, (p.h + (p.rise ?? 0)) * TS, mode)} px)`);
     if (SELF_OUTLINE_SHEETS.has(sheetName(sheet.pieces)) && (names.some((n) => SELF_OUTLINE_KEEP.has(n)) || !SELF_OUTLINE_SKIP.test(name))) {
-      for (let v = 0; v < (p.variants ?? 1); v++) selfOutline(out, (p.col! + v * p.w) * TS, p.row! * TS, p.w * TS, (p.h + (p.rise ?? 0)) * TS, { allLines: SELF_OUTLINE_ALL.test(name) });
+      for (let v = 0; v < (p.variants ?? 1); v++) selfOutline(out, (p.col! + v * p.w) * TS, p.row! * TS, p.w * TS, (p.h + (p.rise ?? 0)) * TS, { allLines: SELF_OUTLINE_ALL.test(name), leafy: SELF_OUTLINE_LEAFY.test(name) });
     }
   }
   mkdirSync(sheet.image.slice(0, sheet.image.lastIndexOf('/')), { recursive: true });
