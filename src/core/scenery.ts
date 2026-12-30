@@ -1,4 +1,4 @@
-// Acabamento das cenas ao ar livre (decisão 347), sem mudar os PNGs: o chão mais calmo que os objetos, com desenho de
+// Acabamento das cenas ao ar livre (decisão 348), sem mudar os PNGs: o chão mais calmo que os objetos, com desenho de
 // piso e a grama entrando na beira da pedra; as plantas no pé das peças; e o sol, que joga a sombra de tudo para o
 // mesmo lado. Aqui ficam as contas sobre pixels (RGBA); quem desenha é src/game/SceneryLayer.ts. Números em data/scenery.json.
 // Puro: sem Phaser, DOM ou window.

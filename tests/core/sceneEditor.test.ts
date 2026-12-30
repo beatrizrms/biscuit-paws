@@ -24,6 +24,8 @@ const street = scene('street');
 const base = sceneDoc(raw, street);
 const streetMap = raw.maps.find((m) => m.id === 'map.street')!;
 const inSeason = (doc: SceneDoc, season: string): MapData => mapInSeason(S, { ...streetMap, ...doc }, season, exists);
+/** O ajuste fino que a peça tem hoje: os testes não dependem de como a rua está arrumada. */
+const fineOf = (id: string): [number, number] => base.objects.find((o) => o.id === id)!.nudge ?? [0, 0];
 const at = (m: MapData | SceneDoc, id: string) => m.objects.find((o) => o.id === id)?.at;
 
 /** Um lugar livre na calçada para o banco (3 x 1 no máximo), sem depender de onde as peças estão hoje. */
@@ -41,7 +43,7 @@ describe('peças por estação', () => {
   it('seasons e seasonAt: some, muda de lugar e leva a luz e a interação', () => {
     const lamp = at(base, 'obj.lamp_1')!;
     const light = base.lights.find((l) => l.of === 'obj.lamp_1')!;
-    const moved = movePiece(base, 'obj.lamp_1', [lamp[0] + 1, lamp[1]], { season: 'summer' });
+    const moved = movePiece(base, 'obj.lamp_1', [lamp[0] + 1, lamp[1]], { season: 'summer' }, fineOf('obj.lamp_1'));
     const summer = inSeason(moved, 'summer');
     expect(at(summer, 'obj.lamp_1')).toEqual([lamp[0] + 1, lamp[1]]);
     expect(summer.lights!.find((l) => l.of === 'obj.lamp_1')!.at).toEqual([light.at[0] + 1, light.at[1]]);
@@ -108,13 +110,13 @@ describe('edições da cena', () => {
   it('mover em todas apaga os lugares próprios de cada estação e leva a luz', () => {
     const [c, r] = at(base, 'obj.lamp_1')!;
     const a = movePiece(base, 'obj.lamp_1', [c + 1, r], { season: 'spring' });
-    const b = movePiece(a, 'obj.lamp_1', [c + 2, r], { all: true });
+    const b = movePiece(a, 'obj.lamp_1', [c + 2, r], { all: true }, fineOf('obj.lamp_1'));
     const lamp = b.objects.find((o) => o.id === 'obj.lamp_1')!;
     expect(lamp.at).toEqual([c + 2, r]);
     expect(lamp.seasonAt).toBeUndefined();
     const before = base.lights.find((l) => l.of === 'obj.lamp_1')!.at;
     expect(b.lights.find((l) => l.of === 'obj.lamp_1')!.at).toEqual([before[0] + 2, before[1]]);
-    expect(movePiece(a, 'obj.lamp_1', [c, r], { season: 'spring' })).toEqual(base);
+    expect(movePiece(a, 'obj.lamp_1', [c, r], { season: 'spring' }, fineOf('obj.lamp_1'))).toEqual(base);
   });
 
   it('tirar e devolver numa estação volta ao começo; tirar da última apaga', () => {
@@ -177,7 +179,9 @@ describe('o que impede de salvar aparece durante a edição', () => {
     const street = SCENES.find((s) => s.map === 'map.street')!;
     const doc = sceneDoc(raw, street);
     expect(sceneErrors(raw, street, doc)).toEqual([]);
-    const lamp = { ...doc, objects: doc.objects.map((o) => (o.id === 'obj.lamp_1' ? { ...o, at: [7, 6] as [number, number] } : o)) };
+    // Só o poste e o que está na parede: nenhuma outra peça para se sobrepor a ele.
+    const wall = (t: string) => raw.catalog.tiles[t]!.layer === 'wall';
+    const lamp = { ...doc, lights: [], objects: doc.objects.flatMap((o) => (o.id === 'obj.lamp_1' ? [{ ...o, at: [7, 6] as [number, number] }] : wall(o.tile) || doc.interactions.some((i) => i.of === o.id) ? [o] : [])) };
     expect(sceneErrors(raw, street, lamp).join()).toContain('pt.snow_1');
   });
 });
@@ -185,9 +189,10 @@ describe('o que impede de salvar aparece durante a edição', () => {
 describe('ajuste fino (nudge)', () => {
   const lamp = base.objects.find((o) => o.id === 'obj.lamp_1')!;
   const light = base.lights.find((l) => l.of === lamp.id)!;
+  const [nx, ny] = fineOf(lamp.id);
 
   it('leva o desenho, a neve, a sombra, a colisão, a luz e a ordem de quem fica na frente', () => {
-    const moved = movePiece(base, lamp.id, lamp.at, { all: true }, [16, -8]);
+    const moved = movePiece(base, lamp.id, lamp.at, { all: true }, [nx + 16, ny - 8]);
     const [a, b] = [inSeason(base, 'winter'), inSeason(moved, 'winter')];
     const of = (m: MapData) => layoutMap(m, raw.catalog).sprites.filter((s) => s.obj === lamp.id);
     of(b).forEach((s, i) => {
@@ -202,17 +207,17 @@ describe('ajuste fino (nudge)', () => {
     const shadow = (m: MapData) => ambienceOf(only(m), raw.catalog, raw.dayNight.ambience, false).shadows[0]!;
     expect([shadow(b).x - shadow(a).x, shadow(b).top - shadow(a).top]).toEqual([16, -8]);
     expect(moved.lights.find((l) => l.of === lamp.id)!.at).toEqual([light.at[0] + 0.5, light.at[1] - 0.25]);
-    expect(movePiece(moved, lamp.id, lamp.at, { all: true })).toEqual(base);
+    expect(movePiece(moved, lamp.id, lamp.at, { all: true }, [nx, ny])).toEqual(base);
   });
 
   it('numa estação só: vale nela, a luz acompanha, e voltar ao lugar limpa os campos', () => {
-    const moved = movePiece(base, lamp.id, lamp.at, { season: 'summer' }, [16, 0]);
+    const moved = movePiece(base, lamp.id, lamp.at, { season: 'summer' }, [nx + 16, ny]);
     const o = moved.objects.find((x) => x.id === lamp.id)!;
     expect(pixelsOf(o, 'summer')[0] - pixelsOf(o, 'winter')[0]).toBe(16);
     const lightIn = (s: string) => inSeason(moved, s).lights!.find((l) => l.of === lamp.id)!.at[0];
     expect(lightIn('summer') - lightIn('winter')).toBeCloseTo(0.5);
     expect(validateMapSeasons(S, { ...streetMap, ...moved }, raw.catalog)).toEqual([]);
-    expect(movePiece(moved, lamp.id, lamp.at, { season: 'summer' })).toEqual(base);
+    expect(movePiece(moved, lamp.id, lamp.at, { season: 'summer' }, [nx, ny])).toEqual(base);
   });
 
   it('ajuste grande demais não passa, e passagem apertada conta como fechada', () => {
@@ -320,7 +325,7 @@ describe('salvar no JSON', () => {
   it('recusa sobreposição, cena desconhecida, arquivo mudado e campo que não é da peça', () => {
     const { files, pack, store } = memory();
     const original = store.get('data/maps/street.json');
-    const over = movePiece(base, 'obj.bench', at(base, 'obj.tree')!, { all: true });
+    const over = movePiece(base, 'obj.bench', at(base, 'obj.lamp_1')!, { all: true });
     expect(save([pack('street', over)], files, raw).ok).toBe(false);
     expect(save([{ ...pack('street', base), id: '../package' }], files, raw).ok).toBe(false);
     expect(save([{ ...pack('street', base), hash: 'velho' }], files, raw)).toMatchObject({ ok: false, conflict: ['Rua'] });

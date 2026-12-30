@@ -1683,17 +1683,24 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - A primeira e a última coluna são só parede. No mercado, as janelas foram para os lados da prateleira pet. Na clínica, as janelas e as plantas das pontas vieram para dentro.
 - O `margin` do mapa agora vale para a câmera de qualquer lugar, não só do café. A clínica cabe inteira na tela.
 
-## 347. Praça com acabamento: chão calmo, sol, plantas e água em movimento (30/12/2026)
+## 347. Calçada da rua com duas fileiras (30/12/2026)
+
+- Pedido dela: alongar um pouco a calçada. Entrou uma fileira entre as lojas e o meio-fio: a rua tem 12 linhas em vez de 11.
+- Portas, moradores, chegadas de gatos e pedidos ficaram nas mesmas posições: a linha 9, por onde todos andam, era o meio-fio e virou calçada. A van e o ônibus seguem a borda de baixo do mapa.
+- A rua ficou 24 px mais alta que a tela: a câmera sobe e desce um pouco, e com a personagem embaixo as pontas dos telhados saem da vista.
+- Os testes do editor não supõem mais onde as peças estão: a rua é arrumada por ela.
+
+## 348. Praça com acabamento: chão calmo, sol, plantas e água em movimento (30/12/2026)
 
 - Queixa dela: os cenários causam estranhamento, com as peças desconectadas; referência, Witchbrook. O ângulo do jogo não muda; o que se busca é a densidade, a luz e o chão calmo.
 - **Chão:** pintado numa imagem só, com menos contraste que os objetos, manchas largas de luz e dois anéis de laje em volta do chafariz. A grama entra na beira da pedra, com tufos.
 - **Sol:** a sombra de tudo o que fica em pé, e de quem anda, cai para o mesmo lado. Some à noite e enfraquece com chuva e neve.
-- **Plantas no pé das peças:** cada uma encostada numa peça (`of`), para acompanhá-la no editor de cena. Não bloqueiam a passagem. Começaram como arbustos feitos por código e viraram as plantas da decisão 348.
+- **Plantas no pé das peças:** cada uma encostada numa peça (`of`), para acompanhá-la no editor de cena. Não bloqueiam a passagem. Começaram como arbustos feitos por código e viraram as plantas da decisão 349.
 - **Chafariz:** a água é animada por código em cima do desenho dele: fios que caem, jato com gotas, ondas e reflexos. Vale para qualquer mapa que use a peça.
 - **Luz dos postes da praça:** desceu uma célula; estava acima da lâmpada.
-- Nenhuma arte gerada. Dados em `data/scenery.json`. A rua e o jardim vieram depois (decisão 349).
+- Nenhuma arte gerada. Dados em `data/scenery.json`. A rua e o jardim vieram depois (decisão 350).
 
-## 348. Plantas naturais e árvores altas em canteiro redondo (30/12/2026)
+## 349. Plantas naturais e árvores altas em canteiro redondo (30/12/2026)
 
 - Pedido dela: plantas sem vaso e árvores bem altas de formatos diferentes para a rua. **Nada em diagonal:** tudo visto de frente e um pouco de cima, como o chafariz. Verdes diferentes entre si, para ficar orgânico.
 - 32 peças, 84 gerações no PixelLab: 16 plantas pequenas (até 1x1), 8 médias (2x2), 6 árvores altas (3x4, o dobro de uma pessoa) e 2 canteiros baixos (montados com as plantas, sem gerar). As árvores usam como molde o canteiro de pedra da praça.
@@ -1701,17 +1708,17 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Nomes `prop_planta_*` e `prop_arvore_alta_*`: mudam com a estação na rua e na praça. Capins, flores e folhagens não fecham o caminho; arbustos, pedra, canteiros e árvores fecham.
 - As plantas da praça entraram no lugar dos arbustos feitos por código. As árvores altas não foram postas em mapa nenhum: o lugar delas é escolha dela.
 
-## 349. O acabamento da praça na rua e no jardim (30/12/2026)
+## 350. O acabamento da praça na rua e no jardim (30/12/2026)
 
-- Pedido dela: o mesmo acabamento da praça na rua e no quintal, sem gerar arte. Usa as plantas da decisão 348.
+- Pedido dela: o mesmo acabamento da praça na rua e no quintal, sem gerar arte. Usa as plantas da decisão 349.
 - **Rua:** o chão ganha luz suave (da calçada para baixo) e a sombra de tudo cai para o mesmo lado. As fachadas não jogam sombra. Canteiros baixos de terra, com beirada de pedra, encostam nas casas e deixam as portas livres. O café velho tem só mato no pé da parede; o mercado fica sem canteiro.
 - **Jardim:** só depois de reformado. Gramado com menos contraste, manchas de luz e tufos, e um canteiro ao longo das duas sebes. Ela mobilia esse lugar: os tufos são pintados no chão, e as plantas da sebe da direita somem quando há um móvel na célula.
 - A luz quente do canto não entra no salão: o quintal fica dentro do mapa do café.
 - No inverno as flores saem, a terra fica coberta de neve e os arbustos usam a versão com neve.
 
-## 350. Árvores de rua da altura das casas (30/12/2026)
+## 351. Árvores de rua da altura das casas (30/12/2026)
 
-- Queixa dela: as árvores "grandes" (3x3) e as "altas" (3x4, decisão 348) ficam pequenas perto das casas, que têm 8 tiles. As altas tinham sido medidas pela pessoa, e não pelas fachadas.
+- Queixa dela: as árvores "grandes" (3x3) e as "altas" (3x4, decisão 349) ficam pequenas perto das casas, que têm 8 tiles. As altas tinham sido medidas pela pessoa, e não pelas fachadas.
 - Medidas dela: tronco fino, com no máximo 1 tile de largura contando a base média; 2 a 3 tiles de tronco livre antes da copa; copa de 2 a 4 tiles; canteiro só do tamanho do pé. Assimétricas, "menos perfeitinhas".
 - 6 peças de 7 tiles de altura (`prop_arvore_rua_*`: copada, aberta, estreita, inclinada, dupla e caída), 90 gerações no PixelLab. O tronco da copada foi alongado por código, e os verdes, o espelho e o canteiro de 1 tile também são por código.
 - Estações por código: primavera com verdes claros, uma rosa e uma lilás; outono laranja, vermelho e dourado; inverno com neve.

@@ -1,4 +1,4 @@
-// Acabamento das cenas ao ar livre (decisão 347): o chão pintado numa imagem só, os tufos e plantas, a sombra que o sol
+// Acabamento das cenas ao ar livre (decisão 348): o chão pintado numa imagem só, os tufos e plantas, a sombra que o sol
 // joga (das peças, numa imagem; de quem anda, o próprio desenho inclinado), a luz quente do canto e a água do chafariz.
 // As contas são do núcleo (src/core/scenery.ts e fountain.ts); os números, de data/scenery.json.
 import Phaser from 'phaser';

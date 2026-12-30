@@ -4,15 +4,15 @@
   "tileSize": 32,
   "size": {
     "cols": 44,
-    "rows": 11
+    "rows": 12
   },
   "background": "#a9d4ea",
   "lighting": "outdoor",
   "lights": [
-    { "at": [4, 7.2], "of": "obj.lamp_1", "radius": 46, "color": "#ffe2a0" },
-    { "at": [14, 7.2], "of": "obj.lamp_2", "radius": 46, "color": "#ffe2a0" },
-    { "at": [19, 7.2], "of": "obj.lamp_3", "radius": 46, "color": "#ffe2a0" },
-    { "at": [30, 7.2], "of": "obj.lamp_4", "radius": 46, "color": "#ffe2a0" },
+    { "at": [4, 5.7], "of": "obj.lamp_1", "radius": 46, "color": "#ffe2a0" },
+    { "at": [14, 5.7], "of": "obj.lamp_2", "radius": 46, "color": "#ffe2a0" },
+    { "at": [26, 5.7], "of": "obj.lamp_3", "radius": 46, "color": "#ffe2a0" },
+    { "at": [36, 5.7], "of": "obj.lamp_4", "radius": 46, "color": "#ffe2a0" },
     { "at": [3.1, 5.2], "of": "obj.facade_house_a", "radius": 30, "color": "#ffd59a" },
     { "at": [11.6, 5.1], "of": "obj.facade_house_b", "radius": 30, "color": "#ffd59a" },
     { "at": [6.2, 5.5], "of": "obj.facade_furniture", "radius": 28, "color": "#ffd59a" },
@@ -43,10 +43,12 @@
       "............................................",
       "............................................",
       "ABAABABAABABAABABAABABAABABAABBABAABABAABABA",
+      "BABABAABABBABABAABABAABBABABAABABAABABBABAAB",
       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
       "DDEDEDDEDEDDEDEDDEDEDDEDEDDEDEEDDEDEDDEDEDDE"
     ],
     "walls": [
+      "............................................",
       "............................................",
       "............................................",
       "............................................",
@@ -69,6 +71,7 @@
       "............................................",
       "............................................",
       "abaababaababaababaababaababaabbabaababaababa",
+      "bababaababbababaababaabbababaababaababbabaab",
       "cccccccccccccccccccccccccccccccccccccccccccc",
       "ddededdededdededdededdededdedeeddededdededde"
     ]
@@ -80,33 +83,30 @@
     { "id": "obj.facade_cafe", "tile": "facade_loja_velha", "at": [14, 0], "overlay": "snow_facade_loja_velha" },
     { "id": "obj.facade_market", "tile": "facade_mercado", "at": [19, 0], "overlay": "snow_facade_mercado" },
     { "id": "obj.facade_house_c", "tile": "facade_casa_c", "at": [26, 0], "overlay": "snow_facade_casa_c" },
-    { "id": "obj.lamp_1", "tile": "prop_poste", "at": [3, 6], "overlay": "snow_prop_poste" },
-    { "id": "obj.lamp_2", "tile": "prop_poste", "at": [13, 6], "overlay": "snow_prop_poste" },
-    { "id": "obj.lamp_3", "tile": "prop_poste", "at": [18, 6], "overlay": "snow_prop_poste" },
-    { "id": "obj.lamp_4", "tile": "prop_poste", "at": [29, 6], "overlay": "snow_prop_poste" },
-    { "id": "obj.bench", "tile": "prop_banco", "at": [5, 7], "overlay": "snow_prop_banco" },
-    { "id": "obj.planter", "tile": "prop_vaso_planta", "at": [9, 8], "overlay": "snow_prop_vaso_planta" },
-    { "id": "obj.mailbox", "tile": "prop_caixa_correio", "at": [1, 8], "overlay": "snow_prop_caixa_correio" },
-    { "id": "obj.tree", "tile": "prop_arvore", "at": [11, 6], "overlay": "snow_prop_arvore" },
+    { "id": "obj.lamp_1", "tile": "prop_poste", "at": [3, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
+    { "id": "obj.lamp_2", "tile": "prop_poste", "at": [13, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
+    { "id": "obj.lamp_3", "tile": "prop_poste", "at": [25, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
+    { "id": "obj.lamp_4", "tile": "prop_poste", "at": [35, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
+    { "id": "obj.bench", "tile": "prop_banco", "at": [5, 7], "overlay": "snow_prop_banco", "nudge": [16, 0] },
+    { "id": "obj.mailbox", "tile": "prop_caixa_correio", "at": [0, 7], "overlay": "snow_prop_caixa_correio", "nudge": [0, 16] },
     { "id": "obj.chalkboard", "tile": "prop_lousa_cafe", "at": [16, 7], "overlay": "snow_prop_lousa_cafe", "when": { "all": [{ "business": "inaugurated" }, { "received": "item.cafe_sign" }] } },
-    { "id": "obj.crate_apples", "tile": "prop_caixote_macas", "at": [20, 8], "overlay": "snow_prop_caixote_macas" },
-    { "id": "obj.crate_oranges", "tile": "prop_caixote_laranjas", "at": [21, 8], "overlay": "snow_prop_caixote_laranjas" },
     { "id": "obj.christmas_tree", "tile": "prop_abeto_natal", "at": [22, 7], "overlay": "snow_prop_abeto_natal" },
-    { "id": "obj.bin", "tile": "prop_lixeira", "at": [23, 8], "overlay": "snow_prop_lixeira" },
+    { "id": "obj.bin", "tile": "prop_lixeira", "at": [19, 7], "overlay": "snow_prop_lixeira", "nudge": [0, 16] },
     { "id": "obj.snow_pile_1", "tile": "snow_monte_neve", "at": [2, 9] },
-    { "id": "obj.season_deco_a", "tile": "prop_enfeite_a", "at": [0, 8], "overlay": "snow_prop_enfeite_a" },
-    { "id": "obj.season_deco_b", "tile": "prop_enfeite_b", "at": [27, 8], "overlay": "snow_prop_enfeite_b" },
-    { "id": "obj.season_deco_c", "tile": "prop_enfeite_c", "at": [32, 8], "overlay": "snow_prop_enfeite_c" },
-    { "id": "obj.season_deco_d", "tile": "prop_enfeite_d", "at": [34, 8], "overlay": "snow_prop_enfeite_d" },
     { "id": "obj.snow_pile_2", "tile": "snow_monte_neve", "at": [12, 9] },
     { "id": "obj.snow_pile_3", "tile": "snow_monte_neve", "at": [35, 9] },
     { "id": "obj.facade_vet", "tile": "facade_veterinaria", "at": [30, 0], "overlay": "snow_facade_veterinaria" },
     { "id": "obj.facade_alley", "tile": "facade_beco", "at": [36, 0], "overlay": "snow_facade_beco" },
     { "id": "obj.facade_praca", "tile": "facade_praca", "at": [40, 0], "overlay": "snow_facade_praca" },
-    { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [39, 7] }
+    { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [40, 7], "nudge": [0, 16] },
+    { "id": "obj.street_market_caixote_melancias_myangj75", "tile": "market_caixote_melancias", "at": [19, 8], "seasons": ["winter"] },
+    { "id": "obj.street_yard_arvore_myapd9o1", "tile": "yard_arvore", "at": [8, 5], "nudge": [0, 16] },
+    { "id": "obj.street_prop_vaso_planta_myapdsqo", "tile": "prop_vaso_planta", "at": [11, 7], "overlay": "snow_prop_vaso_planta", "seasons": ["winter", "autumn"], "nudge": [16, 16] },
+    { "id": "obj.street_prop_arvore_fina_myapfeli", "tile": "prop_arvore_fina", "at": [29, 5], "nudge": [16, 16] },
+    { "id": "obj.street_prop_arvore_fina_myapfhsj", "tile": "prop_arvore_fina", "at": [20, 5], "nudge": [-16, 16] }
   ],
   "signs": [
-    { "id": "sign.furniture", "text": "MÓVEIS", "tiles": ["facade_loja_moveis"], "at": [158, 274], "size": 2, "ink": [252, 238, 212], "shadow": [70, 36, 24] },
+    { "id": "sign.furniture", "text": "MÓVEIS", "tiles": ["facade_loja_moveis"], "at": [158, 269], "size": 2, "ink": [252, 238, 212], "shadow": [70, 36, 24] },
     { "id": "sign.cafe", "text": "CAFÉ", "tiles": ["facade_loja_menta", "facade_loja_rosa", "facade_loja_ceu"], "at": [137, 269], "size": 2, "ink": [250, 240, 214], "shadow": [34, 52, 44] },
     { "id": "sign.market", "text": "MERCADO", "tiles": ["facade_mercado"], "at": [161, 272], "size": 3, "ink": [200, 52, 70], "shadow": [250, 226, 214] },
     { "id": "sign.vet", "text": "VETERINÁRIA", "tiles": ["facade_veterinaria"], "at": [103, 267], "size": 2, "ink": [70, 120, 84], "shadow": [236, 218, 204] },
@@ -119,7 +119,7 @@
     { "id": "int.hours_cafe", "of": "obj.facade_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
     { "id": "int.hours_market", "of": "obj.facade_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
     { "id": "int.hours_vet", "of": "obj.facade_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
-    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [39, 8], "reach": 1, "action": { "bus": true } }
+    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [40, 8], "reach": 1, "action": { "bus": true } }
   ],
   "doors": [
     {
@@ -148,6 +148,7 @@
     { "id": "door.street_praca_a", "at": [41, 8], "to": "map.praca", "direction": "up", "spawn": [15, 14], "facing": "up" },
     { "id": "door.street_praca_b", "at": [42, 8], "to": "map.praca", "direction": "up", "spawn": [15, 14], "facing": "up" },
     { "id": "door.street_praca_c", "at": [43, 9], "to": "map.praca", "direction": "right", "spawn": [15, 14], "facing": "up" },
-    { "id": "door.street_praca_d", "at": [43, 10], "to": "map.praca", "direction": "right", "spawn": [15, 14], "facing": "up" }
+    { "id": "door.street_praca_d", "at": [43, 10], "to": "map.praca", "direction": "right", "spawn": [15, 14], "facing": "up" },
+    { "id": "door.street_praca_e", "at": [43, 11], "to": "map.praca", "direction": "right", "spawn": [15, 14], "facing": "up" }
   ]
 }

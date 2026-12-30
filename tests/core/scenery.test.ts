@@ -96,7 +96,10 @@ describe('acabamento das cenas ao ar livre', () => {
   it('as árvores de rua têm a altura das casas, existem nas 4 estações e só o pé delas fecha o caminho', () => {
     const names = Object.keys(catalog.tiles).filter((n) => n.startsWith('prop_arvore_rua_'));
     expect(names).toHaveLength(6);
-    const street = content.maps['map.street']!;
+    // Só as fachadas, um banco e um poste: a rua de verdade é arrumada no editor de cena.
+    const real = content.maps['map.street']!;
+    const props = [{ id: 'obj.t_bench', tile: 'prop_banco', at: [5, 7] as [number, number] }, { id: 'obj.t_lamp', tile: 'prop_poste', at: [13, 6] as [number, number] }];
+    const street = { ...real, interactables: [], lights: [], objects: [...real.objects.filter((o) => o.tile.startsWith('facade_')), ...props] };
     const before = solidGrid(street, catalog);
     for (const n of names) {
       const def = catalog.tiles[n]!;
@@ -110,7 +113,7 @@ describe('acabamento das cenas ao ar livre', () => {
       const changed = solidGrid(map, catalog).flatMap((line, r) => line.flatMap((v, c) => (v !== before[r]![c] ? [`${c},${r}`] : [])));
       expect(changed, n).toEqual(['7,8']);
       // Em cima do poste, não.
-      expect(validateMap({ ...map, objects: [...street.objects, { id: 'obj.t', tile: n, at: [13 - foot, 2] }] }, catalog).join()).toContain('obj.lamp_2');
+      expect(validateMap({ ...map, objects: [...street.objects, { id: 'obj.t', tile: n, at: [13 - foot, 2] }] }, catalog).join()).toContain('obj.t_lamp');
     }
   });
 

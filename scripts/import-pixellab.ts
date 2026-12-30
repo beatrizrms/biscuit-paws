@@ -1043,7 +1043,7 @@ const SHEETS: Sheet[] = [
     },
   },
   {
-    // Plantas naturais (sem vaso) e árvores altas em canteiro redondo (PixelLab, assets/_pixellab/natureza; decisão 348), para
+    // Plantas naturais (sem vaso) e árvores altas em canteiro redondo (PixelLab, assets/_pixellab/natureza; decisão 349), para
     // a rua e a praça: prop_ muda com a estação. A arte é a do verão; as outras saem dela por código.
     image: 'public/assets/env/street/tile_pixellab_natureza.png',
     pieces: 'data/tilesets/pixellab_natureza.json',
@@ -1052,7 +1052,7 @@ const SHEETS: Sheet[] = [
     layout: { ...naturePieces() },
   },
   {
-    // Árvores de rua, da altura das casas (PixelLab, assets/_pixellab/arvores_rua; decisão 350): tronco fino, copa
+    // Árvores de rua, da altura das casas (PixelLab, assets/_pixellab/arvores_rua; decisão 351): tronco fino, copa
     // torta e canteiro justo. O pé fica no meio da peça, na célula da `base` (data/tilesets.json).
     image: 'public/assets/env/street/tile_pixellab_arvores_rua.png',
     pieces: 'data/tilesets/pixellab_arvores_rua.json',
