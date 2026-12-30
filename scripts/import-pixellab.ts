@@ -750,6 +750,16 @@ const SHEETS: Sheet[] = [
     },
   },
   {
+    // Peças novas das pendências de dezembro (nomes que não existiam): a foto do seu Antônio com os gatos (parede).
+    image: 'public/assets/objects/pixellab/tile_pixellab_pendentes.png',
+    pieces: 'data/tilesets/pixellab_pendentes.json',
+    columns: 4,
+    auto: true,
+    layout: {
+      decor_foto_antonio: { file: 'pendentes_dez/foto_antonio.png', w: 1, h: 1, dy: 1 },
+    },
+  },
+  {
     // Ponto de ônibus e inauguração (cartaz e fita): trocam os provisórios ph_* de placeholders_extra.
     image: 'public/assets/objects/pixellab/tile_pixellab_inauguracao.png',
     pieces: 'data/tilesets/pixellab_inauguracao.json',
@@ -2504,7 +2514,7 @@ const OUTLINE_ADD = new Set([
  */
 const SELF_OUTLINE_SHEETS = new Set([
   'pixellab_lote01', 'pixellab_cafe', 'pixellab_cafe_cores', 'pixellab_mesas', 'pixellab_comodos', 'pixellab_comodos_portas',
-  'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
+  'pixellab_feira', 'pixellab_inauguracao', 'pixellab_pendentes', 'pixellab_pet', 'pixellab_eletro', 'pixellab_quarto', 'pixellab_decor', 'equipamentos', 'cafeteira', 'pia',
   'pixellab_market', 'pixellab_market_novos', 'pixellab_vet', 'pixellab_vet_novos', 'pixellab_quintal', 'pixellab_quintal_novos',
   'pixellab_jardim', 'pixellab_beco', 'pixellab_praca_neve', 'pixellab_rua_objetos', 'pixellab_rua_enfeites',
 ]);
@@ -2666,6 +2676,9 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
     ...(['sinal_tesoura', 'sinal_termometro', 'sinal_microbio'] as const).map((name) => ({ name, file: `${SRC}/icones_extra/${name}.png` })),
     // Bandeja de frente (Pro Flash 64x64, a bandeja diagonal como estilo): nas mãos, de frente e de costas.
     { name: 'bandeja_frente', file: `${SRC}/icones_extra/bandeja_frente.png` },
+    // Pendências de dezembro (pendentes_dez/escolhas.json): a lata de receitas e o pão do seu Antônio e a mistura
+    // para chocolate quente.
+    ...(['lata_receitas', 'pao_antonio', 'chocolate_quente_mix'] as const).map((name) => ({ name, file: `${SRC}/pendentes_dez/${name}.png` })),
   ];
   const cols = 8;
   const out = new PNG({ width: cols * TS, height: Math.ceil(names.length / cols) * TS });
@@ -2919,4 +2932,48 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
     writeFileSync(`${dir}/ui_${f}.png`, PNG.sync.write(f === 'emote_heart' ? flatOutline(png, BUBBLE_BROWN, { max: 90, border: true }) : png));
   }
   console.log(`${dir}: clima, brilho e coração`);
+}
+
+// ---------- Pendências de dezembro: peças soltas (pendentes_dez/escolhas.json) ----------
+// Carrinho do Market no losango de atalhos (32 x 32, como os outros atalhos), balão "Fuzzzz!" da confiança (64 x 32),
+// chuva e neve desenhadas à mão (brancas: o jogo tinge pela cor do clima; meia escala) e o ícone do app: a xícara com o
+// gatinho sobre um disco rosa, em 512 (4x) e 180 (o apple-touch-icon: fundo rosa cheio, a arte em 1x no meio).
+if (existsSync(`${SRC}/pendentes_dez/escolhas.json`)) {
+  const P = `${SRC}/pendentes_dez`;
+  const copy = (from: string, to: string) => {
+    mkdirSync(to.slice(0, to.lastIndexOf('/')), { recursive: true });
+    writeFileSync(to, PNG.sync.write(readPng(`${P}/${from}`)));
+  };
+  copy('carrinho_market.png', 'public/assets/ui/quick/market.png');
+  writeFileSync('public/assets/minigames/trust/hiss_bubble.png', PNG.sync.write(flatOutline(readPng(`${P}/balao_fuzz.png`), BUBBLE_BROWN)));
+  copy('chuva.png', 'public/assets/fx/weather_rain.png');
+  copy('neve.png', 'public/assets/fx/weather_snow.png');
+  const PINK_BG = [244, 198, 200] as const;
+  const art = readPng(`${P}/icone_app.png`);
+  /** A arte sobre o fundo: `disc` (círculo do tamanho da arte) ou o quadrado cheio, ampliada `scale` vezes e centrada. */
+  const appIcon = (size: number, scale: number, disc: boolean) => {
+    const out = new PNG({ width: size, height: size });
+    const off = (size - art.width * scale) / 2;
+    const r = art.width / 2;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const ax = Math.floor((x - off) / scale), ay = Math.floor((y - off) / scale);
+      const inArt = ax >= 0 && ay >= 0 && ax < art.width && ay < art.height;
+      const bg = disc ? inArt && (ax + 0.5 - r) ** 2 + (ay + 0.5 - r) ** 2 <= (r - 0.5) ** 2 : true;
+      const i = (y * size + x) * 4;
+      let [R, G, B, A] = bg ? [PINK_BG[0], PINK_BG[1], PINK_BG[2], 255] : [0, 0, 0, 0];
+      if (inArt) {
+        const s = (ay * art.width + ax) * 4, a = art.data[s + 3]! / 255;
+        if (a > 0) {
+          R = Math.round(art.data[s]! * a + R * (1 - a)); G = Math.round(art.data[s + 1]! * a + G * (1 - a)); B = Math.round(art.data[s + 2]! * a + B * (1 - a));
+          A = Math.max(A, Math.round(a * 255));
+        }
+      }
+      out.data[i] = R; out.data[i + 1] = G; out.data[i + 2] = B; out.data[i + 3] = A;
+    }
+    return out;
+  };
+  mkdirSync('public/assets/ui/app', { recursive: true });
+  writeFileSync('public/assets/ui/app/app_icon_512.png', PNG.sync.write(appIcon(512, 4, true)));
+  writeFileSync('public/assets/ui/app/app_icon_180.png', PNG.sync.write(appIcon(180, 1, false)));
+  console.log('pendências de dezembro: carrinho do Market, balão Fuzzzz!, chuva, neve e ícone do app (512 e 180)');
 }

@@ -788,6 +788,21 @@
       "col": 4,
       "row": 18,
       "sheet": "pixellab"
+    },
+    "lata_receitas": {
+      "col": 5,
+      "row": 18,
+      "sheet": "pixellab"
+    },
+    "pao_antonio": {
+      "col": 6,
+      "row": 18,
+      "sheet": "pixellab"
+    },
+    "chocolate_quente_mix": {
+      "col": 7,
+      "row": 18,
+      "sheet": "pixellab"
     }
   },
   "sheets": {

@@ -11,9 +11,15 @@ import { actionIconSvg, type ActionIcon } from './actionIcons';
 export type QuickOpens = (typeof controls.quickMenu)[QuickSlot]['opens'];
 
 const SLOTS: QuickSlot[] = ['up', 'left', 'right', 'down'];
-/** A arte de cada atalho (PixelLab, 32 x 32: assets/_pixellab/atalhos). O Market não tem: o carrinho desenhado por código. */
-const ART: Partial<Record<QuickOpens, string>> = { phone: 'assets/ui/quick/phone.png', backpack: 'assets/ui/quick/backpack.png', menuBoard: 'assets/ui/quick/menuBoard.png', goals: 'assets/ui/quick/goals.png' };
-/** PLACEHOLDER(arte): o carrinho do Market, se ele for para o losango. */
+/** A arte de cada atalho (PixelLab, 32 x 32: assets/_pixellab/atalhos; o carrinho do Market em pendentes_dez). */
+const ART: Partial<Record<QuickOpens, string>> = {
+  phone: 'assets/ui/quick/phone.png',
+  backpack: 'assets/ui/quick/backpack.png',
+  menuBoard: 'assets/ui/quick/menuBoard.png',
+  goals: 'assets/ui/quick/goals.png',
+  market: 'assets/ui/quick/market.png',
+};
+/** Atalho sem arte: um ícone desenhado por código. */
 const ICON: Partial<Record<QuickOpens, ActionIcon>> = { market: 'cart' };
 const KEY_DIR: Record<string, QuickSlot> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',

@@ -15,11 +15,13 @@ import { catAnim, CatSprite, catScale, catTexture } from '../entities/Cat';
 import { Player } from '../entities/Player';
 import { services } from '../services';
 import { addTileImage } from '../tileArt';
-import { ART_SCALE, CHASE, ensurePlaceholders, loadSheets } from './assets';
+import { ART_SCALE, CHASE, ensurePlaceholders, loadSheets, TRUST } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
 
 export const TRUST_SCENE = 'MiniGame.trust';
+/** Largura da parte lisa de dentro do balão espetado (px da arte de 64): o texto mais largo que isso amplia o balão. */
+const HISS_INSIDE_W = 50;
 
 /** Largura da barra de confiança em cima do gato (px lógicos). */
 const BAR_W = 40;
@@ -55,11 +57,11 @@ export class TrustScene extends MiniGameScene {
   }
 
   preload(): void {
-    loadSheets(this, [CHASE.alerts]);
+    loadSheets(this, [CHASE.alerts, TRUST.hiss]);
   }
 
   protected buildGame(): void {
-    ensurePlaceholders(this, [CHASE.alerts]);
+    const missing = ensurePlaceholders(this, [CHASE.alerts, TRUST.hiss]);
     const def = this.def;
     this.p = paramsOf<TrustParams>(content.minigames, 'trust', this.launch.params.difficulty);
     // O petisco da missão (params.itemId) vale um a mais que os da dificuldade.
@@ -99,13 +101,15 @@ export class TrustScene extends MiniGameScene {
 
     this.bar = this.add.graphics().setDepth(1e5);
     this.alertIcon = this.add.image(this.catX, feet - 30, CHASE.alerts.key, 0).setScale(ART_SCALE).setDepth(1e5).setVisible(false);
-    // PLACEHOLDER(arte): balão "Fuzzzz!" desenhado por código. O bufando (costas arqueadas) só existe nas folhas de 64 px
-    // (startle_left); nas do Cosy Cats ele treme e fica avermelhado (lista na memória: assets-pendentes).
+    // Balão "Fuzzzz!": o espetado do PixelLab (TRUST.hiss) com o texto por cima; sem a arte, um balão redondo por código.
+    // O bufando (costas arqueadas) só existe nas folhas de 64 px (startle_left); nas do Cosy Cats ele treme e fica avermelhado.
     const hissText = this.add
       .text(0, 0, uiText.minigames.trust.hiss, { fontFamily: FONT, fontSize: '8px', color: '#d9475d', resolution: 4 })
       .setOrigin(0.5);
     const bw = Math.ceil(hissText.width) + 10; // o balão acompanha o texto
-    const bubbleBg = this.add.graphics().fillStyle(0xfff4e0, 1).fillRoundedRect(-bw / 2, -7, bw, 14, 5).lineStyle(1, 0x3b2a32, 1).strokeRoundedRect(-bw / 2, -7, bw, 14, 5);
+    const bubbleBg = missing.includes(TRUST.hiss.key)
+      ? this.add.graphics().fillStyle(0xfff4e0, 1).fillRoundedRect(-bw / 2, -7, bw, 14, 5).lineStyle(1, 0x3b2a32, 1).strokeRoundedRect(-bw / 2, -7, bw, 14, 5)
+      : this.add.image(0, 0, TRUST.hiss.key, 0).setScale(Math.max(ART_SCALE, (hissText.width + 4) / HISS_INSIDE_W));
     // Na pose de estranhar o rabo eriçado sobe: o balão vai mais para cima e para o lado.
     this.hissBubble = this.add.container(this.catX + (this.startle ? 20 : 14), feet - (this.startle ? 44 : 34), [bubbleBg, hissText]).setDepth(1e5).setVisible(false);
 

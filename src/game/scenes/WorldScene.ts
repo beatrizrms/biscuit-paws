@@ -3621,7 +3621,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         this.arrivalActors.push(this.parcelImage(PARCEL_PILE_SCALE).setPosition((at[0] + 0.5) * ts, bottom).setDepth(ySortDepth(bottom)));
       }
       if (who.trail) {
-        // PLACEHOLDER(arte): pegadas desenhadas por código (ph_footprints).
+        // As pegadas (ph_footprints: a arte do PixelLab, provisorios/obj_2, troca o desenho por código pelo nome).
         const def = this.session.content.catalog.tiles['ph_footprints'];
         if (def) for (const [c, r] of this.session.arrivals.trailNow()) this.arrivalActors.push(addTileImage(this, c * ts, r * ts, def.sheet, frameOf(this.session.content.catalog, def)).setDepth(1));
         this.arrivalTrailKey = this.session.arrivals.trailNow().length;

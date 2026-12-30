@@ -50,8 +50,11 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(npcTexture(npc.id), npc.sheet, { frameWidth: npc.frameWidth, frameHeight: npc.frameHeight });
     }
     this.load.image('broom', broom.image);
-    // Folha do clima de vento (arte de 64 px; sem ela, o WeatherLayer desenha uma).
+    // Partículas do clima (arte de 64 px: a folha do vento, o risco da chuva e o floco de neve; sem elas, o WeatherLayer
+    // desenha as suas).
     this.load.image('weather-leaf', 'assets/fx/weather_leaf.png');
+    this.load.image('weather-streak', 'assets/fx/weather_rain.png');
+    this.load.image('weather-flake', 'assets/fx/weather_snow.png');
     this.load.image('broom_hold', broom.hold.image);
     this.load.image('emotes', emotes.image);
     for (const [name, path] of Object.entries(emotes.hd ?? {})) this.load.image(`emote_hd:${name}`, path);

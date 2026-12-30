@@ -1,8 +1,8 @@
 // Clima na tela: chuva, neve e folhas ao vento caindo por cima das áreas ao ar livre (a rua inteira; no café, só o
 // quintal). O clima do dia vem do núcleo (session.weather) e as partículas de data/seasons.json: weatherFx. Só desenha.
-// A folha é arte do PixelLab (public/assets/fx/weather_leaf.png, 64 px: meia escala; carregada no BootScene como
-// weather-leaf). PLACEHOLDER(arte): o risco da chuva e o floco são desenhados por código (texturas weather-*), e a folha
-// também, quando a arte não carregou.
+// As partículas têm arte de 64 px (meia escala), carregada no BootScene: a folha do PixelLab (weather-leaf) e o risco da
+// chuva e o floco, desenhados à mão em branco (weather-streak, weather-flake; o tint dá a cor do clima). Quando a arte
+// não carregou, os desenhos de SHAPES entram no lugar.
 import Phaser from 'phaser';
 import type { WeatherFx, WeatherParticle } from '../core/calendar';
 import { hexToRgb, rgbToHex } from '../core/time';

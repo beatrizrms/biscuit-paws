@@ -1425,6 +1425,24 @@ Consequência:
 - Save: `stats.totals.recipes` conta as receitas servidas a partir de agora, sem mudar a versão. Saves antigos começam do zero.
 - Arte ainda pendente (`PLACEHOLDER(arte)`): a lata usa o ícone da lata de chá, a foto usa o quadro de gatinho e o pão usa o ícone do pão.
 
+## 318. Pendências de arte trocadas (dez/2026)
+
+Motivo: a lista do `grep "PLACEHOLDER(arte)"` e das peças provisórias (plano em `assets/_pixellab/PLANO_PENDENTES_2026-12.md`). Cada passo foi aprovado por ela: 3 passos, 53 gerações do Pro Flash, 1 imagem por item, com o pote do lote 01 como estilo (o balão, com os alertas do Gato em fuga). Peças e escolhas em `assets/_pixellab/pendentes_dez/` (`escolhas.json`).
+
+Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos ícones e na foto):
+- `npm run pixellab` leva tudo para `public/assets`:
+  - Ícones da folha de 64 px: `lata_receitas` (`item.antonio_recipe_tin`), `pao_antonio` (`recipe.antonio_bread`) e `chocolate_quente_mix` (`item.hot_chocolate_mix`).
+  - Ponto de ônibus, cartaz e fita da inauguração: geradas também aqui, mas no jogo ficaram as de 30/12 (folha `pixellab_inauguracao`), que combinam com os postes da rua.
+  - Folha nova `pixellab_pendentes` (parede): `decor_foto_antonio`, o tile da foto do seu Antônio (`item.antonio_photo`). Ela ficou com as florzinhas no canto do quadro.
+  - Peças soltas:
+    - o carrinho do Market (`ui/quick/market.png`), pronto para quando o Market for para o losango; o desenho por código fica de reserva;
+    - o balão "Fuzzzz!" (`minigames/trust/hiss_bubble.png`), na meia escala; o balão só amplia se o texto não couber;
+    - a chuva e a neve (`fx/weather_rain.png`, `weather_snow.png`): desenhos à mão em branco, porque o jogo tinge pela cor do clima, com 1 quadro só, porque as partículas não animam.
+  - Ícone do app: a xícara com o gatinho sobre um disco rosa por código (a arte veio sem o fundo), em `ui/app/app_icon_512.png` (4x) e `app_icon_180.png` (apple-touch-icon, fundo rosa cheio). O `index.html` e o manifesto apontam para eles, e o SVG fica de reserva.
+- A neve automática do inverno (`seasons.json: snowCaps.skip`) pula o ponto de ônibus. Na placa redonda, ela cobria o desenho do ônibus.
+- Saíram os comentários `PLACEHOLDER(arte)` resolvidos ou desatualizados: pegadas, mãozinha da barra, ícones do clima e janela com galhos. Fica só a pose sentada no sofá.
+- Fica para depois: a ilustração do "Mapa da vila" (etapa B da CED) e os retratos das famílias no match de adoção (opcional).
+
 ## 319. Protagonista v2 no jogo (dez/2026)
 - A protagonista do jogo passa a ser a v2 do PixelLab (`assets/_pixellab/personagens/protagonista_v2/feminina`, o download do guarda-roupa com as edições dela no editor de pixels). `npm run mannequin` foi reescrito para montar as folhas a partir das camadas separadas:
   - **roupa** = corpo + a peça por cima;

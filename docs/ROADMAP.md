@@ -133,7 +133,9 @@ Marque as caixas conforme concluir. Cada marco precisa de print conferido, teste
 - [ ] Protagonista refeita no padrão (polimento, fase 2; depois, `npm run hands` de novo)
 - [ ] NPCs em 8 direções, com as animações agrupadas (docs/TUTORIAL_PERSONAGENS_PIXELLAB.md, a partir de 08/12)
 - [ ] Diagonais no jogo: personagem e NPCs virando para 8 direções (código; sem arte, usa a de lado)
-- [ ] Trocar os placeholders desenhados por código (`grep "PLACEHOLDER(arte)"`): chuva e neve, pegadas, balão "Fuzzzz!", pose sentada no sofá, carrinho do Market no losango, mãozinha da barra, ícones do clima, ícone da SocialVilla
+- [x] Trocar os placeholders desenhados por código: chuva e neve, pegadas, balão "Fuzzzz!", carrinho do Market, mãozinha da barra, ícones do clima, ícone da SocialVilla, ponto de ônibus, cartaz e fita da inauguração, foto e lata do seu Antônio, pão de domingo, mistura de chocolate quente e ícone do app (decisão 318)
+- [ ] Pose sentada no sofá (o último `PLACEHOLDER(arte)`) e a protagonista sentada de costas
+- [ ] Ilustração do "Mapa da vila" (280x448), quando a etapa B da CED existir
 - [ ] Interior das casas dos personagens (a sala da Dona Neusa começada no PixelLab)
 
 ## Depois

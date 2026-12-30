@@ -203,7 +203,7 @@ function pantryCabinet(): Canvas {
 }
 
 // Janela do café com a cortina aberta (2x2): o mesmo desenho serve às duas peças de reserva. window_open já é trocada
-// pela arte do PixelLab (vista limpa); PLACEHOLDER(arte): window_branches, a vista com galhos antes da limpeza do quintal.
+// pela arte do PixelLab (vista limpa); window_branches (a vista com galhos antes da limpeza do quintal) também.
 /** Janela aberta: moldura de madeira, vidro com céu claro e galhos, cortinas rosa franzidas nos cantos e o varão. */
 function windowOpen(): Canvas {
   const c = new Canvas(T * 2, T * 2);

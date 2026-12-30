@@ -1269,6 +1269,15 @@
       }
     },
     {
+      "id": "pixellab_pendentes",
+      "_comment": "PixelLab, pendências de dezembro (npm run pixellab): peças novas, com nome próprio. A foto do seu Antônio com os gatos (item.antonio_photo, parede).",
+      "image": "assets/objects/pixellab/tile_pixellab_pendentes.png",
+      "pieces": "pixellab_pendentes.json",
+      "prefix": "",
+      "layer": "wall",
+      "solid": false
+    },
+    {
       "id": "pixellab_provisorios",
       "image": "assets/objects/pixellab/tile_pixellab_provisorios.png",
       "pieces": "pixellab_provisorios.json",

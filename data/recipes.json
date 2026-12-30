@@ -328,8 +328,7 @@
     {
       "id": "recipe.antonio_bread",
       "name": "Pão do seu Antônio",
-      "icon": "pao",
-      "_art": "PLACEHOLDER(arte): ícone próprio do pão de domingo (usa o do pão)",
+      "icon": "pao_antonio",
       "batch": { "yields": 3, "name": "Assadeira do pão do seu Antônio", "icon": "assadeira_pao" },
       "display": true,
       "ingredients": {
