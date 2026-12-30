@@ -92,8 +92,8 @@ function clinicBoxTile(): { sheet: string; frame: number } | null {
 const PARCEL_PILE_STEP = 12;
 const PARCEL_HAND_SCALE = 0.36;
 const PARCEL_HAND_STEP = 9;
-/** Ajuste da caixa em relação ao ponto da mão (negativo = mais para cima): na altura dos braços, no peito. */
-const PARCEL_HAND_DROP = -2;
+/** Ajuste da caixa em relação ao ponto da mão (positivo = mais para baixo): a base nas mãos, sem cobrir o rosto. */
+const PARCEL_HAND_DROP = 5;
 
 const playerRun = playerJson.run;
 
@@ -384,6 +384,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.ui = new GameUi(uiRoot, this.session, { onPlace: (id) => this.startPlacing(id), onWait: (until) => (this.waitUntilAbs = until), onSelectArea: (s, f) => this.startAreaSelect(s, f), onPickUpgrade: () => this.startUpgradePick(), onLocateCat: (id) => this.locateCat(id), onSpeak: (npc) => this.faceTalkers(npc), sceneBusy: () => this.scripts?.isRunning() ?? false }, isDebugOn());
 
     this.player = new Player(this, 0, 0);
+    // Depois da física: o que ela segura e as sombras usam a posição deste quadro (no update, ficavam um quadro atrás).
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.followActors, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followActors, this));
     this.dayNight = new DayNightLayer(this);
     this.weatherFx = new WeatherLayer(this);
     this.fireworksFx = new FireworksLayer(this);
@@ -795,7 +798,6 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const clockPaused = this.ui.pausesClock() || this.changingMap || this.scripts.isRunning() || this.sweeping || this.usingItem;
     if (!clockPaused) this.session.tickClock((this.game.loop.delta / 1000) * (this.waitUntilAbs !== null ? WAIT_SPEED : 1));
     this.updateDayNight();
-    this.updateAmbience();
     const input = this.autoWalk
       ? this.autoWalkInput()
       : busy || this.placing || this.movePick
@@ -4197,6 +4199,13 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     (cat.body as Phaser.Physics.Arcade.Body).reset(cat.x, cat.y);
   }
 
+  /** A cada quadro, depois que a física moveu todo mundo: o que ela segura e as sombras acompanham o corpo. */
+  private followActors(): void {
+    this.placeCarried();
+    this.placeHeld();
+    this.updateAmbience();
+  }
+
   /** A cada quadro: o que ela carrega, barras de preparo, equipamentos animados e os clientes. */
   private updateService(): void {
     const st = this.session.state;
@@ -4223,7 +4232,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.player.setCarryPose(onTray || dish ? 'tray' : catId || boxes ? 'cat' : null);
       if (dish) {
         const item = this.handItemImage(dish);
-        item?.setScale(this.handScale(dish) * ((item.getData('iconScale') as number | undefined) ?? 1)).setOrigin(0.5, 1).setData('handOffset', [0, DISH_HAND_LIFT]).setData('onTray', true);
+        item?.setScale(this.handScale(dish) * ((item.getData('iconScale') as number | undefined) ?? 1)).setOrigin(0.5, 1).setData('handOffset', [0, DISH_HAND_LIFT]).setData('dish', true);
         this.handIcons = item ? [item] : [];
       } else if (onTray) {
         const hold = serviceArt.trayHold[trayView === 'front' ? 'front' : 'side'];
@@ -4256,24 +4265,6 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         else this.carriedCatSprite = this.add.sprite(0, 0, catTexture(variant), 0).setOrigin(0.5, 0.8).setScale(catScale(variant)).play(`${catTexture(variant)}-sleep`);
       }
     }
-    const dir = this.player.facingDirection();
-    // As mãos no quadro de agora (data/hand_anchors.json): o que ela segura acompanha o passo e a pose. Sem a medida
-    // (caminhada comum), o ponto fixo da direção.
-    const hand = this.player.handPoint();
-    const [ax, ay] = serviceArt.handAnchor[dir];
-    const hx = hand?.x ?? this.player.x - 16 + ax;
-    const hy = hand?.y ?? this.player.y - 64 + ay;
-    const front = this.player.depth + (dir === 'up' ? -1 : 2);
-    this.handIcons.forEach((img, i) => {
-      const off = img.getData('handOffset') as [number, number] | undefined;
-      // Bandeja e louça em cima: o meio da bandeja em relação às mãos, por direção.
-      const tray: [number, number] = img.getData('onTray') ? (hand ? serviceArt.trayOnHands[dir] : serviceArt.trayHand[dir]) : [0, 0];
-      if (off) img.setPosition(hx + tray[0] + off[0], hy + tray[1] + off[1]).setDepth(front + (i > 0 ? 0.5 : 0));
-      else img.setPosition(hx, hy - (st.tray ? 0 : i * 7)).setDepth(front);
-    });
-    // De lado as mãos ficam mais altas (no peito): o gato desce um pouco para não cobrir o rosto.
-    const side = dir === 'left' || dir === 'right';
-    this.carriedCatSprite?.setPosition(hx, hy + (side && hand ? CAT_SIDE_DROP : 0)).setDepth(front).setFlipX(dir === 'left');
     // Lavar na pia é à mão: só anda com ela em frente à pia (fora do café, também não).
     sv.setSinkAttended(this.session.atHome() && sv.sinkNear(this.playerCells()));
     if (!this.session.atHome()) return;
@@ -4334,6 +4325,29 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.updateBroken();
     this.updateSink();
     this.syncCustomers();
+  }
+
+  /** O que ela segura (louça, bandeja, gato) no ponto das mãos. */
+  private placeHeld(): void {
+    const dir = this.player.facingDirection();
+    // As mãos no quadro de agora (data/hand_anchors.json): o que ela segura acompanha o passo e a pose. Sem a medida
+    // (caminhada comum), o ponto fixo da direção.
+    const hand = this.player.handPoint();
+    const [ax, ay] = serviceArt.handAnchor[dir];
+    const hx = hand?.x ?? this.player.x - 16 + ax;
+    const hy = hand?.y ?? this.player.y - 64 + ay;
+    const front = this.player.depth + (dir === 'up' ? -1 : 2);
+    this.handIcons.forEach((img, i) => {
+      const off = img.getData('handOffset') as [number, number] | undefined;
+      // Bandeja e louça em cima: o meio da bandeja em relação às mãos, por direção.
+      // Louça sem bandeja: o pires em cima das mãos (sem o ajuste da bandeja, que é funda).
+      const tray: [number, number] = img.getData('onTray') ? (hand ? serviceArt.trayOnHands[dir] : serviceArt.trayHand[dir]) : img.getData('dish') && !hand ? serviceArt.trayHand[dir] : [0, 0];
+      if (off) img.setPosition(hx + tray[0] + off[0], hy + tray[1] + off[1]).setDepth(front + (i > 0 ? 0.5 : 0));
+      else img.setPosition(hx, hy - (this.session.state.tray ? 0 : i * 7)).setDepth(front);
+    });
+    // De lado as mãos ficam mais altas (no peito): o gato desce um pouco para não cobrir o rosto.
+    const side = dir === 'left' || dir === 'right';
+    this.carriedCatSprite?.setPosition(hx, hy + (side && hand ? CAT_SIDE_DROP : 0)).setDepth(front).setFlipX(dir === 'left');
   }
 
   /** Moedinhas que pulam de um ponto e somem (pagamento). Só visual. */
@@ -4699,6 +4713,11 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     ].slice(0, 3);
     while (this.carriedImages.length > frames.length) this.carriedImages.pop()!.destroy();
     while (this.carriedImages.length < frames.length) this.carriedImages.push(this.parcelImage(PARCEL_HAND_SCALE));
+  }
+
+  /** As caixas no ponto das mãos. */
+  private placeCarried(): void {
+    if (this.carriedImages.length === 0) return;
     const dir = this.player.facingDirection();
     const hand = this.player.handPoint();
     const [ax, ay] = serviceArt.handAnchor[dir];

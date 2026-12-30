@@ -347,7 +347,7 @@
     "up": [0, -13]
   },
   "trayOnHands": {
-    "_comment": "Bandeja (e a louça sozinha) nas mãos, com o ponto das mãos medido em cada quadro (data/hand_anchors.json, npm run hands): onde fica o meio dela em relação a esse ponto, por direção, em pixels do jogo. De lado, a ponta das mãos fica na frente: a bandeja volta um pouco para cima delas. trayHand só vale sem a medida.",
+    "_comment": "Bandeja nas mãos (a louça sozinha apoia direto no ponto delas), com o ponto das mãos medido em cada quadro (data/hand_anchors.json, npm run hands): onde fica o meio dela em relação a esse ponto, por direção, em pixels do jogo. De lado, a ponta das mãos fica na frente: a bandeja volta um pouco para cima delas. trayHand só vale sem a medida.",
     "down": [0, 0],
     "left": [-2, 9],
     "right": [2, 9],
