@@ -1050,6 +1050,15 @@ const SHEETS: Sheet[] = [
     auto: true,
     layout: { ...naturePieces() },
   },
+  {
+    // Árvores de rua, da altura das casas (PixelLab, assets/_pixellab/arvores_rua; decisão 349): tronco fino, copa
+    // torta e canteiro justo. O pé fica no meio da peça, na célula da `base` (data/tilesets.json).
+    image: 'public/assets/env/street/tile_pixellab_arvores_rua.png',
+    pieces: 'data/tilesets/pixellab_arvores_rua.json',
+    columns: 20,
+    auto: true,
+    layout: { ...streetTrees() },
+  },
 ];
 
 /**
@@ -2056,8 +2065,8 @@ function parkTree(name: string, w: number, h: number, suffix: string, spring: Re
 // ---------- Plantas naturais e árvores altas (assets/_pixellab/natureza/pronto) ----------
 
 /** A peça de verão: encostada no chão, com a base (e não a copa, que pode pender para um lado) no meio. */
-function planted(name: string, w: number, h: number): PNG {
-  const src = readPng(`${SRC}/natureza/pronto/${name}.png`);
+function planted(name: string, w: number, h: number, dir = 'natureza'): PNG {
+  const src = readPng(`${SRC}/${dir}/pronto/${name}.png`);
   const span = (rows: number): [number, number, number] => {
     let x0 = src.width, x1 = -1, y1 = -1;
     for (let y = src.height - 1; y >= 0 && (y1 < 0 || y > y1 - rows); y--) for (let x = 0; x < src.width; x++) {
@@ -2071,7 +2080,8 @@ function planted(name: string, w: number, h: number): PNG {
   const out = blank(w * TS, h * TS);
   if (x1 - x0 >= out.width) throw new Error(`natureza/${name}: não cabe em ${w} tiles de largura`);
   const dx = Math.max(-x0, Math.min(out.width - 1 - x1, Math.round((out.width - 1 - b0 - b1) / 2)));
-  const dy = out.height - 3 - y1;
+  // 3 px de folga embaixo; a árvore de rua usa a altura toda.
+  const dy = dir === 'natureza' ? out.height - 3 - y1 : out.height - 1 - y1;
   for (let y = 0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = (y * src.width + x) * 4;
     if (src.data[i + 3]! <= 40) continue;
@@ -2106,14 +2116,14 @@ function dusted(png: PNG, part: number, keep: number): PNG {
 }
 
 /** Neve no canteiro redondo de pedra: a terra coberta e a luz da borda branca (o tronco e as raízes ficam). */
-function snowBed(png: PNG): PNG {
-  const [cx, cy] = [png.width / 2, png.height - 53];
-  for (let y = png.height - 80; y < png.height; y++) for (let x = 0; x < png.width; x++) {
+function snowBed(png: PNG, [rx, ry, up, tall] = [38, 20, 53, 80]): PNG {
+  const [cx, cy] = [png.width / 2, png.height - up];
+  for (let y = png.height - tall; y < png.height; y++) for (let x = 0; x < png.width; x++) {
     const i = (y * png.width + x) * 4;
     if (!png.data[i + 3]) continue;
     const [h, , l] = rgbToHsl(png.data[i]!, png.data[i + 1]!, png.data[i + 2]!);
-    const soil = ((x - cx) / 38) ** 2 + ((y - cy) / 20) ** 2 < 1;
-    if (soil && ((x - cx) / 24) ** 2 + ((y - cy - 2) / 11) ** 2 > 1 && (l < 0.34 || h > 48)) plot(png, x, y, (x * 7 + y * 13) % 17 ? [240, 245, 251] : [214, 226, 240]);
+    const soil = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
+    if (soil && ((x - cx) / (rx * 0.63)) ** 2 + ((y - cy - 2) / (ry * 0.55)) ** 2 > 1 && (l < 0.34 || h > 48)) plot(png, x, y, (x * 7 + y * 13) % 17 ? [240, 245, 251] : [214, 226, 240]);
     else if (!soil && l > 0.68) plot(png, x, y, [248, 251, 255]);
   }
   return png;
@@ -2191,6 +2201,32 @@ function naturePieces(): Record<string, Piece> {
     out[`summer_${id}`] = { file: '', w: k.w, h: k.h, build: summer, ...(k.spring ? {} : { aliases: [`spring_${id}`, ...(k.autumn ? [] : [`autumn_${id}`])] }) };
     if (k.spring) out[`spring_${id}`] = tinted(k.spring);
     if (k.autumn) out[`autumn_${id}`] = tinted(k.autumn);
+  });
+  return out;
+}
+
+/** As 6 árvores de rua, nas 4 estações, como em naturePieces: summer_ é a arte, sem prefixo é o inverno. */
+function streetTrees(): Record<string, Piece> {
+  /** Linhas do canteiro, que não mudam de cor com a copa. */
+  const BED = 44;
+  const leaf = (hue: number, sat: number, light: number): Recolor => ({ from: [44, 240], hue, sat, light });
+  const kinds: [name: string, w: number, spring: Recolor, autumn: Recolor][] = [
+    ['copada', 5, leaf(94, 1.05, 0.05), leaf(24, 1.55, 0.06)],
+    ['aberta', 5, leaf(345, 2, 0.2), leaf(14, 2, 0.04)],
+    ['estreita', 3, leaf(80, 1, 0.04), leaf(44, 1.1, 0.03)],
+    ['inclinada', 5, leaf(274, 0.7, 0.18), leaf(4, 1.25, 0.05)],
+    ['dupla', 5, leaf(100, 0.95, 0.04), leaf(34, 1.45, 0.06)],
+    ['caida', 5, leaf(86, 1.3, 0.03), leaf(50, 1.6, 0)],
+  ];
+  const out: Record<string, Piece> = {};
+  kinds.forEach(([name, w, spring, autumn], n) => {
+    const h = 7;
+    const summer = () => planted(name, w, h, 'arvores_rua');
+    const id = `prop_arvore_rua_${name}`;
+    out[id] = { file: '', w, h, build: () => snowBed(withSnow(dusted(tintAbove(summer(), [leaf(118, 0.4, -0.06)], BED), 0.14, BED), 97 + n, 6), [25, 11, 21, 38]) };
+    out[`summer_${id}`] = { file: '', w, h, build: summer };
+    out[`spring_${id}`] = { file: '', w, h, build: () => tintAbove(summer(), [spring], BED) };
+    out[`autumn_${id}`] = { file: '', w, h, build: () => tintAbove(summer(), [autumn], BED) };
   });
   return out;
 }

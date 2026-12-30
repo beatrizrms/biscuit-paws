@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fountainFrames, isWater, type FountainConfig } from '../../src/core/fountain';
-import { solidGrid } from '../../src/core/map';
+import { solidGrid, validateMap } from '../../src/core/map';
 import { createRng } from '../../src/core/rng';
-import { baseOf, groundCells, paintGround, shearParts, sunStrength, trimmed, validateScenery, type GroundConfig } from '../../src/core/scenery';
+import { anchorOf, baseOf, groundCells, paintBed, paintGround, shearParts, sunStrength, trimmed, validateScenery, type GroundConfig } from '../../src/core/scenery';
 import { loadContent } from './content';
 
 const content = loadContent();
 const { scenery, catalog } = content;
 const praca = content.maps['map.praca']!;
 const cfg = scenery.maps['map.praca']!;
+/** Os dados com um mapa só. */
+const only = (id: string) => ({ ...scenery, maps: { [id]: scenery.maps[id]! } });
 
 /** Um chão de teste, 4 x 2 células de 16 px: grama à esquerda e pedra à direita, cada uma com um xadrez de claro e escuro. */
 function ground(over: Partial<GroundConfig> = {}, season = 'spring') {
@@ -70,7 +72,7 @@ describe('acabamento das cenas ao ar livre', () => {
   it('as plantas da praça ficam na grama, com verdes de várias plantas', () => {
     const cells = groundCells(praca);
     for (const p of cfg.plants) {
-      const [x, y] = baseOf(praca, catalog, p.of)!;
+      const [x, y] = anchorOf(praca, catalog, p)!;
       const [c, r] = [Math.floor((x + p.dx) / 32), Math.floor((y + p.dy - 1) / 32)];
       expect(cells[r * praca.size.cols + c], `${p.tile} em ${p.of} ${p.dx},${p.dy}`).not.toBe(0);
     }
@@ -87,12 +89,78 @@ describe('acabamento das cenas ao ar livre', () => {
     }
   });
 
+  it('as árvores de rua têm a altura das casas, existem nas 4 estações e só o pé delas fecha o caminho', () => {
+    const names = Object.keys(catalog.tiles).filter((n) => n.startsWith('prop_arvore_rua_'));
+    expect(names).toHaveLength(6);
+    const street = content.maps['map.street']!;
+    const before = solidGrid(street, catalog);
+    for (const n of names) {
+      const def = catalog.tiles[n]!;
+      expect(def.h).toBe(7);
+      for (const s of ['spring', 'summer', 'autumn']) expect(catalog.tiles[`${s}_${n}`], `${s}_${n}`).toMatchObject({ w: def.w, h: 7, solid: true, base: def.base });
+      const foot = def.base![0];
+      // Pé na célula 7 da calçada: a copa fica na frente da loja de móveis e por cima do banco (5 e 6).
+      const at: [number, number] = [7 - foot, 2];
+      const map = { ...street, objects: [...street.objects, { id: 'obj.t', tile: n, at }] };
+      expect(validateMap(map, catalog), n).toEqual([]);
+      const changed = solidGrid(map, catalog).flatMap((line, r) => line.flatMap((v, c) => (v !== before[r]![c] ? [`${c},${r}`] : [])));
+      expect(changed, n).toEqual(['7,8']);
+      // Em cima do poste, não.
+      expect(validateMap({ ...map, objects: [...street.objects, { id: 'obj.t', tile: n, at: [13 - foot, 2] }] }, catalog).join()).toContain('obj.lamp_2');
+    }
+  });
+
   it('peça que mudou de lugar leva o que está encostado nela; a que saiu do mapa dá erro na conferência', () => {
     const moved = { ...praca, objects: praca.objects.map((o) => (o.id === 'obj.praca_poste_1' ? { ...o, at: [o.at[0] + 1, o.at[1]] as [number, number] } : o)) };
     expect(baseOf(moved, catalog, 'obj.praca_poste_1')![0] - baseOf(praca, catalog, 'obj.praca_poste_1')![0]).toBe(32);
-    expect(validateScenery(scenery, [praca], catalog)).toEqual([]);
+    expect(validateScenery(only('map.praca'), [praca], catalog)).toEqual([]);
     const without = { ...praca, objects: praca.objects.filter((o) => o.id !== 'obj.praca_poste_1') };
-    expect(validateScenery(scenery, [without], catalog).join()).toContain('obj.praca_poste_1');
+    expect(validateScenery(only('map.praca'), [without], catalog).join()).toContain('obj.praca_poste_1');
+  });
+
+  it('rua: só chão da linha da calçada para baixo, e nenhuma planta nem canteiro na frente de uma porta', () => {
+    const street = content.maps['map.street']!;
+    const s = scenery.maps['map.street']!;
+    expect(s.top).toBe(8);
+    expect(validateScenery(only('map.street'), [street], catalog)).toEqual([]);
+    const cells = groundCells(street, s.ground.kinds).slice(s.top! * street.size.cols);
+    expect(new Set(cells)).toEqual(new Set([0]));
+    const doors = (street.doors ?? []).filter((d) => d.at[1] === s.top).map((d) => d.at[0]);
+    expect(doors.length).toBeGreaterThan(3);
+    const free = (x: number, what: string) => expect(doors, what).not.toContain(Math.floor(x / 32));
+    for (const p of s.plants) free(anchorOf(street, catalog, p)![0] + p.dx, `${p.tile} em ${p.of}`);
+    for (const b of s.beds!.list) for (let x = b.from; x < b.to; x += 8) free(anchorOf(street, catalog, b)![0] + x, `canteiro em ${b.of}`);
+  });
+
+  it('jardim: tudo dentro do quintal; a coluna da direita cede o lugar aos móveis', () => {
+    const cafe = content.maps['map.cafe_main']!;
+    const s = scenery.maps['map.cafe_main']!;
+    const { from, to } = content.rooms.rooms.find((r) => r.id === s.room)!.area;
+    expect(validateScenery(only('map.cafe_main'), [cafe], catalog)).toEqual([]);
+    for (const p of s.plants) {
+      const [x, y] = anchorOf(cafe, catalog, p)!;
+      const [c, r] = [Math.floor((x + p.dx) / 32), Math.floor((y + p.dy - 1) / 32)];
+      expect(c >= from[0] && c <= to[0] && r >= from[1] && r <= to[1], `${p.tile} em ${c},${r}`).toBe(true);
+      if (r > s.top!) expect(p.yields, `${p.tile} em ${c},${r}`).toBe(true);
+    }
+  });
+
+  it('planta sem lugar, ou com dois, dá erro na conferência', () => {
+    const plant = { ...cfg.plants[0]!, of: undefined };
+    const bad = (over: object) => validateScenery({ ...scenery, maps: { 'map.praca': { ...cfg, plants: [{ ...plant, ...over }] } } }, [praca], catalog).join();
+    expect(bad({})).toContain('"of" ou "at"');
+    expect(bad({ of: 'obj.praca_poste_1', at: [1, 1] })).toContain('"of" ou "at"');
+    expect(bad({ at: [1, 1] })).toBe('');
+  });
+
+  it('o canteiro pinta só a caixa dele: beirada em volta e terra no meio', () => {
+    const px = new Uint8ClampedArray(40 * 30 * 4);
+    paintBed(px, 40, { x: 5, y: 5, w: 30, h: 20 }, [96, 66, 48], [176, 148, 124], createRng(1));
+    const at = (x: number, y: number) => [...px.slice((y * 40 + x) * 4, (y * 40 + x) * 4 + 4)];
+    expect(at(4, 10)[3]).toBe(0);
+    expect(at(20, 25)[3]).toBe(0);
+    expect(at(20, 12)[0]).toBeLessThan(125);
+    expect(at(7, 12)[0]).toBeGreaterThan(120);
   });
 
   it('o sol: forte com céu limpo, fraco na chuva, nenhum à noite', () => {

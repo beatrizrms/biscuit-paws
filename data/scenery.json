@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_comment": "Acabamento das cenas ao ar livre (decisão 346), feito pelo jogo por cima da arte (src/core/scenery.ts, src/core/fountain.ts, src/game/SceneryLayer.ts). maps: os mapas que têm: ground = o chão com menos contraste (stoneContrast, grassContrast: quanto do desenho fica; rim: a pedra encostada na grama), manchas largas de luz (grass: shade e light multiplicam a cor; seasons: exceções) e os anéis de laje em volta de uma peça (raios em px do jogo, squash achata); tufts = tufos de grama na beira da pedra e soltos; plants = plantas encostadas numa peça (tile: a planta, que muda com a estação; of: a peça; dx e dy em px do jogo a partir do meio da base dela; mudou a peça de lugar, elas vão junto; flip: espelhada; notIn: estações em que some). Só enfeite: não fecham o caminho. No inverno não há tufo.",
+  "_comment": "Acabamento das cenas ao ar livre (decisão 346), feito pelo jogo por cima da arte (src/core/scenery.ts, src/core/fountain.ts, src/game/SceneryLayer.ts). maps: os mapas que têm: ground = o chão com menos contraste (stoneContrast, grassContrast: quanto do desenho fica; rim: a pedra encostada na grama), manchas largas de luz (grass: shade e light multiplicam a cor; seasons: exceções) e os anéis de laje em volta de uma peça (raios em px do jogo, squash achata); tufts = tufos de grama na beira da pedra e soltos; room = só neste cômodo, depois de reformado; top = primeira linha que é chão; kinds = o que é cada tile do piso; beds = canteiros de terra rente à parede (from, to e depth em px do jogo); plants = plantas encostadas numa peça (tile: a planta, que muda com a estação; of: a peça, ou at: um ponto fixo em células; dx e dy em px do jogo a partir do meio da base dela; mudou a peça de lugar, elas vão junto; flip: espelhada; notIn: estações em que some; yields: some com um móvel na célula). Só enfeite: não fecham o caminho. No inverno não há tufo.",
   "_sun": "sun: a sombra de tudo o que fica em pé cai para o mesmo lado: cada px de altura vai dx px para a direita e dy para cima. weather: quanto do sol sobra em cada clima. glow: a luz quente do canto de cima. À noite tudo some.",
   "sun": {
     "dx": 0.62,
@@ -8,6 +8,7 @@
     "color": "#2c2850",
     "alpha": 0.34,
     "weather": { "sun": 1, "wind": 0.8, "snow": 0.45, "rain": 0.3 },
+    "noShadow": ["facade_", "yard_luzinhas", "yard_brilho", "yard_fundo", "ph_fair_bunting", "ph_fair_balloons"],
     "glow": { "color": "#ffd58a", "alpha": 0.13 }
   },
   "_fountains": "fountains: a água que se mexe, em px da arte da peça: streams = os fios que caem [x0, y0, x1, y1]; splashes = onde batem (raio das ondas e quantidade de espuma); jet = o jato de cima (box) e as gotas (saem de from, sobem rise, abrem spread e caem na altura to).",
@@ -26,6 +27,113 @@
     }
   },
   "maps": {
+    "map.street": {
+      "seed": 21,
+      "top": 8,
+      "ground": {
+        "kinds": { "street_": 0, "snow_street_": 0 },
+        "stoneContrast": 1,
+        "grassContrast": 1,
+        "stoneTint": [1.02, 1, 0.96],
+        "rim": [1, 1, 1],
+        "grass": { "shade": [1, 1, 1], "light": [1, 1, 1] },
+        "seasons": { "winter": {} }
+      },
+      "beds": {
+        "soil": { "default": [96, 66, 48], "winter": [240, 245, 251] },
+        "edge": { "default": [176, 148, 124], "winter": [196, 184, 176] },
+        "list": [
+          { "of": "obj.facade_house_a", "from": -60, "to": -3, "depth": 10 },
+          { "of": "obj.facade_furniture", "from": -91, "to": 30, "depth": 10 },
+          { "of": "obj.facade_house_b", "from": -10, "to": 58, "depth": 10 },
+          { "of": "obj.facade_house_c", "from": -56, "to": 4, "depth": 10 },
+          { "of": "obj.facade_vet", "from": -88, "to": 0, "depth": 10 },
+          { "of": "obj.facade_vet", "from": 46, "to": 92, "depth": 10 }
+        ]
+      },
+      "plants": [
+        { "tile": "prop_planta_hortensia", "of": "obj.facade_house_a", "dx": -30, "dy": 7 },
+        { "tile": "prop_planta_margarida", "of": "obj.facade_house_a", "dx": -7, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_grama_media", "of": "obj.facade_house_a", "dx": -55, "dy": 8 },
+        { "tile": "prop_planta_lavanda", "of": "obj.facade_furniture", "dx": -82, "dy": 8 },
+        { "tile": "prop_planta_arbusto_redondo", "of": "obj.facade_furniture", "dx": -60, "dy": 7 },
+        { "tile": "prop_planta_flor_rosa", "of": "obj.facade_furniture", "dx": -38, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_grama_espiga", "of": "obj.facade_furniture", "dx": -18, "dy": 7 },
+        { "tile": "prop_planta_arbusto_florido", "of": "obj.facade_furniture", "dx": 2, "dy": 7, "flip": true },
+        { "tile": "prop_planta_trevo", "of": "obj.facade_furniture", "dx": 22, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_samambaia", "of": "obj.facade_house_b", "dx": 0, "dy": 8 },
+        { "tile": "prop_planta_flor_amarela", "of": "obj.facade_house_b", "dx": 22, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_folha_larga", "of": "obj.facade_house_b", "dx": 44, "dy": 8 },
+        { "tile": "prop_planta_grama_media", "of": "obj.facade_cafe", "dx": -74, "dy": 4 },
+        { "tile": "prop_planta_hera", "of": "obj.facade_cafe", "dx": -52, "dy": 4, "flip": true },
+        { "tile": "prop_planta_grama_baixa", "of": "obj.facade_cafe", "dx": -24, "dy": 3 },
+        { "tile": "prop_planta_grama_longa", "of": "obj.facade_cafe", "dx": 70, "dy": 4 },
+        { "tile": "prop_planta_azaleia", "of": "obj.facade_house_c", "dx": -28, "dy": 7 },
+        { "tile": "prop_planta_grama_longa", "of": "obj.facade_house_c", "dx": -2, "dy": 8 },
+        { "tile": "prop_planta_roseira", "of": "obj.facade_vet", "dx": -58, "dy": 7 },
+        { "tile": "prop_planta_lavanda", "of": "obj.facade_vet", "dx": -22, "dy": 8 },
+        { "tile": "prop_planta_margarida", "of": "obj.facade_vet", "dx": -4, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_arbusto_redondo", "of": "obj.facade_vet", "dx": 58, "dy": 7, "flip": true },
+        { "tile": "prop_planta_flor_rosa", "of": "obj.facade_vet", "dx": 80, "dy": 8, "notIn": ["winter"] },
+        { "tile": "prop_planta_flores_mistas", "of": "obj.facade_praca", "dx": -58, "dy": 6 },
+        { "tile": "prop_planta_samambaia", "of": "obj.facade_praca", "dx": -34, "dy": 5 },
+        { "tile": "prop_planta_lavanda", "of": "obj.facade_praca", "dx": 38, "dy": 5 },
+        { "tile": "prop_planta_hortensia", "of": "obj.facade_praca", "dx": 56, "dy": 7, "flip": true }
+      ]
+    },
+    "map.cafe_main": {
+      "seed": 34,
+      "room": "room.backyard",
+      "top": 3,
+      "ground": {
+        "kinds": { "yard_grama": 1, "yard_pedra": -1 },
+        "stone": [206, 190, 164],
+        "stoneContrast": 1,
+        "grassContrast": 0.5,
+        "stoneTint": [1, 1, 1],
+        "rim": [0.86, 0.86, 0.8],
+        "grass": { "shade": [0.84, 0.93, 0.9], "light": [1.1, 1.06, 0.88] },
+        "seasons": { "winter": { "shade": [0.9, 0.95, 0.97], "light": [1.03, 1.03, 0.98] } },
+        "tufts": { "edge": 26, "open": 170, "flat": true, "noTufts": ["winter"] }
+      },
+      "beds": {
+        "soil": { "default": [96, 66, 48], "winter": [240, 245, 251] },
+        "edge": { "default": [176, 148, 124], "winter": [196, 184, 176] },
+        "list": [
+          { "at": [43, 3], "from": -18, "to": 2, "depth": 256 },
+          { "at": [26, 3], "from": 0, "to": 544, "depth": 17 }
+        ]
+      },
+      "plants": [
+        { "tile": "prop_planta_samambaia_grande", "at": [26, 3], "dx": 26, "dy": 13 },
+        { "tile": "prop_planta_hortensia", "at": [26, 3], "dx": 78, "dy": 12 },
+        { "tile": "prop_planta_lavanda", "at": [26, 3], "dx": 112, "dy": 13 },
+        { "tile": "prop_planta_lilas", "at": [26, 3], "dx": 150, "dy": 12 },
+        { "tile": "prop_planta_margarida", "at": [26, 3], "dx": 180, "dy": 14, "notIn": ["winter"] },
+        { "tile": "prop_planta_roseira", "at": [26, 3], "dx": 212, "dy": 12 },
+        { "tile": "prop_planta_grama_longa", "at": [26, 3], "dx": 246, "dy": 13 },
+        { "tile": "prop_planta_capim_pluma", "at": [26, 3], "dx": 282, "dy": 12 },
+        { "tile": "prop_planta_flor_rosa", "at": [26, 3], "dx": 312, "dy": 14, "notIn": ["winter"] },
+        { "tile": "prop_planta_azaleia", "at": [26, 3], "dx": 346, "dy": 12 },
+        { "tile": "prop_planta_folha_larga", "at": [26, 3], "dx": 384, "dy": 13 },
+        { "tile": "prop_planta_moita_larga", "at": [26, 3], "dx": 418, "dy": 12 },
+        { "tile": "prop_planta_flor_amarela", "at": [26, 3], "dx": 452, "dy": 14, "notIn": ["winter"] },
+        { "tile": "prop_planta_samambaia", "at": [26, 3], "dx": 476, "dy": 13 },
+        { "tile": "prop_planta_arbusto_florido", "at": [26, 3], "dx": 504, "dy": 12 },
+        { "tile": "prop_planta_grama_espiga", "at": [26, 3], "dx": 530, "dy": 13 },
+        { "tile": "prop_planta_arbusto_redondo", "at": [43, 3], "dx": -9, "dy": 40, "yields": true },
+        { "tile": "prop_planta_margarida", "at": [43, 3], "dx": -10, "dy": 58, "yields": true, "notIn": ["winter"] },
+        { "tile": "prop_planta_samambaia", "at": [43, 3], "dx": -9, "dy": 82, "yields": true },
+        { "tile": "prop_planta_lavanda", "at": [43, 3], "dx": -9, "dy": 102, "yields": true },
+        { "tile": "prop_planta_hera", "at": [43, 3], "dx": -10, "dy": 118, "yields": true },
+        { "tile": "prop_planta_flor_rosa", "at": [43, 3], "dx": -9, "dy": 140, "yields": true, "notIn": ["winter"] },
+        { "tile": "prop_planta_arbusto_florido", "at": [43, 3], "dx": -9, "dy": 162, "yields": true },
+        { "tile": "prop_planta_grama_longa", "at": [43, 3], "dx": -9, "dy": 184, "yields": true },
+        { "tile": "prop_planta_folha_larga", "at": [43, 3], "dx": -9, "dy": 204, "yields": true },
+        { "tile": "prop_planta_flor_amarela", "at": [43, 3], "dx": -9, "dy": 224, "yields": true, "notIn": ["winter"] },
+        { "tile": "prop_planta_samambaia", "at": [43, 3], "dx": -10, "dy": 246, "yields": true, "flip": true }
+      ]
+    },
     "map.praca": {
       "seed": 9,
       "ground": {

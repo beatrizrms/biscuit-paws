@@ -226,9 +226,10 @@ Itens podem ter `iconImage` (ex.: a chave), `kind: "tool"` (não se compra nem s
 
 ## Acabamento das cenas ao ar livre (`data/scenery.json`)
 Regras em `src/core/scenery.ts` e `src/core/fountain.ts`; desenho em `src/game/SceneryLayer.ts`.
-- `sun`: `dx`, `dy` (para onde vai cada px de altura na sombra), `color`, `alpha`, `weather` (fração do sol em cada clima) e `glow` (a luz quente do canto).
+- `sun`: `dx`, `dy` (para onde vai cada px de altura na sombra), `color`, `alpha`, `weather` (fração do sol em cada clima), `noShadow` (começo do nome dos tiles sem sombra, como as fachadas) e `glow` (a luz quente do canto).
 - `fountains`: tile -> `frames`, `fps`, `streams` (fios), `splashes` (onde a água bate) e `jet`, em px da arte da peça.
-- `maps`: mapa -> `seed`, `ground` (contraste, cores, `rings` em volta de uma peça, `tufts`) e `plants` (`tile` = a planta, que muda com a estação; `of` = id da peça em que ela se encosta; `dx`, `dy` em px do jogo; `flip` = espelhada; `notIn` = estações em que some). Só enfeite: não fecham o caminho. Mudou a peça de lugar, a planta vai junto; tirou a peça do mapa, a conferência acusa.
+- `maps`: mapa -> `seed`, `ground` (contraste, cores, `rings` em volta de uma peça, `tufts`) e `plants` (`tile` = a planta, que muda com a estação; `of` = id da peça em que ela se encosta; `dx`, `dy` em px do jogo; `flip` = espelhada; `notIn` = estações em que some). Só enfeite: não fecham o caminho. Mudou a peça de lugar, a planta vai junto; tirou a peça do mapa, a conferência acusa. No lugar de `of`, `at` = um ponto fixo em células (um dos dois, nunca os dois); `yields` = some enquanto houver um móvel na célula.
+- Opcionais de cada mapa: `room` (só naquele cômodo, e só depois de reformado: o quintal), `top` (primeira linha que é chão; sem ele, a de baixo da última parede), `beds` (canteiros de terra: cores `soil` e `edge` por estação e `list` com `of` ou `at`, `from`, `to` e `depth` em px do jogo), `ground.kinds` (começo do nome do tile: 1 grama, 0 pedra, -1 mistura) e `ground.stone` (cor média da pedra, quando não há célula só de pedra).
 
 ## Dia e noite (`data/daynight.json`)
 
@@ -272,7 +273,7 @@ No mapa: `"lighting": "outdoor" | "indoor"` e `"lights": [{ "at": [x, y], "radiu
 
 Cada folha nova (rua, neve, sujeira) aponta para a imagem em `public/` e para um JSON de peças em `data/tilesets/`
 (`col`, `row`, `w_tiles`, `h_tiles`). Os nomes no catálogo ganham um prefixo (`street_`, `facade_`, `prop_`, `snow_...`, `dirt_`).
-`layer` e `solid` valem para a folha toda; `overrides` muda peças específicas. Fachadas são camada `wall` (fundo, sólidas na base).
+`layer` e `solid` valem para a folha toda; `overrides` muda peças específicas. Fachadas são camada `wall` (fundo, sólidas na base). `base` (`[primeira, última]` coluna, em `overrides`): a parte da peça que toca o chão, quando não é a largura toda (o pé da árvore de copa larga). Só ela fecha o caminho e ocupa a célula.
 
 ## Reforma: superfícies (no mapa) e acabamentos (`data/finishes.json`)
 

@@ -1124,9 +1124,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.mapImages = this.add.group();
     this.objectImages.clear();
     // Ao ar livre com acabamento (data/scenery.json), o piso é uma imagem só, já pintada.
-    const painted = this.scenery.setMap(this.map, this.session.mapData(mapId), this.session.season());
+    const painted = this.scenery.setMap(this.map, this.session.mapData(mapId), this.session.season(), (room) => this.session.roomState(room) === 'restored');
     for (const s of this.map.sprites) {
-      if (painted && s.depth === 0) continue;
+      if (painted?.(s)) continue;
       const img = addTileImage(this, s.col * ts + (s.dx ?? 0), s.row * ts - (s.dy ?? 0), s.sheet, s.frame).setDepth(s.depth).setFlipX(!!s.flipX);
       // Sujeira com cor chapada (a teia clara na pedra do porão).
       if (s.fill) img.setTintFill(Phaser.Display.Color.HexStringToColor(s.fill).color);

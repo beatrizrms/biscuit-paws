@@ -3,10 +3,10 @@
 // As contas são do núcleo (src/core/scenery.ts e fountain.ts); os números, de data/scenery.json.
 import Phaser from 'phaser';
 import { fountainFrames } from '../core/fountain';
-import type { MapData, MapSprite, ResolvedMap } from '../core/map';
+import { DEPTH, type MapData, type MapSprite, type ResolvedMap } from '../core/map';
 import { createRng } from '../core/rng';
 import { seasonalTile } from '../core/calendar';
-import { baseOf, groundCells, paintGround, shearParts, sunStrength, trimmed, tuftPixels, type Pixels } from '../core/scenery';
+import { anchorOf, baseOf, groundCells, paintBed, paintGround, shearParts, sunStrength, trimmed, tuftPixels, type MapScenery, type Pixels } from '../core/scenery';
 import { frameOf } from '../core/tiles';
 import { hexToRgb, rgbToHex } from '../core/time';
 import { content } from './content';
@@ -31,6 +31,16 @@ interface Plant extends Pixels {
   x: number;
   y: number;
   shadow: boolean;
+  /** Some com um móvel na célula. */
+  yields?: boolean;
+}
+
+/** O pedaço do mapa com acabamento (o mapa inteiro, ou só um cômodo), em células. */
+interface Region {
+  c: number;
+  r: number;
+  cols: number;
+  rows: number;
 }
 
 export class SceneryLayer {
@@ -40,14 +50,19 @@ export class SceneryLayer {
   /** A sombra de cada um que anda: duas caixas (giro e escala, giro) inclinam o próprio desenho. */
   private walkers: { box: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }[] = [];
   private active = false;
-  /** O chão desenhado agora (mapa, estação e piso): só refaz se mudar. */
-  private groundKey = '';
+  /** O chão de cada mapa (estação e piso em que foi pintado): só refaz se mudar. */
+  private painted = new Map<string, { key: string; plants: Plant[] }>();
   private plants: Plant[] = [];
+  private region: Region = { c: 0, r: 0, cols: 0, rows: 0 };
+  private tileSize = 32;
 
   constructor(private scene: Phaser.Scene) {}
 
-  /** Refaz com o mapa. Devolve se pintou o piso (aí os tiles dele não precisam ser desenhados). */
-  setMap(map: ResolvedMap, data: MapData, season: string): boolean {
+  /**
+   * Refaz com o mapa. `restored`: o cômodo está reformado? (acabamento só de um cômodo). Devolve que peças do piso ele
+   * pintou (os tiles delas não precisam ser desenhados), ou null.
+   */
+  setMap(map: ResolvedMap, data: MapData, season: string, restored: (room: string) => boolean): ((s: MapSprite) => boolean) | null {
     this.things.forEach((o) => o.destroy());
     this.things = [];
     this.shadows = null;
@@ -57,42 +72,62 @@ export class SceneryLayer {
     this.glow = null;
     this.addFountains(map);
     const cfg = content.scenery.maps[map.id];
-    this.active = !!cfg;
+    this.active = false;
     // Ao sair, o chão pintado fica guardado: voltar é na hora (só a primeira entrada de cada estação pinta).
-    if (!cfg) return false;
-    if (!this.paint(map, data, season)) {
-      this.active = false;
-      return false;
-    }
-    this.things.push(this.scene.add.image(0, 0, GROUND).setOrigin(0).setScale(1 / RES).setDepth(GROUND_DEPTH));
-    this.plants.forEach((p, i) => this.things.push(this.scene.add.image(Math.round(p.x * RES - p.w / 2) / RES, p.y - p.h / RES, PLANTS, i).setOrigin(0).setScale(1 / RES).setDepth(p.y)));
-    this.castShadows(map);
+    if (!cfg || (cfg.room && !restored(cfg.room))) return null;
+    const area = cfg.room ? content.rooms.rooms.find((r) => r.id === cfg.room)?.area : undefined;
+    this.region = area ? { c: area.from[0], r: area.from[1], cols: area.to[0] - area.from[0] + 1, rows: area.to[1] - area.from[1] + 1 } : { c: 0, r: 0, cols: map.cols, rows: map.rows };
+    this.tileSize = map.tileSize;
+    if (!this.paint(map, data, season, cfg)) return null;
+    this.active = true;
+    const [x0, y0] = [this.region.c * map.tileSize, this.region.r * map.tileSize];
+    this.things.push(this.scene.add.image(x0, y0, GROUND + map.id).setOrigin(0).setScale(1 / RES).setDepth(GROUND_DEPTH));
+    // Um móvel posto em cima da planta: ela some até ele sair.
+    const taken = new Set(map.sprites.filter((s) => s.obj && s.depth >= STANDING).map((s) => `${s.col},${s.row}`));
+    const shown = this.plants.map((p) => !p.yields || !taken.has(`${Math.floor(p.x / map.tileSize)},${Math.floor((p.y - 1) / map.tileSize)}`));
+    this.plants.forEach((p, i) => {
+      if (shown[i]) this.things.push(this.scene.add.image(Math.round(p.x * RES - p.w / 2) / RES, p.y - p.h / RES, PLANTS + map.id, i).setOrigin(0).setScale(1 / RES).setDepth(p.y));
+    });
+    this.castShadows(map, cfg, this.plants.filter((_, i) => shown[i]));
     this.addGlow();
-    return true;
+    return (s) => s.depth <= DEPTH.floorOverlay && this.inRegion(s);
+  }
+
+  private inRegion(s: { col: number; row: number }): boolean {
+    const { c, r, cols, rows } = this.region;
+    return s.col >= c && s.col < c + cols && s.row >= r && s.row < r + rows;
   }
 
   // ---------- Chão e plantas ----------
 
-  private paint(map: ResolvedMap, data: MapData, season: string): boolean {
-    const cfg = content.scenery.maps[map.id]!;
-    const floor = map.sprites.filter((s) => s.depth === 0);
+  private paint(map: ResolvedMap, data: MapData, season: string, cfg: MapScenery): boolean {
+    const { region } = this;
+    const [ground$, plants$] = [GROUND + map.id, PLANTS + map.id];
+    const floor = map.sprites.filter((s) => s.depth <= DEPTH.floorOverlay && this.inRegion(s));
     // As peças entram na chave só pelo lugar das que seguram plantas ou os anéis.
-    const anchors = [...new Set([...cfg.plants.map((p) => p.of), ...(cfg.ground.rings ? [cfg.ground.rings.of] : [])])].map((id) => baseOf(data, content.catalog, id)?.join(',') ?? '-');
-    const key = `${map.id}|${season}|${floor.map((s) => s.frame).join(',')}|${anchors.join(';')}`;
-    if (key === this.groundKey && this.scene.textures.exists(GROUND) && this.scene.textures.exists(PLANTS)) return true;
+    const anchors = [...new Set([...cfg.plants, ...(cfg.beds?.list ?? []), ...(cfg.ground.rings ? [cfg.ground.rings] : [])].flatMap((p) => p.of ?? []))].map((id) => baseOf(data, content.catalog, id)?.join(',') ?? '-');
+    const key = `${season}|${floor.map((s) => s.frame).join(',')}|${anchors.join(';')}`;
+    const before = this.painted.get(map.id);
+    if (before?.key === key && this.scene.textures.exists(ground$) && this.scene.textures.exists(plants$)) {
+      this.plants = before.plants;
+      return true;
+    }
 
     const ts = map.tileSize;
-    const w = map.cols * ts * RES;
-    const h = map.rows * ts * RES;
+    const w = region.cols * ts * RES;
+    const h = region.rows * ts * RES;
+    const [ox, oy] = [region.c * ts, region.r * ts];
     const [canvas, ctx] = makeCanvas(w, h);
     if (!ctx) return false;
-    for (const s of floor) this.drawCell(ctx, s, s.col * ts * RES, s.row * ts * RES, ts * RES);
+    for (const s of floor) this.drawCell(ctx, s, (s.col - region.c) * ts * RES, (s.row - region.r) * ts * RES, ts * RES);
     const image = ctx.getImageData(0, 0, w, h);
     const rng = createRng(cfg.seed);
     const ring = cfg.ground.rings;
     const at = ring && baseOf(data, content.catalog, ring.of);
-    const top = this.horizon(map) * RES;
-    const ground = paintGround({ px: image.data, w, h, cells: groundCells(data), cell: ts * RES, top, res: RES, center: at ? [at[0], at[1] + (ring.dy ?? 0)] : null }, cfg.ground, season, rng);
+    const top = (this.horizon(map, cfg) - oy) * RES;
+    const all = groundCells(data, cfg.ground.kinds);
+    const cells = Int8Array.from({ length: region.cols * region.rows }, (_, i) => all[(region.r + Math.floor(i / region.cols)) * map.cols + region.c + (i % region.cols)]!);
+    const ground = paintGround({ px: image.data, w, h, cells, cell: ts * RES, top, res: RES, center: at ? [at[0] - ox, at[1] - oy + (ring.dy ?? 0)] : null }, cfg.ground, season, rng);
     this.plants = [];
     const tufts = cfg.ground.tufts;
     if (tufts && !tufts.noTufts?.includes(season)) {
@@ -108,28 +143,36 @@ export class SceneryLayer {
       if (ground.open.length > 0) {
         for (let k = 0; k < tufts.open; k++) {
           const i = pick(ground.open);
-          this.plants.push({ ...tuftPixels(rng, rng.int(1, 4), ground.grass), x: (i % w) / RES, y: Math.floor(i / w) / RES, shadow: false });
+          const t = tuftPixels(rng, rng.int(1, 4), ground.grass);
+          if (tufts.flat) stamp(image, t, Math.round((i % w) - t.w / 2), Math.floor(i / w) - t.h);
+          else this.plants.push({ ...t, x: ox + (i % w) / RES, y: oy + Math.floor(i / w) / RES, shadow: false });
         }
       }
+    }
+    for (const b of cfg.beds?.list ?? []) {
+      const foot = anchorOf(data, content.catalog, b);
+      const color = (list: Record<string, [number, number, number]>) => list[season] ?? list.default!;
+      if (foot) paintBed(image.data, w, { x: Math.round((foot[0] + b.from - ox) * RES), y: Math.round((foot[1] - oy) * RES), w: (b.to - b.from) * RES, h: b.depth * RES }, color(cfg.beds!.soil), color(cfg.beds!.edge), rng);
     }
     ctx.putImageData(image, 0, 0);
     const art = new Map<string, Pixels | null>();
     for (const p of cfg.plants) {
-      const foot = baseOf(data, content.catalog, p.of);
+      const foot = anchorOf(data, content.catalog, p);
       if (!foot || p.notIn?.includes(season)) continue;
       const key = `${p.tile}|${p.flip ?? false}`;
       if (!art.has(key)) art.set(key, this.plantArt(map.id, p.tile, season, p.flip));
       const plant = art.get(key);
-      if (plant) this.plants.push({ ...plant, x: foot[0] + p.dx, y: foot[1] + p.dy, shadow: true });
+      if (plant) this.plants.push({ ...plant, x: foot[0] + p.dx, y: foot[1] + p.dy, shadow: true, yields: p.yields });
     }
-    this.replaceTexture(GROUND, canvas);
-    this.packPlants();
-    this.groundKey = key;
+    this.replaceTexture(ground$, canvas);
+    this.packPlants(plants$);
+    this.painted.set(map.id, { key, plants: this.plants });
     return true;
   }
 
   /** A primeira linha que é chão (abaixo do céu e da sebe do fundo), em px do jogo. */
-  private horizon(map: ResolvedMap): number {
+  private horizon(map: ResolvedMap, cfg: MapScenery): number {
+    if (cfg.top !== undefined) return cfg.top * map.tileSize;
     const walls = map.sprites.filter((s) => s.depth === 1 && !s.obj);
     return walls.length > 0 ? (Math.max(...walls.map((s) => s.row)) + 1) * map.tileSize : 0;
   }
@@ -137,7 +180,8 @@ export class SceneryLayer {
   /** O desenho de uma planta, na versão da estação. */
   private plantArt(mapId: string, tile: string, season: string, flip = false): Pixels | null {
     const { catalog, seasons } = content;
-    const cfg = seasons.maps[mapId];
+    // O jardim fica dentro do mapa do café, que não muda com a estação: lá valem as regras da rua.
+    const cfg = seasons.maps[mapId] ?? seasons.maps['map.street'];
     const def = catalog.tiles[(cfg && seasonalTile(cfg, season, seasons.base, tile, (t) => !!catalog.tiles[t])) ?? tile];
     if (!def) return null;
     const size = content.catalog.tileSize * RES;
@@ -149,7 +193,7 @@ export class SceneryLayer {
   }
 
   /** Todas as plantas numa folha só (um desenho para a placa de vídeo). */
-  private packPlants(): void {
+  private packPlants(key: string): void {
     const width = 1024;
     let [x, y, row] = [0, 0, 0];
     const spots = this.plants.map((p) => {
@@ -161,17 +205,20 @@ export class SceneryLayer {
     });
     const [canvas, ctx] = makeCanvas(width, Math.max(1, y + row));
     this.plants.forEach((p, i) => ctx?.putImageData(new ImageData(p.px as Uint8ClampedArray<ArrayBuffer>, p.w, p.h), spots[i]![0], spots[i]![1]));
-    const texture = this.replaceTexture(PLANTS, canvas);
+    const texture = this.replaceTexture(key, canvas);
     this.plants.forEach((p, i) => texture?.add(i, 0, spots[i]![0], spots[i]![1], p.w, p.h));
   }
 
   // ---------- Sol ----------
 
   /** A silhueta de cada peça em pé (e das plantas), deitada a partir da base, tudo numa imagem de uma cor só. */
-  private castShadows(map: ResolvedMap): void {
+  private castShadows(map: ResolvedMap, cfg: MapScenery, plants: readonly Plant[]): void {
     const ts = map.tileSize * RES;
     const { sun } = content.scenery;
-    const [canvas, ctx] = makeCanvas(map.cols * ts, map.rows * ts);
+    const { region } = this;
+    const [ox, oy] = [region.c * ts, region.r * ts];
+    const horizon = this.horizon(map, cfg) * RES;
+    const [canvas, ctx] = makeCanvas(region.cols * ts, region.rows * ts);
     if (!ctx) return;
     const lay = (img: HTMLCanvasElement, x: number, y: number, foot: number) => {
       // O ponto (x, y) da peça, a h px da base, cai em (x + dx * h, base - dy * h).
@@ -179,20 +226,20 @@ export class SceneryLayer {
       ctx.drawImage(img, 0, 0);
     };
     const pieces = new Map<string, MapSprite[]>();
-    for (const s of map.sprites) if (s.obj && s.depth >= STANDING && !s.dy) pieces.set(s.obj, [...(pieces.get(s.obj) ?? []), s]);
+    for (const s of map.sprites) if (s.obj && s.depth >= STANDING && !s.dy && this.inRegion(s) && !s.obj.startsWith('marker.') && !sun.noShadow.some((t) => s.tile.startsWith(t))) pieces.set(s.obj, [...(pieces.get(s.obj) ?? []), s]);
     for (const cells of pieces.values()) {
       const c0 = Math.min(...cells.map((s) => s.col));
       const r0 = Math.min(...cells.map((s) => s.row));
       const [piece, pctx] = makeCanvas((Math.max(...cells.map((s) => s.col)) - c0 + 1) * ts, (Math.max(...cells.map((s) => s.row)) - r0 + 1) * ts);
       if (!pctx) continue;
       for (const s of cells) this.drawCell(pctx, s, (s.col - c0) * ts, (s.row - r0) * ts, ts);
-      lay(piece, c0 * ts + (cells[0]!.dx ?? 0) * RES, r0 * ts, lastRow(pctx, piece.width, piece.height) - 1);
+      lay(piece, c0 * ts - ox + (cells[0]!.dx ?? 0) * RES, r0 * ts - oy, lastRow(pctx, piece.width, piece.height) - 1);
     }
-    for (const p of this.plants) {
+    for (const p of plants) {
       if (!p.shadow) continue;
       const [piece, pctx] = makeCanvas(p.w, p.h);
       pctx?.putImageData(new ImageData(p.px as Uint8ClampedArray<ArrayBuffer>, p.w, p.h), 0, 0);
-      lay(piece, Math.round(p.x * RES - p.w / 2), p.y * RES - p.h, p.h - 2);
+      lay(piece, Math.round(p.x * RES - p.w / 2) - ox, p.y * RES - p.h - oy, p.h - 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-in';
@@ -200,9 +247,9 @@ export class SceneryLayer {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     // Nada de sombra no céu e na sebe do fundo.
     ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, canvas.width, this.horizon(map) * RES);
+    ctx.clearRect(0, 0, canvas.width, horizon - oy);
     this.replaceTexture(SHADOWS, canvas);
-    this.shadows = this.scene.add.image(0, 0, SHADOWS).setOrigin(0).setScale(1 / RES).setDepth(SUN_DEPTH);
+    this.shadows = this.scene.add.image(ox / RES, oy / RES, SHADOWS).setOrigin(0).setScale(1 / RES).setDepth(SUN_DEPTH);
     this.things.push(this.shadows);
   }
 
@@ -235,13 +282,17 @@ export class SceneryLayer {
     const { sun } = content.scenery;
     const on = sunStrength(sun, daylight, weather);
     this.shadows?.setAlpha(sun.alpha * on);
-    this.glow?.setAlpha(sun.glow.alpha * on);
+    // Quem joga é o primeiro da lista: dentro do café, a luz do jardim não entra.
+    const { c, r, cols, rows } = this.region;
+    const ts = this.tileSize;
+    const inside = (a: { x: number; y: number }) => a.x >= c * ts && a.x < (c + cols) * ts && a.y >= r * ts && a.y <= (r + rows) * ts;
+    this.glow?.setAlpha(actors[0] && inside(actors[0]) ? sun.glow.alpha * on : 0);
     const color = rgbToHex(hexToRgb(sun.color));
     const lean = shearParts(sun.dx, sun.dy);
     let n = 0;
     for (const a of actors) {
       const s = a.sprite;
-      if (!s?.active || !a.visible || on <= 0) continue;
+      if (!s?.active || !a.visible || on <= 0 || !inside(a)) continue;
       let w = this.walkers[n];
       if (!w) {
         const img = this.scene.add.image(0, 0, s.texture.key);

@@ -20,6 +20,8 @@ export interface TileDef {
   variantWeights?: number[];
   /** Linhas da arte acima da peça, desenhadas por cima da célula de cima sem ocupá-la (ex.: registradora sobre o balcão). */
   rise?: number;
+  /** Colunas (a partir de 0) que tocam o chão, quando não são todas: o pé da árvore de copa larga. Só elas fecham o caminho. */
+  base?: [number, number];
   /** Tile do pacote de onde este foi gerado (tiles "velhos"). */
   from?: string;
 }
@@ -88,7 +90,7 @@ export interface ExtraSheet {
   layer: TileLayer;
   solid: boolean;
   /** Exceções por peça (nome sem prefixo). */
-  overrides?: Record<string, { solid?: boolean; layer?: TileLayer; variantWeights?: number[] }>;
+  overrides?: Record<string, { solid?: boolean; layer?: TileLayer; variantWeights?: number[]; base?: [number, number] }>;
   /**
    * As peças trocam a arte de tiles que já existem (mesmo nome e mesmo tamanho em tiles):
    * mapas, itens e saves continuam iguais e só a imagem muda (arte nova do PixelLab, decisão 065).
@@ -183,7 +185,9 @@ export function buildCatalog(csvText: string, meta: TileMeta, worn?: WornTiles, 
         throw new Error(`tilesets.json: "${name}" sai da folha`);
       }
       const o = extra.overrides?.[piece] ?? {};
-      const at = { col: p.col, row: p.row + rise, w: p.w_tiles, h: p.h_tiles, ...(rise ? { rise } : {}) };
+      const b = o.base;
+      if (b && !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] >= 0 && b[0] <= b[1] && b[1] < p.w_tiles)) throw new Error(`tilesets.json: "${name}" tem base inválida`);
+      const at = { col: p.col, row: p.row + rise, w: p.w_tiles, h: p.h_tiles, ...(rise ? { rise } : {}), ...(b ? { base: b } : {}) };
       if (extra.replaces) {
         const old = tiles[name];
         if (!old) throw new Error(`tilesets.json: "${extra.id}" troca "${name}", que não existe`);

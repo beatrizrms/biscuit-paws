@@ -328,7 +328,8 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
       err(`objeto "${obj.id}" (${def.w}x${def.h} em ${c0},${r0}) sai do mapa ${cols}x${rows}`);
       continue;
     }
-    for (const [c, r] of cellsOf(obj.at, def)) {
+    // Copa larga (base): passa por cima do que estiver embaixo dela; só o pé ocupa o lugar.
+    for (const [c, r] of def.base ? footprintOf(obj.at, def) : cellsOf(obj.at, def)) {
       // Quem está em cima de outro móvel (lift: cafeteira no balcão) divide a célula com ele.
       const key = `${obj.lift ? 'top' : def.layer}:${c},${r}`;
       const other = occupied.get(key);
@@ -653,7 +654,8 @@ export function cellsOf([c0, r0]: Cell, def: TileDef): Cell[] {
   return cells;
 }
 
-/** Células que a peça ocupa no chão: só a última linha. */
+/** Células que a peça ocupa no chão: só a última linha (e só as colunas da `base`, na árvore de copa larga). */
 function footprintOf([c0, r0]: Cell, def: TileDef): Cell[] {
-  return cellsOf([c0, r0], def).filter(([, r]) => r === r0 + def.h - 1);
+  const [first, last] = def.base ?? [0, def.w - 1];
+  return cellsOf([c0, r0], def).filter(([c, r]) => r === r0 + def.h - 1 && c >= c0 + first && c <= c0 + last);
 }

@@ -39,25 +39,50 @@ export interface GroundConfig {
   /** Desenho no piso em volta da peça `of` (centro = o meio da base dela, `dy` px para baixo); squash achata os círculos. */
   rings?: { of: string; dy?: number; squash: number; list: PavingRing[] };
   /** Tufos de grama: na beira da pedra e soltos no gramado. noTufts: estações sem eles. */
-  tufts?: { edge: number; open: number; noTufts?: string[] };
+  tufts?: { edge: number; open: number; noTufts?: string[]; /** Os soltos também deitados no chão (onde ela põe móveis). */ flat?: boolean };
+  /** O que é cada tile do piso, pelo começo do nome (1 grama, 0 pedra, -1 mistura); sem isto, pelos cantos _gpgp. */
+  kinds?: Record<string, number>;
+  /** Cor média da pedra, quando não há célula só de pedra (as pedras soltas do jardim). */
+  stone?: Rgb;
 }
 
-export interface PlantSpec {
+/** Um lugar do mapa: a partir da base de uma peça (`of`) ou de um ponto fixo (`at`, em células). */
+export interface SceneryAnchor {
+  /** Peça do mapa em que se encosta (mudou de lugar, vai junto; saiu, some). */
+  of?: string;
+  at?: [number, number];
+}
+
+/** Canteiro de terra rente à parede ou à sebe, com beirada de pedra. */
+export interface BedSpec extends SceneryAnchor {
+  /** De onde até onde (px do jogo, a partir do lugar) e quanto avança no chão. */
+  from: number;
+  to: number;
+  depth: number;
+}
+
+export interface PlantSpec extends SceneryAnchor {
   /** Tile da planta (muda com a estação, como as peças do mapa). */
   tile: string;
-  /** Peça do mapa em que ela se encosta (mudou de lugar, ela vai junto; saiu, ela some). */
-  of: string;
-  /** Do meio da base da peça até o meio da base dela, em px do jogo. */
+  /** Do lugar (o meio da base da peça) até o meio da base dela, em px do jogo. */
   dx: number;
   dy: number;
   /** Espelhada (duas iguais perto não parecem carimbo). */
   flip?: boolean;
   /** Estações em que ela não aparece (as miúdas, embaixo da neve). */
   notIn?: string[];
+  /** Some enquanto houver um móvel na célula dela (o jardim é mobiliado por quem joga). */
+  yields?: boolean;
 }
 
 export interface MapScenery {
   seed: number;
+  /** Só neste cômodo, e só depois de reformado (o jardim fica dentro do mapa do café). */
+  room?: string;
+  /** Primeira linha (célula) que é chão; sem isto, a de baixo da última parede. */
+  top?: number;
+  /** Cores da terra dos canteiros por estação (default: as outras). */
+  beds?: { soil: Record<string, Rgb>; edge: Record<string, Rgb>; list: BedSpec[] };
   ground: GroundConfig;
   /** Plantas no pé das peças: só enfeite, não fecham o caminho. */
   plants: PlantSpec[];
@@ -71,6 +96,8 @@ export interface SunConfig {
   /** Opacidade com sol, e a fração que sobra nos outros climas. */
   alpha: number;
   weather: Record<string, number>;
+  /** Tiles (começo do nome) que não jogam sombra: fachadas, luzes penduradas. */
+  noShadow: string[];
   /** Luz quente que entra pelo canto de cima. */
   glow: { color: string; alpha: number };
 }
@@ -83,12 +110,14 @@ export interface SceneryData {
   maps: Record<string, MapScenery>;
 }
 
-/** O que é cada célula do piso, pelo nome do tile (cantos g = grama, p = pedra): 1 grama, 0 pedra, -1 mistura. */
-export function groundCells(map: MapData): Int8Array {
+/** O que é cada célula do piso, pelo nome do tile (`kinds`, ou os cantos: g = grama, p = pedra): 1 grama, 0 pedra, -1 mistura. */
+export function groundCells(map: MapData, kinds?: Record<string, number>): Int8Array {
   const { cols, rows } = map.size;
   const out = new Int8Array(cols * rows).fill(-1);
   (map.layers.floor ?? []).forEach((line, r) => {
     [...line].forEach((ch, c) => {
+      const kind = Object.entries(kinds ?? {}).find(([prefix]) => map.legend[ch]?.startsWith(prefix));
+      if (kind) out[r * cols + c] = kind[1];
       const corners = /_([gp]{4})$/.exec(map.legend[ch] ?? '')?.[1];
       if (corners === 'gggg') out[r * cols + c] = 1;
       else if (corners === 'pppp') out[r * cols + c] = 0;
@@ -195,6 +224,7 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
     }
   }
   const mean = sum.map((s) => [0, 1, 2].map((c) => s[c]! / Math.max(1, s[3]!)));
+  if (cfg.stone) mean[0] = cfg.stone;
   const [ms, mg] = mean as [number[], number[]];
   // O que é macio (a beira arredondada, a distância dela, as manchas de luz) é calculado na metade do tamanho.
   const hw = Math.ceil(w / 2);
@@ -212,7 +242,8 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
       }
     }
   }
-  mask = boxBlur(mask, hw, hh, 2).map((v) => (v > 0.5 ? 1 : 0));
+  // As pedras soltas (cfg.stone) são miúdas: um borrão menor, senão somem.
+  mask = boxBlur(mask, hw, hh, cfg.stone ? 1 : 2).map((v) => (v > 0.5 ? 1 : 0));
   const near = boxBlur(mask, hw, hh, 5);
   const large = softNoise(rng, hw, hh, 37.5 * res);
   const small = softNoise(rng, hw, hh, 15 * res);
@@ -280,6 +311,37 @@ export function paintGround(g: GroundInput, cfg: GroundConfig, season: string, r
   return { grass: [0, 1, 2].map((c) => total[c]! / Math.max(1, total[3]!)) as Rgb, edge, open };
 }
 
+/** Pinta um canteiro: terra com torrões, sombra da parede no alto e a beirada de pedra em volta (px da imagem). */
+export function paintBed(px: Uint8ClampedArray, w: number, box: { x: number; y: number; w: number; h: number }, soil: Rgb, edge: Rgb, rng: Rng): void {
+  const EDGE = 5;
+  for (let y = 0; y < box.h; y++) {
+    for (let x = 0; x < box.w; x++) {
+      const X = box.x + x;
+      if (X < 0 || X >= w || (box.y + y) * w * 4 >= px.length) continue;
+      const side = Math.min(x, box.w - 1 - x);
+      const front = box.h - 1 - y;
+      // Cantos da frente arredondados.
+      if (side + front < 3) continue;
+      const near = Math.min(side, front);
+      let k = 1;
+      let color = soil;
+      if (near < EDGE) {
+        color = edge;
+        const along = front < EDGE ? x : y;
+        k = near === 0 ? 0.55 : near === EDGE - 1 ? 0.7 : along % 18 < 2 ? 0.72 : near === EDGE - 2 ? 1.1 : 0.96;
+      } else {
+        const r = rng.next();
+        // Terra com torrões; coberta de neve, lisa.
+        const snow = soil[0] > 200;
+        k = (snow ? 1 : r < 0.08 ? 0.78 : r > 0.94 ? 1.25 : 1) * (y < 4 ? (snow ? 0.9 : 0.7) : 1);
+      }
+      const p = ((box.y + y) * w + X) * 4;
+      for (let c = 0; c < 3; c++) px[p + c] = color[c]! * k;
+      px[p + 3] = 255;
+    }
+  }
+}
+
 export interface Pixels {
   w: number;
   h: number;
@@ -342,6 +404,12 @@ export function baseOf(map: MapData, catalog: TileCatalog, id: string): [number,
   return def ? [(obj.at[0] + def.w / 2) * map.tileSize + (obj.shiftX ?? 0), (obj.at[1] + def.h) * map.tileSize] : null;
 }
 
+/** O lugar de uma planta ou canteiro, em px do jogo (null: a peça não está no mapa). */
+export function anchorOf(map: MapData, catalog: TileCatalog, a: SceneryAnchor): [number, number] | null {
+  if (a.of) return baseOf(map, catalog, a.of);
+  return a.at ? [a.at[0] * map.tileSize, a.at[1] * map.tileSize] : null;
+}
+
 /** Quanto o sol aparece agora (0 a 1): some à noite e enfraquece com chuva ou neve. */
 export function sunStrength(sun: SunConfig, daylight: number, weather: string): number {
   return Math.max(0, Math.min(1, daylight)) * (sun.weather[weather] ?? 1);
@@ -375,8 +443,11 @@ export function validateScenery(data: SceneryData, maps: readonly MapData[], cat
     }
     const known = new Set(map.objects.map((o) => o.id));
     if (m.ground.rings && !known.has(m.ground.rings.of)) err(`"${id}": anéis em volta de "${m.ground.rings.of}", que não está no mapa`);
+    for (const p of [...m.plants, ...(m.beds?.list ?? [])]) {
+      if (!p.of === !p.at) err(`"${id}": planta ou canteiro precisa de "of" ou "at" (um só)`);
+      if (p.of && !known.has(p.of)) err(`"${id}": planta ou canteiro junto de "${p.of}", que não está no mapa`);
+    }
     for (const p of m.plants) {
-      if (!known.has(p.of)) err(`"${id}": planta junto de "${p.of}", que não está no mapa`);
       if (!catalog.tiles[p.tile]) err(`"${id}": a planta "${p.tile}" não existe`);
     }
   }

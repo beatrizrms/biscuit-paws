@@ -1,0 +1,151 @@
+{
+ "tileSize": 64,
+ "columns": 20,
+ "rows": 42,
+ "pieces": {
+  "prop_arvore_rua_copada": {
+   "col": 0,
+   "row": 0,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_copada": {
+   "col": 5,
+   "row": 0,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_copada": {
+   "col": 10,
+   "row": 0,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_copada": {
+   "col": 15,
+   "row": 0,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "prop_arvore_rua_aberta": {
+   "col": 0,
+   "row": 7,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_aberta": {
+   "col": 5,
+   "row": 7,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_aberta": {
+   "col": 10,
+   "row": 7,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_aberta": {
+   "col": 15,
+   "row": 7,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "prop_arvore_rua_estreita": {
+   "col": 0,
+   "row": 14,
+   "w_tiles": 3,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_estreita": {
+   "col": 3,
+   "row": 14,
+   "w_tiles": 3,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_estreita": {
+   "col": 6,
+   "row": 14,
+   "w_tiles": 3,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_estreita": {
+   "col": 9,
+   "row": 14,
+   "w_tiles": 3,
+   "h_tiles": 7
+  },
+  "prop_arvore_rua_inclinada": {
+   "col": 12,
+   "row": 14,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_inclinada": {
+   "col": 0,
+   "row": 21,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_inclinada": {
+   "col": 5,
+   "row": 21,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_inclinada": {
+   "col": 10,
+   "row": 21,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "prop_arvore_rua_dupla": {
+   "col": 15,
+   "row": 21,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_dupla": {
+   "col": 0,
+   "row": 28,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_dupla": {
+   "col": 5,
+   "row": 28,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_dupla": {
+   "col": 10,
+   "row": 28,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "prop_arvore_rua_caida": {
+   "col": 15,
+   "row": 28,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "summer_prop_arvore_rua_caida": {
+   "col": 0,
+   "row": 35,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "spring_prop_arvore_rua_caida": {
+   "col": 5,
+   "row": 35,
+   "w_tiles": 5,
+   "h_tiles": 7
+  },
+  "autumn_prop_arvore_rua_caida": {
+   "col": 10,
+   "row": 35,
+   "w_tiles": 5,
+   "h_tiles": 7
+  }
+ }
+}
