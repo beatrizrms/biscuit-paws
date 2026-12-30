@@ -16,17 +16,6 @@ const FILES: Record<string, string> = {
   'tile64/fuga/poeira.png': 'chase/anim_dust.png',
   'fuga/seta.png': 'chase/ui_arrow.png',
   'fuga/alertas.png': 'chase/ui_alerts.png',
-  'tile64/pescaria/agua.png': 'fishing/anim_water.png',
-  'tile64/pescaria/boia.png': 'fishing/anim_bobber.png',
-  'tile64/pescaria/cais.png': 'fishing/tile_pier.png',
-  'pescaria/barra_timing.png': 'fishing/ui_timing_bar.png',
-  'pescaria/peixes.png': 'fishing/icons_fish.png',
-  'latte/xicara.png': 'latte/obj_cup.png',
-  'latte/jarra.png': 'latte/obj_pitcher.png',
-  'latte/guia_coracao.png': 'latte/ui_guide_heart.png',
-  'latte/guia_pata.png': 'latte/ui_guide_paw.png',
-  'latte/guia_estrela.png': 'latte/ui_guide_star.png',
-  'latte/guia_folha.png': 'latte/ui_guide_leaf.png',
 };
 
 let n = 0;

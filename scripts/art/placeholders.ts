@@ -256,41 +256,6 @@ sheet.blit(basementStairs(), 0, T); // 2x1, na segunda linha
 sheet.blit(fairSetup(), 2 * T, T); // o ponto de montar a feira, ao lado da escada
 writeWithBackup(sheet, 'public/assets/objects/placeholders/tile_placeholders.png');
 
-/** Ícone do cobertor de gato (item.cat_blanket): mantinha xadrez dobrada. */
-function blanketIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.rect(5, 9, 22, 16, at(P.rose, 3));
-  for (let x = 5; x < 27; x += 4) c.vline(x, 9, 16, at(P.rose, 4));
-  for (let y = 9; y < 25; y += 4) c.hline(5, y, 22, at(P.cream, 5));
-  c.rect(5, 21, 22, 4, at(P.rose, 2)); // a dobra
-  return c.outline();
-}
-writeWithBackup(blanketIcon(), 'public/assets/objects/placeholders/icon_blanket.png');
-
-// Ícones de reserva da varinha e da escova, 32x32: os itens usam os da folha de 64 px (varinha, escova).
-/** Varinha de penas: cabo de madeira na diagonal, fio e o pompom com penas na ponta. */
-function wandIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.line(5, 28, 19, 10, at(P.pine, 2)); // cabo
-  c.line(6, 28, 20, 10, at(P.pine, 4));
-  c.line(20, 10, 23, 15, at(P.cream, 1)); // fio
-  c.ellipse(21, 19, 2, 4, at(P.sky, 3)); // penas
-  c.ellipse(25, 19, 2, 4, at(P.butter, 3));
-  c.ellipse(23, 17, 2, 4, at(P.rose, 3));
-  c.ball(23, 22, 3, 3, P.red); // pompom
-  return c.outline();
-}
-/** Escova de pelo: cabo de madeira e as cerdas claras. */
-function brushIcon(): Canvas {
-  const c = new Canvas(T, T);
-  c.rect(6, 12, 20, 9, at(P.oak, 3)); // corpo
-  c.rect(6, 12, 20, 2, at(P.oak, 4));
-  c.rect(12, 21, 8, 7, at(P.oak, 2)); // cabo
-  for (let x = 7; x < 26; x += 2) c.vline(x, 7, 5, at(P.cream, 4)); // cerdas
-  return c.outline();
-}
-writeWithBackup(wandIcon(), 'public/assets/objects/placeholders/icon_wand.png');
-writeWithBackup(brushIcon(), 'public/assets/objects/placeholders/icon_brush.png');
 // Reserva (a arte do jogo é pixellab_inauguracao): ponto de ônibus da rua (1x2), entre o beco e a praça. Folha própria (placeholders_extra), para
 // não mudar o layout da folha de cima.
 /** Ponto de ônibus: poste de metal com a placa azul redonda (ônibus branco) e o quadrinho de horários embaixo. */

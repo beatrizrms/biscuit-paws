@@ -104,3 +104,20 @@ export function selfOutline(png: PNG, x0: number, y0: number, w: number, h: numb
   }
   return n;
 }
+
+/** Contorno de uma cor só (balões e carinhas claras, onde a regra acima dá cinza): os pixels mais escuros que `max` viram `to`. */
+export function flatOutline(png: PNG, to: [number, number, number], { max = 70, border = false }: { max?: number; border?: boolean } = {}): PNG {
+  const src = Buffer.from(png.data);
+  const alpha = (x: number, y: number) => (x < 0 || y < 0 || x >= png.width || y >= png.height ? 0 : src[(y * png.width + x) * 4 + 3]!);
+  for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) {
+    const i = (y * png.width + x) * 4;
+    if (alpha(x, y) <= 100 || lumOf(src[i]!, src[i + 1]!, src[i + 2]!) >= max) continue;
+    if (border && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => alpha(x + dx!, y + dy!) <= 100)) continue;
+    png.data.set(to, i);
+  }
+  return png;
+}
+/** Marrom do balão branco (perto do dos painéis), rosa-escuro do balão de espera e ocre da carinha clara. */
+export const BUBBLE_BROWN: [number, number, number] = [122, 82, 48];
+export const BUBBLE_ROSE: [number, number, number] = [169, 86, 109];
+export const FACE_OCHRE: [number, number, number] = [148, 116, 58];
