@@ -134,7 +134,7 @@ Marque as caixas conforme concluir. Cada marco precisa de print conferido, teste
 - [ ] NPCs em 8 direções, com as animações agrupadas (docs/TUTORIAL_PERSONAGENS_PIXELLAB.md, a partir de 08/12)
 - [ ] Diagonais no jogo: personagem e NPCs virando para 8 direções (código; sem arte, usa a de lado)
 - [x] Trocar os placeholders desenhados por código: chuva e neve, pegadas, balão "Fuzzzz!", carrinho do Market, mãozinha da barra, ícones do clima, ícone da SocialVilla, ponto de ônibus, cartaz e fita da inauguração, foto e lata do seu Antônio, pão de domingo, mistura de chocolate quente e ícone do app (decisão 318)
-- [ ] Protagonista masculino no jogo: folhas, roupa na respiração da parada e escolha no criador (arte pronta, decisão 338)
+- [x] Protagonista masculino no jogo: folhas, roupa na respiração da parada e escolha no criador (decisões 338 e 339)
 - [ ] Pose sentada no sofá (o último `PLACEHOLDER(arte)`) e a protagonista sentada de costas
 - [ ] Refazer a arte das 16 peças do concurso de fantasia (cabeça, pescoço e costas), desenhadas em cima do gato novo de perto: hoje não aderem ao corpo e têm pixels maiores que os dele
 - [ ] Ilustração do "Mapa da vila" (280x448), quando a etapa B da CED existir

@@ -1,4 +1,4 @@
-// npx tsx scripts/measure-hands.ts (npm run hands): mede onde ficam as mãos da protagonista em cada quadro das poses
+// npx tsx scripts/measure-hands.ts (npm run hands): mede onde ficam as mãos da protagonista (os dois corpos) em cada quadro das poses
 // que seguram algo (bandeja, colo, ação) e grava data/hand_anchors.json (guia de estilo, seção 3; fase 3 do plano de
 // polimento). Cada roupa foi desenhada à parte e põe as mãos num lugar diferente: por isso o ponto é por roupa, por
 // direção e por quadro. Rode de novo sempre que a arte do manequim mudar (npm run mannequin).
@@ -6,7 +6,7 @@
 // a ponta na direção em que ela olha (de frente, a de baixo; de lado, a da frente; de costas, a de cima).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import type { CharacterData } from '../src/core/appearance';
+import { mannequinFor, type CharacterData } from '../src/core/appearance';
 
 type Dir = 'down' | 'left' | 'right' | 'up';
 type Point = [number, number];
@@ -21,8 +21,9 @@ const TIP = 6;
 
 const data = JSON.parse(readFileSync('data/character.json', 'utf8')) as CharacterData;
 const m = data.mannequin;
-const W = m.frameWidth;
-const H = m.frameHeight;
+/** O quadro do corpo que está sendo medido. */
+let W = m.frameWidth;
+let H = m.frameHeight;
 const columns = data.sheet.columns;
 
 function blobs(mask: PNG, fx: number, fy: number): Blob[] {
@@ -76,11 +77,17 @@ function hands(mask: PNG, col: number, row: number, dir: Dir, maxBelowHead: numb
 }
 
 const outfits: Record<string, Record<string, Record<Dir, Point[]>>> = {};
-for (const [outfit, full] of Object.entries(m.outfits)) {
+const all = data.bodies.flatMap(({ id }) => {
+  const art = mannequinFor(m, id);
+  return Object.entries(art.outfits).map(([outfit, full]) => ({ art, outfit, full }));
+});
+for (const { art, outfit, full } of all) {
   if (!full) continue;
+  W = art.frameWidth;
+  H = art.frameHeight;
   outfits[outfit] = {};
   for (const anim of ANIMS) {
-    const mask = PNG.sync.read(readFileSync(`public/${m.basePath}/outfit_${outfit}_${anim}_mask.png`));
+    const mask = PNG.sync.read(readFileSync(`public/${art.basePath}/outfit_${outfit}_${anim}_mask.png`));
     const rows = {} as Record<Dir, (Point | null)[]>;
     DIRS.forEach((dir, row) => {
       rows[dir] = Array.from({ length: m.frames[anim] ?? columns }, (_, col) => hands(mask, col, row, dir, anim === 'carry' ? 30 : 45));

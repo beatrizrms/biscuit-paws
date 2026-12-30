@@ -1615,3 +1615,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Só a roupa é gerada em cada pose. O cabelo é gerado parado e encaixado nas poses por código (`13_cabelos/encaixa.cjs`), na posição medida com o topete; no trabalhar, a frente estica 2 px, porque a cabeça inclina.
 - Limpeza por script: `12_roupas/limpa_pecas.cjs`, `12_roupas/furos.cjs` e `13_cabelos/limpa.cjs`.
 - Falta: montar as folhas no `npm run mannequin`, a roupa na respiração da parada e a escolha no criador.
+
+## 339. Protagonista masculino no jogo (30/12/2026)
+- O criador tem a linha **Corpo** (feminino ou masculino). Cada corpo oferece só as suas roupas e os seus cabelos; pele, olhos e cor do cabelo valem para os dois e ficam ao trocar. O pronome acompanha o corpo até a pessoa escolher à mão, e continua livre.
+- Dados: `bodies` e `mannequin.bodies.<corpo>` em `data/character.json` (pasta, tamanho do quadro, roupas, cabelos e reserva). As do corpo feminino continuam em `mannequin`. Cada roupa é de um corpo só, porque as mãos são medidas por roupa.
+- O quadro do masculino é 132 x 136 (o da feminina é 112 x 128): o black power e a vassoura não cabiam.
+- Save v44: `player.appearance.body`. Save antigo com aparência fica com o feminino.
+- Folhas: `masculino/14_jogo/monta.cjs` junta as camadas aprovadas em `masculino/pronto/`, e `npm run mannequin -- male` gera `player_mannequin_m` (sem o nome do corpo, gera os dois). Depois, `npm run hands`.
+- Parada: a roupa respira com a mesma conta do corpo. Trabalhar: a sobrancelha tinha vindo na cor do contorno e passou para a cor própria, para seguir o cabelo.

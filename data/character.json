@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "_comment": "Personagem principal (decisões 077, 083 e 087): a protagonista v2 do PixelLab (64 px por tile, decisão 319) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). skins sem cor em mannequin.ramps.skin (pale, light, east_asian) saíram do criador: o ID continua aqui para não ser reaproveitado e o save que o usa passa para o tom padrão. eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
+  "_comment": "Personagem principal (decisões 077, 083 e 087): a protagonista v2 do PixelLab (64 px por tile, decisão 319) com roupa e cabelo em camadas; só pele e cabelo mudam de cor. A jogadora escolhe no Novo jogo: nome, corpo (feminino ou masculino, decisão 339), pele, penteado, cor do cabelo e roupa. IDs em inglês e estáveis (o save guarda só eles). skins sem cor em mannequin.ramps.skin (pale, light, east_asian) saíram do criador: o ID continua aqui para não ser reaproveitado e o save que o usa passa para o tom padrão. eyes, top.colors, bottom, shoes e accessories são do criador antigo: os IDs continuam aqui para saves antigos, mas não têm efeito. Folhas montadas por npm run mannequin (scripts/import-mannequin.ts). poses: ritmo de cada pose do jogo (walks = anda com ela; actionMs = quanto dura a ação parada).",
   "sheet": {
     "columns": 9,
     "rows": [
@@ -15,8 +15,34 @@
     ]
   },
   "mannequin": {
-    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 8 = sobrancelha), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. poseAnim: animação de cada pose do jogo. held: animações com um objeto na mão em camada própria (held_<anim>.png, a vassoura do varrer), desenhada por cima do cabelo e sem mudar de cor. A animação desenhada só nas diagonais (varrer) usa a diagonal mais próxima nas linhas baixo, esquerda, direita e cima. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima]. blush: quanto a bochecha (um valor por ID de pele) e a boca somam ao matiz, à saturação e à luz do tom de pele. brow: a sobrancelha usa a cor do cabelo com a luz média dele vezes este número.",
+    "_comment": "Arquivos em basePath (public/), quadros frameWidth x frameHeight na escala 1/resolution; linhas = sheet.rows (baixo, esquerda, direita, cima e as diagonais; só andar e parada usam as diagonais no jogo, as outras poses ficam com o lado nelas); uma coluna por quadro (sheet.columns = o máximo; frames = quantos quadros cada animação usa). outfits e hair: ID do criador -> true = todas as animações de anims; false = só a imagem de frente (o criador mostra; no jogo usa fallback). Arquivos por convenção: outfit_<id>_<anim>.png (+ _mask: canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 8 = sobrancelha), hair_<id>_<anim>.png, e _front para a prévia. Montados por npm run mannequin a partir de assets/_pixellab/personagens/protagonista_v2/feminina. bodies: o corpo que não é o padrão tem pasta, tamanho de quadro, roupas e cabelos próprios (os do topo são do corpo padrão); o resto (animações, cores, olhos) vale para todos. Cada roupa é de um corpo só. poseAnim: animação de cada pose do jogo. held: animações com um objeto na mão em camada própria (held_<anim>.png, a vassoura do varrer), desenhada por cima do cabelo e sem mudar de cor. A animação desenhada só nas diagonais (varrer) usa a diagonal mais próxima nas linhas baixo, esquerda, direita e cima. ramps: cor-alvo de cada ID de pele e de cor do cabelo [matiz, saturação, luz mínima, luz máxima]. blush: quanto a bochecha (um valor por ID de pele) e a boca somam ao matiz, à saturação e à luz do tom de pele. brow: a sobrancelha usa a cor do cabelo com a luz média dele vezes este número.",
     "basePath": "assets/characters/player_mannequin",
+    "bodies": {
+      "male": {
+        "basePath": "assets/characters/player_mannequin_m",
+        "frameWidth": 132,
+        "frameHeight": 136,
+        "outfits": {
+          "blue_hoodie": true,
+          "orange_hoodie": true,
+          "varsity_jacket": true,
+          "brown_jacket": true
+        },
+        "hair": {
+          "spiky_quiff": true,
+          "side_swept": true,
+          "cornrows": true,
+          "curly_fade": true,
+          "black_power": true,
+          "choppy_bangs": true,
+          "curly_bangs": true
+        },
+        "fallback": {
+          "outfit": "blue_hoodie",
+          "hair": "spiky_quiff"
+        }
+      }
+    },
     "resolution": 2,
     "frameWidth": 112,
     "frameHeight": 128,
@@ -167,6 +193,16 @@
       }
     }
   },
+  "bodies": [
+    {
+      "id": "female",
+      "name": "Feminino"
+    },
+    {
+      "id": "male",
+      "name": "Masculino"
+    }
+  ],
   "skins": [
     {
       "id": "pale",
@@ -296,6 +332,34 @@
         {
           "id": "curly_medium",
           "name": "Cacheado médio"
+        },
+        {
+          "id": "spiky_quiff",
+          "name": "Topete espetado"
+        },
+        {
+          "id": "side_swept",
+          "name": "Penteado de lado"
+        },
+        {
+          "id": "cornrows",
+          "name": "Tranças rasteiras"
+        },
+        {
+          "id": "curly_fade",
+          "name": "Crespo com degradê"
+        },
+        {
+          "id": "black_power",
+          "name": "Black power"
+        },
+        {
+          "id": "choppy_bangs",
+          "name": "Repicado com franja"
+        },
+        {
+          "id": "curly_bangs",
+          "name": "Cacheado com franja"
         }
     ],
     "colors": [
@@ -402,6 +466,22 @@
         {
           "id": "khaki_skirt",
           "name": "Saia cáqui"
+        },
+        {
+          "id": "blue_hoodie",
+          "name": "Moletom azul"
+        },
+        {
+          "id": "orange_hoodie",
+          "name": "Moletom laranja"
+        },
+        {
+          "id": "varsity_jacket",
+          "name": "Jaqueta college"
+        },
+        {
+          "id": "brown_jacket",
+          "name": "Jaqueta marrom"
         }
     ],
     "colors": [
@@ -624,6 +704,7 @@
     }
   },
   "default": {
+    "body": "female",
     "skin": "tan",
     "eyes": "brown",
     "hairStyle": "braids",
@@ -639,6 +720,7 @@
   },
   "presets": [
     {
+      "body": "female",
       "skin": "tan",
       "eyes": "brown",
       "hairStyle": "braids",
@@ -653,6 +735,7 @@
       "head": "none"
     },
     {
+      "body": "female",
       "skin": "dark",
       "eyes": "brown",
       "hairStyle": "curly_medium",
@@ -667,6 +750,7 @@
       "head": "none"
     },
     {
+      "body": "female",
       "skin": "tan",
       "eyes": "brown",
       "hairStyle": "long_wavy",
@@ -681,6 +765,7 @@
       "head": "none"
     },
     {
+      "body": "female",
       "skin": "brown",
       "eyes": "brown",
       "hairStyle": "curly_ponytail",
@@ -695,6 +780,7 @@
       "head": "none"
     },
     {
+      "body": "female",
       "skin": "tan",
       "eyes": "brown",
       "hairStyle": "high_ponytail",
@@ -709,11 +795,72 @@
       "head": "none"
     },
     {
+      "body": "female",
       "skin": "dark",
       "eyes": "brown",
       "hairStyle": "bob_side",
       "hairColor": "dark_brown",
       "top": "cream_blazer",
+      "topColor": "red",
+      "bottom": "pants",
+      "bottomColor": "jeans",
+      "shoes": "sneakers",
+      "shoesColor": "white",
+      "glasses": "none",
+      "head": "none"
+    },
+    {
+      "body": "male",
+      "skin": "tan",
+      "eyes": "brown",
+      "hairStyle": "spiky_quiff",
+      "hairColor": "dark_brown",
+      "top": "blue_hoodie",
+      "topColor": "red",
+      "bottom": "pants",
+      "bottomColor": "jeans",
+      "shoes": "sneakers",
+      "shoesColor": "white",
+      "glasses": "none",
+      "head": "none"
+    },
+    {
+      "body": "male",
+      "skin": "dark",
+      "eyes": "brown",
+      "hairStyle": "cornrows",
+      "hairColor": "black",
+      "top": "varsity_jacket",
+      "topColor": "red",
+      "bottom": "pants",
+      "bottomColor": "jeans",
+      "shoes": "sneakers",
+      "shoesColor": "white",
+      "glasses": "none",
+      "head": "none"
+    },
+    {
+      "body": "male",
+      "skin": "brown",
+      "eyes": "hazel",
+      "hairStyle": "black_power",
+      "hairColor": "black",
+      "top": "orange_hoodie",
+      "topColor": "red",
+      "bottom": "pants",
+      "bottomColor": "jeans",
+      "shoes": "sneakers",
+      "shoesColor": "white",
+      "glasses": "none",
+      "head": "none"
+    },
+    {
+      "body": "male",
+      "skin": "tan",
+      "eyes": "green",
+      "hairStyle": "choppy_bangs",
+      "hairColor": "red",
+      "top": "brown_jacket",
       "topColor": "red",
       "bottom": "pants",
       "bottomColor": "jeans",

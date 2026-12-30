@@ -28,10 +28,10 @@ import type { Crowdfund } from './crowdfund';
 import type { CatRepro } from './repro';
 import type { FriendState, GiftReaction, SocialState } from './friendship';
 
-export const SAVE_SCHEMA_VERSION = 43;
+export const SAVE_SCHEMA_VERSION = 44;
 
-export interface SaveV43 extends GameState {
-  schemaVersion: 43;
+export interface SaveV44 extends GameState {
+  schemaVersion: 44;
   savedAt: string;
 }
 
@@ -211,6 +211,11 @@ const MIGRATIONS: Record<number, (save: RawSave) => RawSave> = {
   41: (save) => ({ ...save, schemaVersion: 42, recipesOn: {} }),
   /** v42 -> v43: adoção on-line pela SocialVilla (adoptionOnline.ts). Saves antigos: ainda sem a ideia. */
   42: (save) => ({ ...save, schemaVersion: 43, adoptionOnline: null }),
+  /** v43 -> v44: o corpo da personagem (feminino ou masculino). Saves antigos: o feminino, o único que existia. */
+  43: (save) => {
+    const player = (save.player ?? {}) as { appearance?: object | null };
+    return { ...save, schemaVersion: 44, player: { ...player, appearance: player.appearance ? { ...player.appearance, body: 'female' } : null } };
+  },
 };
 
 const REACTIONS = new Set(['loved', 'liked', 'neutral', 'disliked']);
@@ -240,7 +245,7 @@ function normalizeSocial(raw: unknown): SocialState {
 const OLD_VARIANTS: Record<string, string> = {"biscuit": "siames", "custard": "creme", "domino": "frajola", "freckle": "red_point", "hazel": "tigrado", "marmalade": "ruivo", "midnight": "preto", "misty": "cinza", "patches": "tricolor", "pebble": "lynx_point", "snowdrop": "branco", "toffee": "escaminha"};
 
 export function serializeSave(state: GameState, now: Date): string {
-  const save: SaveV43 = { schemaVersion: 43, savedAt: now.toISOString(), ...state };
+  const save: SaveV44 = { schemaVersion: 44, savedAt: now.toISOString(), ...state };
   return JSON.stringify(save);
 }
 
@@ -294,7 +299,7 @@ export function parseSave(json: string, known: KnownIds): LoadResult {
   }
 
   const migrated = (save as { pantry?: unknown }).pantry === null;
-  const v2 = save as unknown as Partial<SaveV43>;
+  const v2 = save as unknown as Partial<SaveV44>;
   // Gatos gerados pelas chegadas: a definição vem no próprio save e conta como gato conhecido.
   const catDefs = normalizeCatDefs(v2.catDefs);
   const knownCat = (id: string) => known.cats.has(id) || !!catDefs[id];

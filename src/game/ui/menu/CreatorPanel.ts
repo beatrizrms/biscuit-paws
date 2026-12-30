@@ -1,9 +1,9 @@
 // Criar personagem (Novo jogo, depois do slot): nome e aparência, com prévia animada que gira.
 // Mouse, toque e teclado (setas para cima/baixo trocam de linha; para os lados trocam a opção).
-// Mostra o manequim com roupa e cabelo (decisões 077, 083 e 087): pele, olhos, penteado, cor do cabelo e roupa.
+// Mostra o manequim com roupa e cabelo (decisões 077, 083 e 087): corpo, pele, olhos, penteado, cor do cabelo e roupa.
 // As regras (opções, peça de reserva, sorteio) moram em src/core/appearance.ts.
 import type Phaser from 'phaser';
-import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, isBald, randomAppearance, type Appearance } from '../../../core/appearance';
+import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, isBald, mannequinFor, randomAppearance, type Appearance } from '../../../core/appearance';
 import { DEFAULT_PRONOUN, PRONOUNS, type Pronoun } from '../../../core/pronoun';
 import { createRng } from '../../../core/rng';
 import type { PlayerState } from '../../../core/state';
@@ -18,8 +18,12 @@ const DIRS = ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right',
 const ROW_OF = Object.fromEntries(DIRS.map((d) => [d, Math.max(0, C.sheet.rows.indexOf(d))])) as Record<(typeof DIRS)[number], number>;
 
 const M = C.mannequin;
-/** Quadro da prévia: 1 pixel da folha = 1 px da tela de menu. O tamanho vem dos dados (nunca do CSS), para não esticar. */
-const FRAME = { w: M.frameWidth, h: M.frameHeight };
+/**
+ * Quadro da prévia: 1 pixel da folha = 1 px da tela de menu. O tamanho vem dos dados (nunca do CSS), para não esticar: o do
+ * maior corpo, com os pés sempre no mesmo lugar (a tela não mexe ao trocar de corpo).
+ */
+const BODIES = C.bodies.map((b) => mannequinFor(M, b.id));
+const FRAME = { w: Math.max(...BODIES.map((b) => b.frameWidth)), h: Math.max(...BODIES.map((b) => b.frameHeight)) };
 
 /** As linhas da tela, na ordem (t('creator.<key>') é o rótulo). */
 const ROWS = CREATOR_KEYS;
@@ -35,6 +39,8 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
   let name = '';
   // Ela ou ele: só muda o gênero de algumas falas ({g:feminino|masculino}); a aparência é livre.
   let pronoun: Pronoun = DEFAULT_PRONOUN;
+  // Até escolher o pronome à mão, ele acompanha o corpo.
+  let pronounChosen = false;
   let dirIndex = 0;
   let presetIndex = -1;
   let column = 0;
@@ -65,6 +71,8 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
   // Folha montada fora da página; a prévia mostra um quadro dela. Peça só de frente vira um quadro parado.
   let sheet = document.createElement('canvas');
   let still = false;
+  // O corpo da folha montada (a prévia antiga fica até a nova carregar).
+  let art = mannequinFor(M, look.body);
   const note = el.querySelector('.creator-note') as HTMLElement;
   const frame = el.querySelector('canvas.frame') as HTMLCanvasElement;
   const rowsEl = el.querySelector('.creator-rows') as HTMLElement;
@@ -80,7 +88,7 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
     const focused = (document.activeElement as HTMLElement | null)?.dataset.cycle;
     rowsEl.innerHTML = ROWS.filter(visible)
       .map((key) => {
-        const opt = creatorOptions(C, key).find((o) => o.id === look[key]);
+        const opt = creatorOptions(C, key, look.body).find((o) => o.id === look[key]);
         return `<div class="creator-row"><span class="label">${label(key)}</span>
           <button class="arrow" data-step="-1" data-key="${key}" tabindex="-1" aria-label="${t('creator.prev')}">‹</button>
           <button class="value" data-cycle="${key}">${esc(opt?.name ?? '')}</button>
@@ -92,21 +100,26 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
 
   const redrawSheet = () => {
     still = !previewAnimates(look);
+    art = mannequinFor(M, look.body);
     sheet = composeLayers(textures, look, still ? 'front' : 'walk', false);
     note.hidden = !still;
   };
 
   const drawFrame = () => {
     const ctx = frame.getContext('2d')!;
-    const { w, h } = FRAME;
+    const { frameWidth: w, frameHeight: h } = art;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, frame.width, frame.height);
     const [col, row] = still ? [0, 0] : [column, ROW_OF[DIRS[dirIndex]!]];
-    ctx.drawImage(sheet, col * w, row * h, w, h, 0, 0, w, h);
+    ctx.drawImage(sheet, col * w, row * h, w, h, (FRAME.w - w) / 2, FRAME.h - h, w, h);
   };
 
   const changed = () => {
     renderRows();
+    if (!pronounChosen) {
+      pronoun = look.body === 'male' ? 'he' : DEFAULT_PRONOUN;
+      showPronoun();
+    }
     // As cores vêm de arquivos: a prévia antiga fica até a nova carregar (e só a última escolha vale).
     const wanted = look;
     void loadPreview(wanted).then(() => {
@@ -152,6 +165,7 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
     if (b.dataset.cycle) return change(b.dataset.cycle as keyof Appearance, 1);
     if (b.dataset.pronoun) {
       pronoun = b.dataset.pronoun as Pronoun;
+      pronounChosen = true;
       return showPronoun();
     }
     const act = b.dataset.act;
@@ -191,7 +205,6 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', String(on));
     });
-  showPronoun();
 
   const layer: MenuLayer = { el, onBack: () => finish(false) };
   changed();
