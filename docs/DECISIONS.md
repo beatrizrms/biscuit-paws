@@ -1644,3 +1644,9 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Saem 9 peças (ids em `data/costume.json`, não voltam a ser usados). O prêmio da reputação De confiança passa a ser o foguetinho; o sapinho e o casco vêm em Notada na vila.
 - Arte: 60 gerações (6 x `edit_image`). Fontes em `assets/_pixellab/fantasia_grande/` (fora do Git).
 - Halloween: as 10 roupas dos gatos foram refeitas no mesmo método (30 gerações, 3 x `edit_image`) e saem no mesmo comando, mas seguem fora de `data/costume.json`, guardadas para o concurso de Halloween. São só de adulto: lençol de fantasma, mochila de abóbora e capa de vampiro.
+
+## 342. O que se carrega acompanha o corpo, e a xícara fica na palma (30/12/2026)
+
+- O que está nas mãos (louça, bandeja, gato, caixa) e as sombras de quem anda são posicionados depois da física (`POST_UPDATE`), e não no `update`: ficavam um quadro atrás do corpo ao andar.
+- A louça sem bandeja, de lado, apoia direto no ponto medido das mãos. Usava o ajuste da bandeja e ficava pendurada embaixo delas. Vale para os dois corpos.
+- A caixa de encomenda desceu 7 px do jogo: a base fica nas mãos e o rosto aparece. Duas ou mais empilhadas ainda cobrem os olhos.
