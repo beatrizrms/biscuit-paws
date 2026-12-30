@@ -79,6 +79,6 @@ Retratos ficam como estão, a não ser que ela peça.
 - 30/12/2026: ponto de ônibus, cartaz e fita da inauguração com arte nova do PixelLab (17 gerações, `assets/_pixellab/lote_inauguracao`, folha `pixellab_inauguracao`; a patinha do cartaz foi redesenhada à mão).
 - 30/12/2026: aplicada nos 196 ícones (4 folhas) e na mãozinha da barra; a louça e os pedidos nas mesas usam esses mesmos desenhos. Cópia de antes: `Documents/biscuit-paws-bkp/2026-12-30_antes_contorno_icones`. As folhas antigas `tile_dishes_16` e `icon_sheet_dishes`, sem uso, foram apagadas.
 - 30/12/2026: aplicada nos minigames, balões de pedido e de espera (marrom e rosa-escuro), carrinho, avaliação, moeda, coração, mochila, metas, quadro do cardápio e ações de guardar. Saíram 61 arquivos que nenhuma branch usava (menus, minigames e equipamentos antigos). Ficam os 7 da branch `claude/art-pending-declared-85f38e`, ainda fora do main (chuva, neve, balão "Fuzzzz", ícone do app, atalho do Market e a foto do seu Antônio).
-- 30/12/2026: fachadas feitas com a arte nova (decisão 330); faltam a entrada do beco e o portão da praça.
+- 30/12/2026: fachadas, entrada do beco e portão da praça feitos com a arte nova (decisão 330).
 - 30/12/2026: aplicada nos 7 ícones do celular e no celularzinho do atalho (`scripts/art/phone-icons.ts`, em `npm run outline`), com marrom ou rosa-escuro onde a regra daria cinza. A moldura fica como está: já é ameixa-escura.
-- Próximo: conferir as fachadas novas; refazer a entrada do beco e o portão da praça.
+- Próximo: conferir as fachadas novas.

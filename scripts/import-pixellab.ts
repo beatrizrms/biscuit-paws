@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
 import * as walls from './art/cafe-walls';
-import { facade, facadeSnow } from './art/facades';
+import { alleyFront, alleySnow, facade, facadeSnow, parkFront, parkSnow } from './art/facades';
 
 const TS = 64;
 const SRC = 'assets/_pixellab';
@@ -823,15 +823,15 @@ const SHEETS: Sheet[] = [
       ...parkTrees('media', 2, 3),
       ...parkTrees('jovem', 1, 1),
       ...parkTree('fina', 1, 3, '', null, null),
-      // As entradas na rua (depois da clínica): a do beco e a da praça, recortadas da mesma imagem (512x512).
-      facade_beco: { file: '', w: 4, h: 8, build: () => alleyEntrance(), aliases: seasonal('beco') },
+      // As entradas na rua (depois da clínica), no ângulo das fachadas (scripts/art/facades.ts): a do beco e a da praça.
+      facade_beco: { file: '', w: 4, h: 8, build: () => alleyFront(), aliases: seasonal('beco') },
       facade_praca: { file: '', w: 4, h: 8, build: () => plazaEntrance(), aliases: ['summer_facade_praca'] },
       // Primavera e outono: as copas das árvores da praça (cerejeiras rosa; laranja no outono). A sebe fica verde.
-      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 170], hue: 338, sat: 0.55, light: 0.12 }) },
-      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 170], hue: 26, sat: 0.95, light: 0.02 }) },
+      spring_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), { from: [60, 92], hue: 338, sat: 0.85, light: 0.16 }) },
+      autumn_facade_praca: { file: '', w: 4, h: 8, build: () => tintCanopy(plazaEntrance(), [{ from: [60, 92], hue: 26, sat: 1.35, light: 0.03 }, { from: [92, 180], hue: 40, sat: 1.3, light: 0 }]) },
       // Inverno: a neve por cima, pelo contorno de cima (muros, copas e o portal), como nas outras fachadas.
-      snow_facade_beco: { file: '', w: 4, h: 8, build: () => snowCap(alleyEntrance(), 8) },
-      snow_facade_praca: { file: '', w: 4, h: 8, build: () => winterDeco(snowCap(plazaEntrance(), 9), [['wreath', 128, 360]]) },
+      snow_facade_beco: { file: '', w: 4, h: 8, build: () => alleySnow() },
+      snow_facade_praca: { file: '', w: 4, h: 8, build: () => winterDeco(parkSnow(), [['wreath', 128, 332]]) },
       // Enfeites dos encontros da estação na praça (assets/_pixellab/encontros): a toalha com a cesta do piquenique,
       // o carrinho e o varal de luzinhas da noite do sorvete. Só aparecem no encontro (festive.json: gatherings.decor).
       praca_picnic_toalha: { file: '', w: 3, h: 2, build: () => snug('encontros/picnic_toalha_cesta_192x128.png', 3, 2) },
@@ -1729,63 +1729,14 @@ function sliceRows(src: PNG, y0: number): PNG {
   return pickRows(src, range(y0, y0 + TS - 1));
 }
 
-/**
- * Uma entrada da rua (o beco ou a praça), recortada da imagem com as duas: tira a calçada que veio embaixo (a rua tem a
- * dela) e desce o resto, para o chão do beco e o caminho da praça encostarem na calçada; o topo repete as primeiras linhas.
- */
-function streetEntrance(x0: number): PNG {
-  const src = readPng(`${SRC}/fachadas/entradas_rua.png`);
-  const CUT = 460;
-  const pad = 8 * TS - CUT;
-  const out = blank(4 * TS, 8 * TS);
-  for (let y = 0; y < out.height; y++) {
-    const sy = y < pad ? y : y - pad;
-    for (let x = 0; x < out.width; x++) for (let c = 0; c < 4; c++) out.data[(y * out.width + x) * 4 + c] = src.data[(sy * src.width + x0 + x) * 4 + c]!;
-  }
-  // O beco: os muros acabam na altura dos telhados das vizinhas (y ENTRANCE_TOP), com uma pedra de acabamento em cima.
-  if (x0 === 0) {
-    const at = (x: number, y: number) => (y * out.width + x) * 4;
-    const isWall = (x: number) => {
-      const i = at(x, ENTRANCE_TOP + 6);
-      return out.data[i]! > out.data[i + 2]! + 12; // tijolo (avermelhado), não o céu do vão
-    };
-    for (let x = 0; x < out.width; x++) {
-      for (let y = 0; y < ENTRANCE_TOP; y++) out.data[at(x, y) + 3] = 0;
-      if (!isWall(x)) continue;
-      const paint = (y: number, rgb: [number, number, number]) => out.data.set([...rgb, 255], at(x, y));
-      paint(ENTRANCE_TOP, [78, 58, 46]);
-      for (let y = ENTRANCE_TOP + 1; y < ENTRANCE_TOP + 4; y++) paint(y, [184, 171, 154]);
-      paint(ENTRANCE_TOP + 4, [138, 127, 115]);
-    }
-  }
-  return out;
-}
-
-/** Onde os muros do beco acabam na entrada da rua (px do topo da fachada): a linha dos telhados das vizinhas. */
-const ENTRANCE_TOP = 70;
-
-/** O céu liso da imagem das entradas vira transparente (a rua tem o dela; a neve do inverno pega no que fica). */
-function clearSky(png: PNG): PNG {
-  const sky = [188, 220, 238];
-  for (let i = 0; i < png.data.length; i += 4) {
-    if (Math.abs(png.data[i]! - sky[0]!) + Math.abs(png.data[i + 1]! - sky[1]!) + Math.abs(png.data[i + 2]! - sky[2]!) <= 18) png.data[i + 3] = 0;
-  }
-  return png;
-}
-
-/** A entrada do beco na rua. */
-function alleyEntrance(): PNG {
-  return clearSky(streetEntrance(0));
-}
-
 /** A entrada da praça na rua, com "PRAÇA" na placa do portal (letras por código). */
 function plazaEntrance(): PNG {
-  return signText(clearSky(streetEntrance(TS * 4)), 'PRAÇA', [84, 308, 170, 336], [250, 234, 204], [70, 40, 26]);
+  return signText(parkFront(), 'PRAÇA', [84, 312, 174, 334], [250, 234, 204], [70, 40, 26]);
 }
 
 /** As copas das árvores da praça noutra cor (até a altura da sebe, que fica como está). */
 const CANOPY_BOTTOM = 396;
-function tintCanopy(png: PNG, rc: Recolor): PNG {
+function tintCanopy(png: PNG, rc: Recolor | Recolor[]): PNG {
   const top = blank(png.width, CANOPY_BOTTOM);
   top.data.set(png.data.subarray(0, CANOPY_BOTTOM * png.width * 4));
   recolor(top, rc);

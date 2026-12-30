@@ -18,7 +18,7 @@
     { "at": [6.2, 5.5], "radius": 28, "color": "#ffd59a" },
     { "at": [31, 5.5], "radius": 22, "color": "#ffe9b0" },
     { "at": [32.2, 5.5], "radius": 22, "color": "#ffe9b0" },
-    { "at": [38.3, 4.2], "radius": 30, "color": "#ffd59a" }
+    { "at": [38, 4.7], "radius": 30, "color": "#ffd59a" }
   ],
   "legend": {
     "A": "street_calcada_a",

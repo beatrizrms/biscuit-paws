@@ -114,8 +114,13 @@ export function facade(name: FacadeName): PNG {
  * montinhos soltos embaixo dele, um fio no beiral e a boca da chaminé.
  */
 export function facadeSnow(name: FacadeName): PNG {
-  const { eave, chimney: c, seed: start }: Facade = FACADES[name];
-  const png = facade(name), W = png.width, out = new PNG({ width: W, height: png.height });
+  const png = facade(name);
+  return roofSnow(png, FACADES[name], 0, png.width);
+}
+
+/** O manto de neve de um telhado, só nas colunas de x0 a x1 (o beco tem telhados de alturas diferentes). */
+function roofSnow(png: PNG, { eave, chimney: c, seed: start }: Facade, x0: number, x1: number): PNG {
+  const W = png.width, out = new PNG({ width: W, height: png.height });
   let seed = start;
   const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
   const onChimney = (x: number, y: number) => !!c && x > c[0] && x < c[2] && y >= c[1] && y <= c[3];
@@ -144,7 +149,88 @@ export function facadeSnow(name: FacadeName): PNG {
       set(out, x, y, rgb);
     }
     for (let y = eave; y < eave + drip; y++) set(out, x, y, y === eave + drip - 1 ? shade : white);
+    if (x < x0 || x >= x1) for (let y = 0; y < eave + 4; y++) out.data[(y * W + x) * 4 + 3] = 0;
     if (c && x >= c[0] + 3 && x <= c[2] - 3) for (let y = c[1] - 1; y < c[1] + 4; y++) set(out, x, y, y === c[1] + 3 ? shade : white);
+  }
+  return out;
+}
+
+// ---------- Entradas da rua (o beco e a praça) ----------
+
+/** O vão do beco: os prédios da frente vão até a borda de fora dele. */
+const GAP: [number, number] = [68, 196];
+const BACK_EAVE = 78, FRONT_EAVE = 83;
+
+/** Contorno da cor da peça, menos no ferro (portão, arco e postes), que é escuro mesmo. */
+function outlineButIron(png: PNG, iron: (x: number, y: number, r: number, g: number, b: number) => boolean): void {
+  const src = Buffer.from(png.data), W = png.width;
+  selfOutline(png, 0, 0, W, png.height, { allLines: true, minFill: 80 });
+  for (let y = 0; y < png.height; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (iron(x, y, src[i]!, src[i + 1]!, src[i + 2]!)) src.copy(png.data, i, i, i + 4);
+  }
+}
+
+/** A entrada do beco: dois prédios de tijolo com o vão no meio, na altura e no ângulo das fachadas. */
+export function alleyFront(): PNG {
+  const png = read('novo_angulo/cru/entrada_beco_out.png');
+  for (let i = 3; i < png.data.length; i += 4) png.data[i] = 255;
+  // Os prédios da frente vieram do mercado, já com o contorno pronto: a regra só vale dentro do vão, fora o poste.
+  outlineButIron(png, (x, y) => x < GAP[0] || x >= GAP[1] || y < 92 || (x > 118 && x < 142 && y > 280 && y < 402));
+  // O chão veio com faixas mais escuras: cada linha vai para a mesma luz, caindo de leve para o fundo.
+  const W = png.width, row: number[] = [];
+  const stone = (x: number, y: number) => x > GAP[0] + 40 && x < GAP[1] - 46 && y > 402;
+  for (let y = 396; y < png.height; y++) {
+    let sum = 0, n = 0;
+    for (let v = Math.max(403, y - 5); v <= Math.max(406, Math.min(png.height - 1, y + 5)); v++) for (let x = 0; x < W; x++) if (stone(x, v)) { sum += lum(png.data, (v * W + x) * 4); n++; }
+    row[y] = sum / n;
+  }
+  const box = (x: number, y: number) => (x < 107 && y > 436 && y < 478) || (x > 148 && y < 452);
+  for (let y = 396; y < png.height; y++) for (let x = GAP[0]; x < GAP[1]; x++) {
+    if (box(x, y)) continue;
+    const i = (y * W + x) * 4, f = Math.max(0.8, Math.min(1.7, (66 + (y - 396) * 0.12) / row[y]!));
+    for (let k = 0; k < 3; k++) png.data[i + k] = Math.min(255, Math.round(png.data[i + k]! * f));
+  }
+  return png;
+}
+
+/** Neve nos três telhados do beco. */
+export function alleySnow(): PNG {
+  const png = alleyFront(), out = roofSnow(png, { eave: FRONT_EAVE, seed: 12 }, 0, GAP[0]);
+  for (const layer of [roofSnow(png, { eave: BACK_EAVE, seed: 13 }, GAP[0], GAP[1]), roofSnow(png, { eave: FRONT_EAVE, seed: 12 }, GAP[1], png.width)]) {
+    for (let i = 0; i < out.data.length; i += 4) if (layer.data[i + 3]) layer.data.copy(out.data, i, i, i + 4);
+  }
+  return out;
+}
+
+/** O portão da praça, sem o texto da placa e com o céu transparente (a rua tem o dela). */
+export function parkFront(): PNG {
+  const png = read('novo_angulo/cru/entrada_praca_out.png'), W = png.width;
+  for (let y = 0; y < png.height; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, sky = y < 150 && Math.abs(png.data[i]! - 188) + Math.abs(png.data[i + 1]! - 220) + Math.abs(png.data[i + 2]! - 238) <= 40;
+    png.data[i + 3] = sky ? 0 : 255;
+  }
+  outlineButIron(png, (x, y, r, g, b) => x > 52 && x < 206 && y > 295 && b >= r - 4 && b >= g - 4);
+  return png;
+}
+
+/**
+ * Neve da praça: o gramado branco, um capuz nas sebes e nas copas (só onde a folha pega luz, a de baixo continua verde).
+ * O caminho, o arco e o chafariz ficam limpos.
+ */
+export function parkSnow(): PNG {
+  const png = parkFront(), W = png.width, out = new PNG({ width: W, height: png.height });
+  const white: Rgb = [248, 251, 255], light: Rgb = [226, 236, 247], shade: Rgb = [196, 214, 234];
+  for (let y = 0; y < png.height; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, r = png.data[i]!, g = png.data[i + 1]!, b = png.data[i + 2]!;
+    if (!png.data[i + 3] || g < r + 6 || g < b + 6) continue;
+    const l = lum(png.data, i), hedge = y >= 404 && (x < 55 || x > 202), lawn = y >= 404 && !hedge;
+    const wave = Math.sin(x / 7) * 3 + Math.sin(x / 3.1) * 1.5;
+    if (hedge) { if (y < 418 + wave) set(out, x, y, y > 415 + wave ? shade : l < 90 ? light : white); continue; }
+    if (lawn) { set(out, x, y, l < 90 ? shade : l < 120 ? light : white); continue; }
+    if (b > 105 && y > 300) continue; // a névoa verde atrás do chafariz
+    const level = r > b + 14 ? 112 : 106; // árvores da frente (verde amarelado) e as do fundo
+    if (l > level) set(out, x, y, l > level + 22 ? white : l > level + 8 ? light : shade);
   }
   return out;
 }
