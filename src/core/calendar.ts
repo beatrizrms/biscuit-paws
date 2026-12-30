@@ -198,15 +198,22 @@ export function placeInSeason(o: Pick<MapObject, 'at' | 'seasons' | 'seasonAt'>,
   return o.seasonAt?.[season] ?? o.at;
 }
 
+/** O ajuste fino da peça nesta estação: o do lugar próprio dela (seasonAt) ou o de sempre. */
+export function nudgeInSeason(o: Pick<MapObject, 'nudge' | 'seasonAt' | 'seasonNudge'>, season: string): [number, number] | undefined {
+  return o.seasonAt?.[season] ? o.seasonNudge?.[season] : o.nudge;
+}
+
 /**
  * Luzes e interações presas a um objeto (of): some o objeto, somem; muda de lugar, andam junto. `from`: os objetos com
  * o lugar de sempre, de onde `at` da luz e da interação foi medido.
  */
 function followObjects(map: MapData, from: readonly MapObject[]): MapData {
-  const now = new Map(map.objects.map((o) => [o.id, o.at]));
-  const was = new Map(from.map((o) => [o.id, o.at]));
-  const follow = <T extends { at: [number, number]; of?: string }>(list: T[] | undefined): T[] | undefined => {
+  // A luz acompanha também o ajuste fino; a interação é uma célula.
+  const spot = (o: MapObject, fine: boolean): [number, number] => (fine && o.nudge ? [o.at[0] + o.nudge[0] / map.tileSize, o.at[1] + o.nudge[1] / map.tileSize] : o.at);
+  const follow = <T extends { at: [number, number]; of?: string }>(list: T[] | undefined, fine: boolean): T[] | undefined => {
     if (!list?.some((x) => x.of)) return list;
+    const now = new Map(map.objects.map((o) => [o.id, spot(o, fine)]));
+    const was = new Map(from.map((o) => [o.id, spot(o, fine)]));
     let changed = false;
     const out = list.flatMap((x) => {
       if (!x.of) return [x];
@@ -218,8 +225,8 @@ function followObjects(map: MapData, from: readonly MapObject[]): MapData {
     });
     return changed ? out : list;
   };
-  const lights = follow(map.lights);
-  const interactions = follow(map.interactions);
+  const lights = follow(map.lights, true);
+  const interactions = follow(map.interactions, false);
   return lights === map.lights && interactions === map.interactions ? map : { ...map, lights, interactions };
 }
 
@@ -229,7 +236,10 @@ export function mapInSeason(data: SeasonsData, map: MapData, season: string, exi
   if (map.objects.some((o) => o.seasons || o.seasonAt)) {
     const objects = map.objects.flatMap((o) => {
       const at = placeInSeason(o, season);
-      return at ? [at === o.at ? o : { ...o, at }] : [];
+      if (!at || !o.seasonAt?.[season]) return at ? [o] : [];
+      const { nudge: _, ...rest } = o;
+      const nudge = nudgeInSeason(o, season);
+      return [{ ...rest, at, ...(nudge ? { nudge } : {}) }];
     });
     placed = { ...map, objects };
   }
@@ -290,6 +300,8 @@ export function validateMapSeasons(data: SeasonsData, map: MapData, catalog: Til
     if (o.seasons && (o.seasons.length === 0 || new Set(o.seasons).size !== o.seasons.length)) err(`objeto "${o.id}": seasons precisa de pelo menos uma estação, sem repetir`);
     for (const s of [...(o.seasons ?? []), ...Object.keys(o.seasonAt ?? {})]) if (!data.order.includes(s)) err(`objeto "${o.id}": estação desconhecida "${s}"`);
     for (const s of Object.keys(o.seasonAt ?? {})) if (o.seasons && !o.seasons.includes(s)) err(`objeto "${o.id}": seasonAt em "${s}", onde ele não aparece`);
+    for (const n of [o.nudge, ...Object.values(o.seasonNudge ?? {})]) if (n && (n.length !== 2 || !n.every((v) => Number.isInteger(v) && Math.abs(v) <= map.tileSize))) err(`objeto "${o.id}": o ajuste fino vai de -${map.tileSize} a ${map.tileSize} pixels inteiros`);
+    for (const s of Object.keys(o.seasonNudge ?? {})) if (!o.seasonAt?.[s]) err(`objeto "${o.id}": seasonNudge em "${s}" sem lugar próprio nela (seasonAt)`);
     for (const t of [o.tile, o.overlay]) if (t && !catalog.tiles[t]) err(`objeto "${o.id}": tile inexistente "${t}"`);
   }
   for (const l of map.lights ?? []) if (l.of && !ids.has(l.of)) err(`luz em (${l.at.join(',')}) presa a um objeto que não existe: "${l.of}"`);

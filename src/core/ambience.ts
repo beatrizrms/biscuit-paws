@@ -96,8 +96,9 @@ export function ambienceOf(map: MapData, catalog: TileCatalog, cfg: AmbienceConf
     if (!def || def.layer !== 'object' || obj.lift) continue;
     const [c0, r0] = obj.at;
     // A peça deslocada (shiftX: as prateleiras emendadas do corredor) leva a sombra junto.
-    const dx = obj.shiftX ?? 0;
-    shadows.push({ x: (c0 + def.w / 2) * ts + dx, y: (r0 + def.h) * ts - 2, w: def.w * ts * cfg.shadowWidth, tile: obj.tile, left: c0 * ts + dx, top: r0 * ts });
+    const dx = (obj.shiftX ?? 0) + (obj.nudge?.[0] ?? 0);
+    const dy = obj.nudge?.[1] ?? 0;
+    shadows.push({ x: (c0 + def.w / 2) * ts + dx, y: (r0 + def.h) * ts - 2 + dy, w: def.w * ts * cfg.shadowWidth, tile: obj.tile, left: c0 * ts + dx, top: r0 * ts + dy });
   }
 
   const edges: WallEdge[] = [];
@@ -128,8 +129,8 @@ export function ambienceOf(map: MapData, catalog: TileCatalog, cfg: AmbienceConf
       let floorRow = r0 + def.h;
       while (floorRow < rows && isWall(c0, floorRow)) floorRow++;
       if (floorRow >= rows) continue;
-      const x0 = c0 * ts;
-      const x1 = (c0 + def.w) * ts;
+      const x0 = c0 * ts + (obj.nudge?.[0] ?? 0);
+      const x1 = x0 + def.w * ts;
       const y0 = floorRow * ts;
       const y1 = Math.min(rows, floorRow + cfg.windowLength) * ts;
       const k = cfg.windowSkew;

@@ -9,7 +9,7 @@ import { startGame } from '../startGame';
 import { catTexture, loadCatSheet } from '../entities/Cat';
 import { npcTexture } from '../entities/Npc';
 import { iconSheetKey } from '../icons';
-import { insetSheetFrames, sheetFrameSize } from '../tileArt';
+import { insetSheetFrames, sheetFrameSize, writeSigns } from '../tileArt';
 import tilesetsJson from '../../../data/tilesets.json';
 import { preloadCreatorLayers } from '../playerLook';
 import { ROBOT_IMAGE, ROBOT_KEY } from '../RobotVacuumView';
@@ -96,6 +96,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    writeSigns(this);
     // As folhas de tiles sem as linhas do celular (cada quadro lê só a própria peça: tileArt.insetSheetFrames).
     for (const id of Object.keys(content.catalog.sheets)) insetSheetFrames(this, id);
     // Quadros da vassoura (tamanhos diferentes na mesma folha).

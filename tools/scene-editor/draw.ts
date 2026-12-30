@@ -2,6 +2,8 @@
 import { ambienceOf, drawnFoot, type AmbienceConfig, type DrawnFoot } from '../../src/core/ambience';
 import { layoutMap, type MapData, type MapSprite } from '../../src/core/map';
 import { frameOf, sheetResolution, type TileCatalog, type TileDef } from '../../src/core/tiles';
+import { signsOnSheets, type MapSign } from '../../src/core/signs';
+import { sheetWithSigns } from '../../src/game/signArt';
 import { snowCapCanvas, snowCapCells } from '../../src/game/snowCapArt';
 
 /** Pixels da tela por pixel do mundo: a arte em 64 px por célula aparece inteira. */
@@ -10,14 +12,17 @@ export const K = 2;
 const FLOOR_FX = 0.7;
 
 export interface Sheets {
-  image(sheet: string): HTMLImageElement | undefined;
+  image(sheet: string): HTMLImageElement | HTMLCanvasElement | undefined;
+  /** Escreve os letreiros nas fachadas, como o jogo faz ao abrir. */
+  write(signs: readonly MapSign[]): void;
   solid(sheet: string, x: number, y: number): boolean;
 }
 
 /** Carrega as folhas do catálogo; as que faltam ficam de fora (`missing`). */
-export async function loadSheets(catalog: TileCatalog): Promise<Sheets & { missing: string[] }> {
+export async function loadSheets(catalog: TileCatalog, seasons: readonly string[]): Promise<Sheets & { missing: string[] }> {
   const images = new Map<string, HTMLImageElement>();
   const pixels = new Map<string, ImageData>();
+  const signed = new Map<string, HTMLCanvasElement>();
   const missing: string[] = [];
   await Promise.all(Object.entries(catalog.sheets).map(([id, s]) => new Promise<void>((done) => {
     const img = new Image();
@@ -27,7 +32,14 @@ export async function loadSheets(catalog: TileCatalog): Promise<Sheets & { missi
   })));
   return {
     missing,
-    image: (id) => images.get(id),
+    image: (id) => signed.get(id) ?? images.get(id),
+    write(signs) {
+      signed.clear();
+      for (const [id, list] of signsOnSheets(catalog, signs, seasons)) {
+        const img = images.get(id);
+        if (img) signed.set(id, sheetWithSigns(img, list));
+      }
+    },
     solid(id, x, y) {
       const img = images.get(id);
       if (!img) return false;

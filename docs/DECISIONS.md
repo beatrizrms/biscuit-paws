@@ -1660,3 +1660,10 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - **O que o jogo precisa não sai:** peça com interação ou usada pela história muda de lugar, mas não pode ser tirada.
 - O gerador `scripts/map-rua-extra.ts` apagaria as mudanças da praça e do beco: agora só grava por cima com `--sobrescrever`.
 - **Fora desta versão:** portas, chão, paredes, moradores e pontos dos mini games; móveis que a pessoa compra; estações dentro do café.
+
+## 344. Letreiros e ajuste fino no editor de cena (30/12/2026)
+
+- Pedido dela: posicionar também os letreiros, e pôr as peças fora da grade ("arrastar meio quadrante").
+- **Letreiros:** o texto estava pintado nas imagens das fachadas. Saiu delas; o jogo escreve por cima ao abrir, no lugar que está em `street.json: signs`, com as mesmas letras. No lugar de hoje, a imagem final é igual pixel a pixel. A placa continua na arte da fachada.
+- **As imagens precisam ser refeitas junto com este código:** `npm run pixellab -- pixellab_fachadas pixellab_beco`. Com as antigas, o texto aparece duas vezes assim que um letreiro mudar de lugar.
+- **Ajuste fino:** `nudge` (e `seasonNudge`) em pixels, por cima da célula. Caminhos, portas e lugar ocupado continuam por célula; colisão, sombra, neve, luz e profundidade acompanham o desenho. Se a célula mais perto já tem outra peça, o editor usa a do lado com um ajuste maior. Passagem que ficou estreita demais para a personagem vira aviso.

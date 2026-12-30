@@ -14,6 +14,7 @@ import { validateCostume, type CostumeData, type CostumeParams } from './costume
 import { validatePhoto, type PhotoData, type PhotoParams } from './photo';
 import { cutsceneTexts, validateCutscenes, type CutsceneDef, type CutscenesData } from './cutscene';
 import { validateScripts, type NpcDef, type NpcsData, type NpcTalkDef, type ScriptsData, type ScriptStep } from './script';
+import { validateSigns } from './signs';
 import { reachableCells, solidGrid, type Cell, type MapData, type SurfaceDef, type SurfaceKind } from './map';
 import { validateDayNight, type DayNightConfig } from './time';
 import { validateLights } from './lights';
@@ -712,6 +713,7 @@ export function validateContent(raw: RawContent): string[] {
   raw = { ...raw, cutscenes: { ...raw.cutscenes, cutscenes: { ...raw.cutscenes.cutscenes, ...raw.cedText.cutscenes } } };
   // Cada mapa em cada estação: peças em estações diferentes podem dividir a célula.
   const errors = raw.maps.flatMap((m) => validateMapSeasons(raw.seasons, m, raw.catalog));
+  for (const m of raw.maps) errors.push(...validateSigns(raw.catalog, m));
   errors.push(...validateScenes(raw));
   for (const id of dupScenes) errors.push(`ced_text: cena "${id}" repetida em cutscenes.json`);
   const err = (msg: string) => errors.push(msg);

@@ -28,9 +28,11 @@
       </aside>
       <section id="work">
         <div class="tools">
+          <label>Encaixe <select id="snap"><option value="32">1 quadro</option><option value="16" selected>meio quadro</option><option value="8">um quarto</option><option value="1">livre (pixel a pixel)</option></select></label>
           <label><input type="checkbox" id="show-grid" /> Grade</label>
           <label><input type="checkbox" id="show-marks" checked /> Portas e pontos do jogo</label>
           <label><input type="checkbox" id="unlock" /> Destravar fachadas e paredes</label>
+          <label id="cafe-label"><input type="checkbox" id="show-cafe" /> Café reformado</label>
           <span class="space"></span>
           <button id="zoom-out" aria-label="Diminuir">−</button><span id="zoom"></span><button id="zoom-in" aria-label="Aumentar">+</button>
         </div>

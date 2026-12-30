@@ -105,6 +105,13 @@
     { "id": "obj.facade_praca", "tile": "facade_praca", "at": [40, 0], "overlay": "snow_facade_praca" },
     { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [39, 7] }
   ],
+  "signs": [
+    { "id": "sign.furniture", "text": "MÓVEIS", "tiles": ["facade_loja_moveis"], "at": [158, 274], "size": 2, "ink": [252, 238, 212], "shadow": [70, 36, 24] },
+    { "id": "sign.cafe", "text": "CAFÉ", "tiles": ["facade_loja_menta", "facade_loja_rosa", "facade_loja_ceu"], "at": [137, 269], "size": 2, "ink": [250, 240, 214], "shadow": [34, 52, 44] },
+    { "id": "sign.market", "text": "MERCADO", "tiles": ["facade_mercado"], "at": [161, 272], "size": 3, "ink": [200, 52, 70], "shadow": [250, 226, 214] },
+    { "id": "sign.vet", "text": "VETERINÁRIA", "tiles": ["facade_veterinaria"], "at": [103, 267], "size": 2, "ink": [70, 120, 84], "shadow": [236, 218, 204] },
+    { "id": "sign.praca", "text": "PRAÇA", "tiles": ["facade_praca"], "at": [99, 315], "size": 2, "ink": [250, 234, 204], "shadow": [70, 40, 26] }
+  ],
   "spawn": {
     "player": [15, 9]
   },

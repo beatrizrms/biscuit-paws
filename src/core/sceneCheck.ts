@@ -3,7 +3,7 @@
 // Puro: sem Phaser, DOM ou window.
 import { mapInSeason } from './calendar';
 import type { RawContent } from './content';
-import { reachableCells, solidGrid, validateMap, type Cell, type MapData, type MapObject } from './map';
+import { footprintOf, reachableCells, solidGrid, validateMap, type Cell, type MapData, type MapObject } from './map';
 
 /** Célula que o jogo usa e que precisa ficar livre: porta, chegada, passeio de vizinho, roteiro... */
 export interface UsedCell {
@@ -114,6 +114,36 @@ export function usedCells(raw: RawContent): UsedCell[] {
   return out;
 }
 
+/** Passagem livre mínima, em pixels: a caixa dos pés da personagem (data/player.json: feet) com uma folga. */
+const MIN_GAP = 18;
+
+/**
+ * As células de solidGrid mais as que o ajuste fino (nudge) deixou estreitas: a colisão anda com a peça, e o que ela
+ * invade da célula do lado pode não deixar passar.
+ */
+export function blockedGrid(map: MapData, catalog: RawContent['catalog']): boolean[][] {
+  const grid = solidGrid(map, catalog).map((r) => [...r]);
+  const ts = map.tileSize;
+  const taken = new Map<string, [left: number, right: number]>();
+  for (const o of map.objects) {
+    const def = catalog.tiles[o.tile];
+    if (!def?.solid || !o.nudge?.[0]) continue;
+    for (const [c, r] of footprintOf(o.at, def)) {
+      const side = Math.sign(o.nudge[0]);
+      const key = `${c + side},${r}`;
+      const now = taken.get(key) ?? [0, 0];
+      const i = side > 0 ? 0 : 1;
+      now[i] = Math.max(now[i], Math.abs(o.nudge[0]));
+      taken.set(key, now);
+    }
+  }
+  for (const [key, [left, right]] of taken) {
+    const [c, r] = key.split(',').map(Number) as Cell;
+    if (grid[r]?.[c] === false && ts - left - right < MIN_GAP) grid[r]![c] = true;
+  }
+  return grid;
+}
+
 /**
  * O que ficou no caminho: célula usada embaixo de uma peça sólida, porta sem acesso a pé e interação sem lugar para
  * ela parar perto. São avisos: o mapa abre, mas alguma coisa atravessa a peça ou não dá para chegar.
@@ -123,7 +153,7 @@ export function sceneWarnings(raw: RawContent, map: MapData, cells: readonly Use
   const jumps = (map.doors ?? []).filter((d) => d.to === map.id).map((d) => ({ from: d.at, to: d.spawn }));
   for (const season of raw.seasons.order) {
     const m = mapInSeason(raw.seasons, map, season, exists(raw));
-    const solid = solidGrid(m, raw.catalog);
+    const solid = blockedGrid(m, raw.catalog);
     const seen = new Set<string>();
     const warn = (key: string, text: string, at: Cell) => {
       if (seen.has(key)) return;

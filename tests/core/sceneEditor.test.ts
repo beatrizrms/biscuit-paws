@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mapInSeason, validateMapSeasons } from '../../src/core/calendar';
 import { validateContent } from '../../src/core/content';
-import { layoutMap, resolveMap, type MapData } from '../../src/core/map';
+import { layoutMap, resolveMap, solidBoxes, type MapData } from '../../src/core/map';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
-import { sceneWarnings, usedCells, validateScenes, walkLine } from '../../src/core/sceneCheck';
+import { signsOnSheets, signSize, validateSigns } from '../../src/core/signs';
+import { ambienceOf } from '../../src/core/ambience';
+import { blockedGrid, sceneWarnings, usedCells, validateScenes, walkLine } from '../../src/core/sceneCheck';
 import { patchScene, save, type Files, type SavedScene } from '../../tools/scene-editor/apply';
 import { isLocal } from '../../tools/scene-editor/plugin';
-import { addPiece, duplicatePiece, flipPiece, lightFor, movePiece, neededBy, newPieceId, overlayFor, removePiece, SCENES, sceneDoc, showPiece, type SceneDoc } from '../../tools/scene-editor/ops';
+import { addPiece, duplicatePiece, flipPiece, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, type SceneDoc } from '../../tools/scene-editor/ops';
 import { newWarnings, sceneErrors, sceneMap } from '../../tools/scene-editor/sceneMap';
 import { createHash } from 'node:crypto';
 import { loadContent, rawContent } from './content';
@@ -176,6 +178,82 @@ describe('o que impede de salvar aparece durante a edição', () => {
     expect(sceneErrors(raw, street, doc)).toEqual([]);
     const lamp = { ...doc, objects: doc.objects.map((o) => (o.id === 'obj.lamp_1' ? { ...o, at: [7, 6] as [number, number] } : o)) };
     expect(sceneErrors(raw, street, lamp).join()).toContain('pt.snow_1');
+  });
+});
+
+describe('ajuste fino (nudge)', () => {
+  const lamp = base.objects.find((o) => o.id === 'obj.lamp_1')!;
+  const light = base.lights.find((l) => l.of === lamp.id)!;
+
+  it('leva o desenho, a neve, a sombra, a colisão, a luz e a ordem de quem fica na frente', () => {
+    const moved = movePiece(base, lamp.id, lamp.at, { all: true }, [16, -8]);
+    const [a, b] = [inSeason(base, 'winter'), inSeason(moved, 'winter')];
+    const of = (m: MapData) => layoutMap(m, raw.catalog).sprites.filter((s) => s.obj === lamp.id);
+    of(b).forEach((s, i) => {
+      const old = of(a)[i]!;
+      expect([s.col, s.row, (s.dx ?? 0) - (old.dx ?? 0), (s.dy ?? 0) - (old.dy ?? 0)]).toEqual([old.col, old.row, 16, 8]);
+      expect(s.depth).toBeLessThan(old.depth);
+    });
+    const only = (m: MapData) => ({ ...m, objects: m.objects.filter((o) => o.id === lamp.id) });
+    const [boxA] = solidBoxes({ ...only(a), layers: { floor: a.layers.floor, walls: [] } }, raw.catalog).slice(-1);
+    const [boxB] = solidBoxes({ ...only(b), layers: { floor: b.layers.floor, walls: [] } }, raw.catalog).slice(-1);
+    if (raw.catalog.tiles[lamp.tile]!.solid) expect([boxB!.x - boxA!.x, boxB!.y - boxA!.y]).toEqual([16, -8]);
+    const shadow = (m: MapData) => ambienceOf(only(m), raw.catalog, raw.dayNight.ambience, false).shadows[0]!;
+    expect([shadow(b).x - shadow(a).x, shadow(b).top - shadow(a).top]).toEqual([16, -8]);
+    expect(moved.lights.find((l) => l.of === lamp.id)!.at).toEqual([light.at[0] + 0.5, light.at[1] - 0.25]);
+    expect(movePiece(moved, lamp.id, lamp.at, { all: true })).toEqual(base);
+  });
+
+  it('numa estação só: vale nela, a luz acompanha, e voltar ao lugar limpa os campos', () => {
+    const moved = movePiece(base, lamp.id, lamp.at, { season: 'summer' }, [16, 0]);
+    const o = moved.objects.find((x) => x.id === lamp.id)!;
+    expect(pixelsOf(o, 'summer')[0] - pixelsOf(o, 'winter')[0]).toBe(16);
+    const lightIn = (s: string) => inSeason(moved, s).lights!.find((l) => l.of === lamp.id)!.at[0];
+    expect(lightIn('summer') - lightIn('winter')).toBeCloseTo(0.5);
+    expect(validateMapSeasons(S, { ...streetMap, ...moved }, raw.catalog)).toEqual([]);
+    expect(movePiece(moved, lamp.id, lamp.at, { season: 'summer' })).toEqual(base);
+  });
+
+  it('ajuste grande demais não passa, e passagem apertada conta como fechada', () => {
+    expect(validateMapSeasons(S, { ...streetMap, ...movePiece(base, lamp.id, lamp.at, { all: true }, [40, 0]) }, raw.catalog).join()).toContain('ajuste fino');
+    const tile = Object.values(raw.catalog.tiles).find((t) => t.solid && t.w === 1 && t.h === 1 && t.layer === 'object')!.name;
+    const row = '.....';
+    const room = (nudge: [number, number]): MapData => ({ schemaVersion: 1, id: 'map.t', tileSize: 32, size: { cols: 5, rows: 1 }, legend: {}, layers: { floor: [row], walls: [row] }, spawn: { player: [2, 0] }, objects: [{ id: 'obj.a', tile, at: [1, 0], nudge }] });
+    expect(blockedGrid(room([8, 0]), raw.catalog)[0]![2]).toBe(false);
+    expect(blockedGrid(room([20, 0]), raw.catalog)[0]![2]).toBe(true);
+  });
+});
+
+describe('letreiros', () => {
+  const market = base.signs!.find((s) => s.id === 'sign.market')!;
+
+  it('os de hoje cabem nas fachadas e aparecem em todas as estações', () => {
+    expect(validateSigns(raw.catalog, streetMap)).toEqual([]);
+    const list = [...signsOnSheets(raw.catalog, streetMap.signs!, S.order).values()].flat();
+    for (const s of streetMap.signs!) expect(list.some((x) => x.sign.id === s.id), s.id).toBe(true);
+    // A fachada da praça tem um desenho por estação: o letreiro vai em cada um.
+    expect(list.filter((x) => x.sign.id === 'sign.praca').length).toBeGreaterThan(1);
+  });
+
+  it('mudar de lugar não mexe no resto, e fora da fachada não salva', () => {
+    const moved = moveSign(base, market.id, [market.at[0] - 5, market.at[1] + 1]);
+    expect(moved.objects).toBe(base.objects);
+    expect(sceneErrors(raw, street, moved)).toEqual([]);
+    const text = readFileSync(street.file, 'utf8');
+    const lines = patchScene(text, street, moved).split('\n');
+    const old = text.split('\n');
+    expect(lines.length).toBe(old.length);
+    expect(lines.filter((l, i) => l !== old[i]).length).toBe(1);
+    const wide = raw.catalog.tiles.facade_mercado!.w * 64;
+    expect(sceneErrors(raw, street, moveSign(base, market.id, [wide - signSize(market.text, market.size).w + 1, 0])).join()).toContain('sai da fachada');
+  });
+
+  it('o servidor só aceita mudança de lugar', () => {
+    const files: Files = { read: (f) => readFileSync(f, 'utf8'), write: () => { throw new Error('não era para gravar'); } };
+    const hash = createHash('sha1').update(files.read(street.file)).digest('hex');
+    const doc = { ...base, signs: base.signs!.map((s) => (s.id === market.id ? { ...s, text: 'MERCEARIA' } : s)) };
+    const r = save([{ id: street.id, hash, doc }], files, raw);
+    expect(r.ok).toBe(false);
   });
 });
 

@@ -33,7 +33,7 @@ export function load() {
 const hashes = (files: Files) => Object.fromEntries(SCENES.map((s) => [s.id, hashOf(files.read(s.file))]));
 
 /** Os campos que uma peça pode ter: o resto que vier no pedido é recusado. */
-const PIECE_KEYS = new Set(['id', 'tile', 'at', 'item', 'overlay', 'when', 'lift', 'shiftX', 'drop', 'flipX', 'inWall', 'seasons', 'seasonAt', 'curtainOpen', 'curtainOvergrown']);
+const PIECE_KEYS = new Set(['id', 'tile', 'at', 'item', 'overlay', 'when', 'lift', 'shiftX', 'drop', 'flipX', 'inWall', 'seasons', 'seasonAt', 'nudge', 'seasonNudge', 'curtainOpen', 'curtainOvergrown']);
 const isCell = (at: unknown) => Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n));
 
 /** O pedido só pode mexer nas peças e levar junto a luz e a interação delas. */
@@ -50,6 +50,8 @@ function shapeErrors(scene: SceneInfo, doc: SceneDoc, before: SceneDoc): string[
   for (const l of doc.lights) if (!l.of && !before.lights.some((x) => same(x, l))) errors.push(`${scene.name}: luz solta nova ou mudada`);
   const plain = (d: SceneDoc) => d.interactions.map(({ at: _, ...rest }) => rest);
   if (!same(plain(doc), plain(before))) errors.push(`${scene.name}: os pontos de interação só podem mudar de lugar`);
+  const fixed = (d: SceneDoc) => (d.signs ?? []).map(({ at: _, ...rest }) => rest);
+  if (!same(fixed(doc), fixed(before)) || !(doc.signs ?? []).every((s) => isCell(s.at))) errors.push(`${scene.name}: os letreiros só podem mudar de lugar`);
   return errors;
 }
 
@@ -59,9 +61,10 @@ export function patchScene(text: string, scene: SceneInfo, doc: SceneDoc): strin
     const index = (JSON.parse(text) as { rooms: { id: string }[] }).rooms.findIndex((r) => r.id === scene.room);
     return patchArray(text, ['rooms', index, 'placeItems'], placeItems(doc), byKey('item'));
   }
-  const map = JSON.parse(text) as { lights?: unknown[]; interactions?: unknown[] };
+  const map = JSON.parse(text) as { lights?: unknown[]; interactions?: unknown[]; signs?: unknown[] };
   let out = patchArray(text, ['objects'], doc.objects, byId);
   if (map.lights) out = patchArray(out, ['lights'], doc.lights, byKey('of'));
+  if (map.signs && doc.signs) out = patchArray(out, ['signs'], doc.signs, byId);
   if (map.interactions) out = patchArray(out, ['interactions'], doc.interactions, byId);
   return out;
 }

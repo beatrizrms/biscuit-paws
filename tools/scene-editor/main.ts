@@ -1,13 +1,14 @@
 // Editor de cena (npm run dev, /tools/scene-editor/): arruma as peças fixas dos mapas, em todas as estações ou numa só.
 // O desenho e as regras são os do jogo (src/core); aqui fica só a tela. Quem grava é o servidor (apply.ts).
-import { placeInSeason } from '../../src/core/calendar';
+import { nudgeInSeason, placeInSeason } from '../../src/core/calendar';
 import type { RawContent } from '../../src/core/content';
 import { cellsOf, type Cell, type MapData, type MapSprite } from '../../src/core/map';
 import type { SceneWarning } from '../../src/core/sceneCheck';
+import { signSize, type MapSign } from '../../src/core/signs';
 import type { SaveResult } from './apply';
-import { K, loadSheets, Painter } from './draw';
-import { addPiece, duplicatePiece, flipPiece, isYard, lightFor, movePiece, neededBy, newPieceId, overlayFor, removePiece, SCENES, sceneDoc, showPiece, withDocs, type Piece, type SceneDoc, type SceneInfo, type Scope } from './ops';
-import { newWarnings, sceneArea, sceneErrors, sceneMap } from './sceneMap';
+import { K, loadSheets, Painter, type Sheets } from './draw';
+import { addPiece, duplicatePiece, flipPiece, isYard, lightFor, movePiece, moveSign, neededBy, newPieceId, overlayFor, pixelsOf, removePiece, SCENES, sceneDoc, showPiece, withDocs, type Piece, type SceneDoc, type SceneInfo, type Scope } from './ops';
+import { newWarnings, ownErrors, sceneArea, sceneErrors, sceneMap } from './sceneMap';
 import { artIn, paletteFor, tileName, type PaletteTile } from './tiles';
 
 const DRAFT = 'biscuit-paws:scene-editor:draft';
@@ -18,13 +19,18 @@ interface History { doc: SceneDoc; saved: SceneDoc; past: SceneDoc[]; future: Sc
 
 let raw: RawContent;
 let painter: Painter;
+let sheets: Sheets;
+let written: MapSign[] | undefined;
 let scene: SceneInfo = SCENES[0]!;
 let season = 'winter';
 let onlySeason = false;
 let selected: string | null = null;
 let stamp: PaletteTile | null = null;
 let hover: Cell | null = null;
-let drag: { id: string; from: Cell; grab: Cell; doc: SceneDoc } | null = null;
+/** Peça sendo arrastada: onde o mouse pegou e onde ela estava, em pixels do jogo. */
+let drag: { id: string; from: [number, number]; grab: [number, number]; doc: SceneDoc; last: string } | null = null;
+/** Letreiro sendo arrastado: onde o mouse pegou e onde ele estava, em pixels da arte. */
+let signDrag: { id: string; from: [number, number]; grab: [number, number]; doc: SceneDoc } | null = null;
 let zoom = 0;
 let sprites: MapSprite[] = [];
 let errors: string[] = [];
@@ -37,7 +43,7 @@ const view = $<HTMLCanvasElement>('view');
 const over = $<HTMLCanvasElement>('over');
 
 const now = () => scenes.get(scene.id)!;
-const doc = () => drag?.doc ?? now().doc;
+const doc = () => drag?.doc ?? signDrag?.doc ?? now().doc;
 const dirty = (id: string) => scenes.get(id)!.doc !== scenes.get(id)!.saved;
 const scope = (): Scope => (onlySeason && scene.seasonal ? { season } : { all: true });
 const seasonName = (s = season) => raw.seasons.names[s] ?? s;
@@ -103,9 +109,60 @@ function clamp(o: { tile: string }, [c, r]: Cell): Cell {
   return [Math.max(from[0], Math.min(to[0] - def.w + 1, c)), Math.max(from[1], Math.min(to[1] - def.h + 1, r))];
 }
 
-function move(o: Piece, to: Cell): void {
-  commit(movePiece(now().doc, o.id, clamp(o, to), scope()), say(`${nameOf(o)} mudou de lugar`));
+/** De quantos em quantos pixels a peça anda. As árvores do quintal são itens da loja: só quadro inteiro. */
+const snap = (o: Piece) => (o.item ? TS : Number($<HTMLSelectElement>('snap').value));
+const pixelsNow = (o: Piece) => pixelsOf(o, scene.seasonal ? season : undefined);
+
+/**
+ * A peça com o canto no ponto `p` (pixels do jogo), encaixada no passo escolhido. A célula dela é a mais perto; se essa
+ * já tem outra peça, a do lado, com um ajuste fino maior: dá para encostar o que o desenho deixa.
+ */
+function placeAt(o: Piece, p: readonly [number, number]): SceneDoc {
+  const step = snap(o);
+  const def = defOf(o)!;
+  const { from, to } = area();
+  const [x, y] = [0, 1].map((i) => Math.max(from[i]! * TS, Math.min((to[i]! - (i ? def.h : def.w) + 1) * TS, Math.round(p[i]! / step) * step))) as [number, number];
+  const cells = [Math.floor(x / TS), Math.ceil(x / TS)].flatMap((c) => [Math.floor(y / TS), Math.ceil(y / TS)].map((r): Cell => [c, r]));
+  const off = ([c, r]: Cell) => Math.abs(x - c * TS) + Math.abs(y - r * TS);
+  const tries = [...new Map(cells.map((c) => [c.join(), c])).values()].sort((a, b) => off(a) - off(b)).map((c) => movePiece(now().doc, o.id, c, scope(), [x - c[0] * TS, y - c[1] * TS]));
+  if (tries.length === 1) return tries[0]!;
+  const bad = tries.map((d) => ownErrors(raw, scene, d).length);
+  return tries[bad.indexOf(Math.min(...bad))]!;
 }
+
+function move(o: Piece, p: [number, number]): void {
+  commit(placeAt(o, p), say(`${nameOf(o)} mudou de lugar`));
+}
+
+// ---------- Letreiros ----------
+
+/** A fachada do café aparece velha, como no começo do jogo; com a caixa marcada, reformada (é ela que tem letreiro). */
+function shownTile(o: Piece): string {
+  const cafe = raw.finishes.facade?.object;
+  return o.id === cafe && $<HTMLInputElement>('show-cafe').checked ? raw.finishes.finishes.find((f) => f.kind === 'facade')?.tile ?? o.tile : o.tile;
+}
+
+/** Cada letreiro que aparece na cena, com a caixa dele em pixels da arte. */
+function signBoxes(): { sign: MapSign; x: number; y: number; w: number; h: number }[] {
+  return (doc().signs ?? []).flatMap((sign) => doc().objects.flatMap((o) => {
+    const at = cellNow(o);
+    if (!at || !sign.tiles.includes(shownTile(o))) return [];
+    const { w, h } = signSize(sign.text, sign.size);
+    const width = defOf(o)!.w * TS * K;
+    const x = o.flipX ? width - sign.at[0] - w : sign.at[0];
+    return [{ sign, x: at[0] * TS * K + x, y: at[1] * TS * K + sign.at[1], w, h }];
+  }));
+}
+const signOf = (id: string | null) => doc().signs?.find((s) => s.id === id);
+
+/** Dentro da fachada (a menor das que usam este letreiro). */
+function clampSign(sign: MapSign, [x, y]: [number, number]): [number, number] {
+  const { w, h } = signSize(sign.text, sign.size);
+  const defs = sign.tiles.map((t) => raw.catalog.tiles[t]!);
+  const max = (n: number, size: number) => Math.max(0, n * TS * K - size);
+  return [Math.max(0, Math.min(max(Math.min(...defs.map((d) => d.w)), w), Math.round(x))), Math.max(0, Math.min(max(Math.min(...defs.map((d) => d.h)), h), Math.round(y)))];
+}
+const signMoved = (s: MapSign) => `Letreiro ${s.text} mudou de lugar em todas as estações.`;
 
 function remove(o: Piece): void {
   const need = neededBy(raw, now().doc, o);
@@ -206,7 +263,8 @@ const readable = (text: string) => text.replace(/^map\.[a-z_]+: /, '')
 // ---------- Desenho ----------
 
 function mapNow(): MapData {
-  return sceneMap(raw, scene, doc(), season);
+  const d = doc();
+  return sceneMap(raw, scene, $<HTMLInputElement>('show-cafe').checked ? { ...d, objects: d.objects.map((o) => (shownTile(o) === o.tile ? o : { ...o, tile: shownTile(o), overlay: `snow_${shownTile(o)}` })) } : d, season);
 }
 
 /** Canto da cena no mapa e a sobra em volta (a moldura do café), em px do mundo. */
@@ -225,6 +283,8 @@ function paint(): void {
   stage.style.height = `${f.h * K * zoom}px`;
   const ctx = view.getContext('2d')!;
   const map = mapNow();
+  const { signs } = doc();
+  if (signs !== written) sheets.write((written = signs) ?? []);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = map.background ?? '#2b1d1a';
   ctx.fillRect(0, 0, view.width, view.height);
@@ -269,10 +329,19 @@ function paintOver(map = mapNow()): void {
   const outline = (o: Piece, color: string, fill = '') => {
     const at = cellNow(o);
     const def = defOf(o);
-    if (at && def) box(at, def.w, def.h, color, fill, 4);
+    if (at && def) box(pixelsNow(o).map((n) => n / TS), def.w, def.h, color, fill, 4);
   };
   for (const id of badIds()) { const o = piece(id); if (o) outline(o, '#ff5b4a', 'rgba(255,91,74,0.3)'); }
   for (const w of warnings) if (w.season === season) box(w.at, 1, 1, '#ff9d3b', 'rgba(255,157,59,0.35)', 4);
+  for (const b of signBoxes()) {
+    const on = b.sign.id === selected;
+    if (!on && !$<HTMLInputElement>('show-marks').checked) continue;
+    ctx.setLineDash(on ? [] : [6, 5]);
+    ctx.strokeStyle = on ? '#ffffff' : 'rgba(255,205,107,0.95)';
+    ctx.lineWidth = on ? 3 : 2;
+    ctx.strokeRect(b.x - 5, b.y - 5, b.w + 10, b.h + 10);
+    ctx.setLineDash([]);
+  }
   const chosen = piece(selected);
   if (chosen) outline(chosen, '#ffffff');
   if (stamp && hover) {
@@ -324,17 +393,29 @@ function refresh(): void {
   paint();
 }
 
+/** ", 16 px para a direita": o ajuste fino em palavras. */
+function fine(o: Piece): string {
+  const [x, y] = (scene.seasonal ? nudgeInSeason(o, season) : o.nudge) ?? [0, 0];
+  return `${x ? `, ${Math.abs(x)} px para a ${x > 0 ? 'direita' : 'esquerda'}` : ''}${y ? `, ${Math.abs(y)} px para ${y > 0 ? 'baixo' : 'cima'}` : ''}`;
+}
+
 function drawSide(): void {
   const side = $<HTMLElement>('side');
   const keep = side.scrollTop;
   side.replaceChildren();
   const o = piece(selected);
   side.append(el('h2', { textContent: 'Peça escolhida' }));
-  if (!o) side.append(el('p', { className: 'soft', textContent: 'Clique numa peça da cena para escolher; arraste para mudar de lugar.' }));
+  const sign = signOf(selected);
+  if (sign) {
+    side.append(
+      el('p', {}, el('strong', { textContent: `Letreiro ${sign.text}` })),
+      el('p', { className: 'soft', textContent: 'Arraste, ou use as setas: 1 pixel por vez, 8 com Shift. Vale para todas as estações.' }),
+    );
+  } else if (!o) side.append(el('p', { className: 'soft', textContent: 'Clique numa peça da cena para escolher; arraste para mudar de lugar.' }));
   else {
     const at = cellNow(o);
     const button = (label: string, run: () => void, title = '') => el('button', { textContent: label, onclick: run, title });
-    side.append(el('p', {}, el('strong', { textContent: nameOf(o) }), at ? ` na coluna ${at[0]}, linha ${at[1]}` : ` não aparece ${inThe()}`));
+    side.append(el('p', {}, el('strong', { textContent: nameOf(o) }), at ? ` na coluna ${at[0]}, linha ${at[1]}${fine(o)}` : ` não aparece ${inThe()}`));
     const notes = [
       o.seasons ? `Aparece só ${o.seasons.map((s) => inThe(s)).join(', ')}.` : '',
       o.seasonAt ? `Tem outro lugar ${Object.keys(o.seasonAt).map((s) => inThe(s)).join(', ')}.` : '',
@@ -444,14 +525,31 @@ function pick([x, y]: [number, number]): Piece | undefined {
   return hit && free.get(hit.obj!);
 }
 
+/** O letreiro embaixo do ponto; uma peça desenhada na frente dele (o poste) ganha. */
+function pickSign([x, y]: [number, number]): MapSign | undefined {
+  const hit = signBoxes().find((b) => x * K >= b.x - 5 && x * K <= b.x + b.w + 5 && y * K >= b.y - 5 && y * K <= b.y + b.h + 5);
+  if (!hit) return undefined;
+  const front = pick([x, y]);
+  return front && !background(front) ? undefined : hit.sign;
+}
+
 over.onpointerdown = (e) => {
   if (e.button !== 0) return;
   $('stage').focus({ preventScroll: true });
   if (stamp) return add(cellAt(e), e.shiftKey);
-  const o = pick(world(e));
+  const p = world(e);
+  const hit = pickSign(p);
+  if (hit) {
+    selected = hit.id;
+    signDrag = { id: hit.id, from: hit.at, grab: [p[0] * K, p[1] * K], doc: now().doc };
+    over.setPointerCapture(e.pointerId);
+    drawSide();
+    return paintOver();
+  }
+  const o = pick(p);
   selected = o?.id ?? null;
   if (o) {
-    drag = { id: o.id, from: cellNow(o)!, grab: cellAt(e), doc: now().doc };
+    drag = { id: o.id, from: pixelsNow(o), grab: p, doc: now().doc, last: '' };
     over.setPointerCapture(e.pointerId);
   }
   drawSide();
@@ -459,14 +557,30 @@ over.onpointerdown = (e) => {
 };
 over.onpointermove = (e) => {
   const cell = cellAt(e);
-  if (drag) {
+  if (signDrag) {
+    const { id, from, grab } = signDrag;
+    const [x, y] = world(e);
+    const flipped = now().doc.objects.some((o) => o.flipX && signOf(id)!.tiles.includes(shownTile(o)));
+    const next = moveSign(now().doc, id, clampSign(signOf(id)!, [from[0] + (x * K - grab[0]) * (flipped ? -1 : 1), from[1] + y * K - grab[1]]));
+    if (JSON.stringify(next.signs) !== JSON.stringify(signDrag.doc.signs)) { signDrag.doc = next; paint(); }
+  } else if (drag) {
     const o = now().doc.objects.find((x) => x.id === drag!.id)!;
-    const next = movePiece(now().doc, o.id, clamp(o, [drag.from[0] + cell[0] - drag.grab[0], drag.from[1] + cell[1] - drag.grab[1]]), scope());
-    if (JSON.stringify(next) !== JSON.stringify(drag.doc)) { drag.doc = next; paint(); }
+    const p = world(e);
+    const to: [number, number] = [drag.from[0] + p[0] - drag.grab[0], drag.from[1] + p[1] - drag.grab[1]];
+    // Um clique que treme não muda a peça de lugar.
+    if (!drag.last && Math.hypot(p[0] - drag.grab[0], p[1] - drag.grab[1]) < 2) return;
+    const key = to.map((n) => Math.round(n / snap(o))).join();
+    if (key !== drag.last) { drag.last = key; drag.doc = placeAt(o, to); paint(); }
   } else if (stamp && (cell[0] !== hover?.[0] || cell[1] !== hover?.[1])) { hover = cell; paintOver(); }
-  over.style.cursor = stamp ? 'copy' : drag ? 'grabbing' : pick(world(e)) ? 'grab' : 'default';
+  over.style.cursor = stamp ? 'copy' : drag || signDrag ? 'grabbing' : pickSign(world(e)) || pick(world(e)) ? 'grab' : 'default';
 };
 over.onpointerup = () => {
+  if (signDrag) {
+    const { id, doc: next } = signDrag;
+    signDrag = null;
+    if (JSON.stringify(next) !== JSON.stringify(now().doc)) commit(next, signMoved(next.signs!.find((s) => s.id === id)!));
+    return;
+  }
   if (!drag) return;
   const { id, doc: next } = drag;
   drag = null;
@@ -474,7 +588,7 @@ over.onpointerup = () => {
   // Só um clique: a posição não mudou e nada entra no desfazer.
   if (JSON.stringify(next) !== JSON.stringify(now().doc)) commit(next, say(`${nameOf(o)} mudou de lugar`));
 };
-over.onpointercancel = () => { drag = null; paint(); };
+over.onpointercancel = () => { drag = null; signDrag = null; paint(); };
 over.onpointerleave = () => { if (hover) { hover = null; paintOver(); } };
 
 // Arrastar da paleta direto para a cena.
@@ -499,12 +613,21 @@ window.addEventListener('keydown', (e) => {
     if (key === 'd') { e.preventDefault(); const o = piece(selected); if (o) duplicate(o); }
     return;
   }
-  if (key === 'escape') { stamp = null; selected = null; drag = null; drawPalette(); refresh(); return; }
+  if (key === 'escape') { stamp = null; selected = null; drag = null; signDrag = null; drawPalette(); refresh(); return; }
   const o = piece(selected);
-  if (typing || e.target instanceof HTMLSelectElement || !o || locked(o)) return;
   const dir = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, Cell>)[key];
-  const at = cellNow(o);
-  if (dir && at) { e.preventDefault(); move(o, [at[0] + dir[0], at[1] + dir[1]]); }
+  const sign = signOf(selected);
+  if (sign && dir && !typing && !(e.target instanceof HTMLSelectElement)) {
+    e.preventDefault();
+    const n = e.shiftKey ? 8 : 1;
+    return commit(moveSign(now().doc, sign.id, clampSign(sign, [sign.at[0] + dir[0] * n, sign.at[1] + dir[1] * n])), signMoved(sign));
+  }
+  if (typing || e.target instanceof HTMLSelectElement || !o || locked(o)) return;
+  if (dir && cellNow(o)) {
+    e.preventDefault();
+    const [x, y] = pixelsNow(o);
+    move(o, [x + dir[0] * snap(o), y + dir[1] * snap(o)]);
+  }
   if (key === 'delete' || key === 'backspace') { e.preventDefault(); remove(o); }
   if (key === 'f') flip(o);
 });
@@ -517,6 +640,8 @@ function open(s: SceneInfo): void {
   selected = null;
   stamp = null;
   drag = null;
+  signDrag = null;
+  $('cafe-label').hidden = s.map !== raw.finishes.facade?.map;
   askWarnings = false;
   fit();
   drawPalette();
@@ -540,7 +665,8 @@ async function start(): Promise<void> {
   const got = (await r.json()) as { raw: RawContent; hashes: Record<string, string>; errors?: string[] };
   if (!r.ok) throw new Error(got.errors?.join(' ') ?? 'sem resposta');
   raw = got.raw;
-  const sheets = await loadSheets(raw.catalog);
+  const loaded = await loadSheets(raw.catalog, raw.seasons.order);
+  sheets = loaded;
   painter = new Painter(raw.catalog, sheets, raw.dayNight.ambience);
   for (const s of SCENES) {
     const d = sceneDoc(raw, s);
@@ -556,7 +682,8 @@ async function start(): Promise<void> {
       const name = SCENES.find((s) => s.id === d.id)!.name;
       if (d.hash !== h.hash && !confirm(`${name}: o arquivo mudou desde a sua última edição, que não foi salva. Usar a sua edição mesmo assim? (Cancelar fica com a do arquivo.)`)) continue;
       h.past = [h.doc];
-      h.doc = d.doc;
+      // Rascunho de antes de os letreiros entrarem no editor.
+      h.doc = h.saved.signs && !d.doc.signs ? { ...d.doc, signs: h.saved.signs } : d.doc;
       note = 'Suas mudanças que não tinham sido salvas voltaram.';
     }
   } catch { localStorage.removeItem(DRAFT); }
@@ -576,10 +703,13 @@ async function start(): Promise<void> {
   $('zoom-out').onclick = () => { setZoom(zoom - 0.25); paint(); };
   $('search').oninput = drawPalette;
   for (const id of ['show-grid', 'show-marks']) $(id).onchange = () => paintOver();
+  $('show-cafe').onchange = () => refresh();
+  // As setas voltam a mover a peça, e não a mudar o encaixe.
+  $('snap').onchange = () => $('snap').blur();
   $('unlock').onchange = () => { const o = piece(selected); if (o && locked(o)) selected = null; refresh(); };
   open(SCENES[0]!);
   changed();
-  status(sheets.missing.length ? `Faltam imagens: ${sheets.missing.join(', ')}` : note, sheets.missing.length ? 'bad' : '');
+  status(loaded.missing.length ? `Faltam imagens: ${loaded.missing.join(', ')}` : note, loaded.missing.length ? 'bad' : '');
 }
 
 start().catch((e: unknown) => status(`Não abriu: ${e instanceof Error ? e.message : String(e)}`, 'bad'));

@@ -144,6 +144,8 @@ Com o `npm run dev` aberto, entre em `http://localhost:5173/tools/scene-editor/`
 3. **Arraste** as peças. Na coluna da esquerda, clique numa peça e depois na cena (ou arraste até ela) para pôr uma nova. À direita, a peça escolhida pode ser espelhada, duplicada ou tirada; embaixo, a lista das que estão escondidas nesta estação, com **Mostrar**.
 4. **Salvar** e recarregar o jogo. Enquanto não salvar, nada muda nos arquivos; se fechar a página, as mudanças voltam quando abrir de novo.
 
+- **Encaixe** (em cima da cena): de quanto em quanto a peça anda: 1 quadro, meio quadro, um quarto ou livre (pixel a pixel). Vale para arrastar e para as setas.
+- **Letreiros** (MÓVEIS, CAFÉ, MERCADO, VETERINÁRIA, PRAÇA): o contorno pontilhado mostra o texto; arraste ou use as setas (1 pixel, 8 com Shift). Valem para todas as estações. O do café só existe na fachada nova: marque **Café reformado** para ver.
 - Teclas: setas movem a peça, `F` espelha, `Ctrl+D` duplica, `Delete` tira, `Ctrl+Z` e `Ctrl+Y` desfazem e refazem, `Ctrl+S` salva.
 - **Problemas** (peças no mesmo lugar, lugar que o jogo usa para um pedido) impedem de salvar. **Avisos** (peça na frente de uma porta ou no caminho de alguém) deixam salvar com "Salvar mesmo assim".
 - Fachadas, céu e paredes ficam travados; "Destravar fachadas e paredes" libera. A porta não acompanha a fachada.

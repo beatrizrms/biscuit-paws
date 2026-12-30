@@ -1,8 +1,9 @@
 // As edições de uma cena, sem tela: mover, adicionar, tirar, espelhar, duplicar, por estação ou em todas.
 // Cada função devolve uma cena nova (o desfazer guarda as antigas).
-import { placeInSeason } from '../../src/core/calendar';
+import { nudgeInSeason, placeInSeason } from '../../src/core/calendar';
 import type { RawContent } from '../../src/core/content';
 import type { Cell, MapInteraction, MapLight, MapObject } from '../../src/core/map';
+import type { MapSign } from '../../src/core/signs';
 
 /** Peça da cena; `item`: as árvores do quintal são itens da loja (rooms.json: placeItems), e não peças do mapa. */
 export type Piece = MapObject & { item?: string };
@@ -11,6 +12,8 @@ export interface SceneDoc {
   objects: Piece[];
   lights: MapLight[];
   interactions: MapInteraction[];
+  /** Só nas cenas com fachadas de loja (a rua). */
+  signs?: MapSign[];
 }
 
 /** Onde a edição vale: em todas as estações ou só na que está na tela. */
@@ -48,7 +51,19 @@ export function sceneDoc(raw: RawContent, scene: SceneInfo): SceneDoc {
     return { objects: (room.placeItems ?? []).map((p, i) => ({ id: `place.${i}`, tile: raw.items.items.find((x) => x.id === p.item)?.tile ?? '', at: p.at, item: p.item })), lights: [], interactions: [] };
   }
   const map = raw.maps.find((m) => m.id === scene.map)!;
-  return { objects: map.objects, lights: map.lights ?? [], interactions: map.interactions ?? [] };
+  return { objects: map.objects, lights: map.lights ?? [], interactions: map.interactions ?? [], ...(map.signs ? { signs: map.signs } : {}) };
+}
+
+/** Pixels do jogo por célula. */
+export const TS = 32;
+export type Nudge = [number, number];
+const ZERO: Nudge = [0, 0];
+
+/** O canto da peça em pixels do jogo, nesta estação (ou o de sempre). */
+export function pixelsOf(o: Piece, season?: string): [number, number] {
+  const at = (season && o.seasonAt?.[season]) || o.at;
+  const n = (season ? nudgeInSeason(o, season) : o.nudge) ?? ZERO;
+  return [at[0] * TS + n[0], at[1] * TS + n[1]];
 }
 
 const eq = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
@@ -57,35 +72,47 @@ function clean(p: Piece): Piece {
   const out = { ...p };
   if (out.seasonAt && Object.keys(out.seasonAt).length === 0) delete out.seasonAt;
   if (!out.flipX) delete out.flipX;
+  if (out.nudge && eq(out.nudge, ZERO)) delete out.nudge;
+  if (out.seasonNudge) {
+    const kept = Object.entries(out.seasonNudge).filter(([s, n]) => out.seasonAt?.[s] && !eq(n, ZERO));
+    if (kept.length) out.seasonNudge = Object.fromEntries(kept);
+    else delete out.seasonNudge;
+  }
   return out;
 }
 
-const round = (n: number) => Math.round(n * 100) / 100;
+/** 5 casas: um pixel é 1/32 de célula, exato. */
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
 
 /** A cortina abre a janela pelo id: a interação anda junto como as que têm `of`. */
 const follows = (i: MapInteraction, id: string) => i.of === id || ('curtain' in i.action && i.action.curtain === id);
 
 const replace = (doc: SceneDoc, id: string, f: (p: Piece) => Piece): SceneDoc => ({ ...doc, objects: doc.objects.map((o) => (o.id === id ? clean(f(o)) : o)) });
 
-/** Leva a peça para `to`. Em todas: um lugar só (some o lugar próprio de cada estação); a luz e a interação vão junto. */
-export function movePiece(doc: SceneDoc, id: string, to: Cell, scope: Scope): SceneDoc {
+/** Leva a peça para a célula `to`, com o ajuste fino `nudge`. Em todas: um lugar só (some o lugar próprio de cada estação); a luz e a interação vão junto. */
+export function movePiece(doc: SceneDoc, id: string, to: Cell, scope: Scope, nudge: Nudge = ZERO): SceneDoc {
   const o = doc.objects.find((x) => x.id === id);
   if (!o) return doc;
   if ('season' in scope) {
     const seasonAt = { ...o.seasonAt };
-    if (eq(to, o.at)) delete seasonAt[scope.season];
+    if (eq(to, o.at) && eq(nudge, o.nudge ?? ZERO)) delete seasonAt[scope.season];
     else seasonAt[scope.season] = to;
-    return replace(doc, id, (p) => ({ ...p, seasonAt }));
+    return replace(doc, id, (p) => ({ ...p, seasonAt, seasonNudge: { ...o.seasonNudge, [scope.season]: nudge } }));
   }
   const [dc, dr] = [to[0] - o.at[0], to[1] - o.at[1]];
-  const next = replace(doc, id, ({ seasonAt: _, ...p }) => ({ ...p, at: to }));
-  if (!dc && !dr) return next;
+  const was = o.nudge ?? ZERO;
+  const [fx, fy] = [dc + (nudge[0] - was[0]) / TS, dr + (nudge[1] - was[1]) / TS];
+  const next = replace(doc, id, ({ seasonAt: _a, seasonNudge: _n, ...p }) => ({ ...p, at: to, nudge }));
+  if (!fx && !fy) return next;
   return {
     ...next,
-    lights: next.lights.map((l) => (l.of === id ? { ...l, at: [round(l.at[0] + dc), round(l.at[1] + dr)] } : l)),
+    lights: next.lights.map((l) => (l.of === id ? { ...l, at: [round(l.at[0] + fx), round(l.at[1] + fy)] } : l)),
     interactions: next.interactions.map((i) => (follows(i, id) ? { ...i, at: [i.at[0] + dc, i.at[1] + dr] } : i)),
   };
 }
+
+/** Leva o letreiro para `at` (pixels da arte, dentro da fachada). Vale para todas as estações. */
+export const moveSign = (doc: SceneDoc, id: string, at: [number, number]): SceneDoc => ({ ...doc, signs: doc.signs?.map((s) => (s.id === id ? { ...s, at } : s)) });
 
 /** Tira a peça: de todas (some da cena, com a luz dela) ou só da estação. */
 export function removePiece(doc: SceneDoc, id: string, scope: Scope, order: readonly string[]): SceneDoc {
@@ -122,7 +149,7 @@ export function addPiece(doc: SceneDoc, piece: Piece, light?: MapLight): SceneDo
 export function duplicatePiece(doc: SceneDoc, id: string, newId: string, to: Cell, scope: Scope): SceneDoc {
   const o = doc.objects.find((x) => x.id === id);
   if (!o) return doc;
-  const { seasonAt: _a, seasons, ...rest } = o;
+  const { seasonAt: _a, seasonNudge: _n, seasons, ...rest } = o;
   const light = doc.lights.find((l) => l.of === id);
   const copy: Piece = { ...rest, id: newId, at: to, ...('season' in scope ? { seasons: [scope.season] } : seasons ? { seasons } : {}) };
   return addPiece(doc, copy, light && { ...light, at: [light.at[0] - o.at[0], light.at[1] - o.at[1]] });
@@ -176,7 +203,7 @@ export function withDocs(raw: RawContent, docs: ReadonlyMap<string, SceneDoc>): 
     const scene = SCENES.find((s) => s.id === id);
     if (!scene) continue;
     if (isYard(scene)) rooms = { ...rooms, rooms: rooms.rooms.map((r) => (r.id === scene.room ? { ...r, placeItems: placeItems(doc) } : r)) };
-    else maps = maps.map((m) => (m.id === scene.map ? { ...m, objects: doc.objects, ...(m.lights || doc.lights.length ? { lights: doc.lights } : {}), ...(m.interactions ? { interactions: doc.interactions } : {}) } : m));
+    else maps = maps.map((m) => (m.id === scene.map ? { ...m, objects: doc.objects, ...(m.lights || doc.lights.length ? { lights: doc.lights } : {}), ...(m.interactions ? { interactions: doc.interactions } : {}), ...(doc.signs ? { signs: doc.signs } : {}) } : m));
   }
   return { ...raw, maps, rooms };
 }

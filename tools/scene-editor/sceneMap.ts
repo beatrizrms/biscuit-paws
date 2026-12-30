@@ -56,7 +56,8 @@ export function sceneErrors(raw: RawContent, scene: SceneInfo, doc: SceneDoc): s
   return own.length ? own : validateContent(withDocs(raw, new Map([[scene.id, doc]])));
 }
 
-function ownErrors(raw: RawContent, scene: SceneInfo, doc: SceneDoc): string[] {
+/** Só o que está errado na própria cena (rápido: serve durante o arraste). */
+export function ownErrors(raw: RawContent, scene: SceneInfo, doc: SceneDoc): string[] {
   if (!isYard(scene)) return validateMapSeasons(raw.seasons, { ...mapOf(raw, scene), ...doc }, raw.catalog);
   const errors = validateMap(yardMap(raw, scene, doc, raw.seasons.base), raw.catalog);
   const { from, to } = sceneArea(raw, scene);
