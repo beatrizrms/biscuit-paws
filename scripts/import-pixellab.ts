@@ -2668,6 +2668,8 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const cols = 8;
   const out = new PNG({ width: cols * TS, height: Math.ceil(names.length / cols) * TS });
   names.forEach(({ file }, i) => paste(out, readPng(file), i % cols, Math.floor(i / cols)));
+  // Contorno da cor da peça, como nos móveis (as folhas massas, barra e variants já estão com ele no arquivo).
+  names.forEach((_, i) => selfOutline(out, (i % cols) * TS, Math.floor(i / cols) * TS, TS, TS));
   const image = 'public/assets/icons/sheets/icon_sheet_pixellab.png';
   writeFileSync(image, PNG.sync.write(out));
   console.log(`${image}: ${names.length} ícones`);
@@ -2906,7 +2908,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   // da barra (64 x 64).
   for (const d of ['south', 'north', 'east', 'west']) writeFileSync(`${dir}/robo_garcom_${d}.png`, PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/direcoes/${d}_48x74.png`))));
   mkdirSync('public/assets/icons', { recursive: true });
-  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/mao_icone_64.png`)));
+  writeFileSync('public/assets/icons/hand.png', PNG.sync.write(selfOutlined(readPng(`${SRC}/robo_garcom/mao_icone_64.png`))));
   // O churu do mini game do remédio (148 x 148, a ponta aberta embaixo à esquerda; PillScene: TUBE_TIP).
   writeFileSync('public/assets/minigames/pill/churu.png', PNG.sync.write(readPng(`${SRC}/robo_garcom/churu.png`)));
   console.log(`${dir}: robô garçom, mãozinha e churu`);

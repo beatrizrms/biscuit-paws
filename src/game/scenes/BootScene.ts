@@ -79,7 +79,6 @@ export class BootScene extends Phaser.Scene {
     art.bubble.waiting.forEach((p, i) => this.load.image(`bubble_wait_${i}`, p));
     art.progress.forEach((p, i) => this.load.image(`progress_${i}`, p));
     art.readyMarker.forEach((p, i) => this.load.image(`ready_${i}`, p));
-    this.load.spritesheet('dishes16', art.dishes.image, { frameWidth: art.dishes.tile, frameHeight: art.dishes.tile });
     for (const sheet of tilesetsJson.sheets) {
       if ('animation' in sheet) {
         const size = sheetFrameSize(sheet.id);
