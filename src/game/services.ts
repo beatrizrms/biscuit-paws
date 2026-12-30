@@ -1,7 +1,7 @@
 // Serviços compartilhados pelas cenas: armazenamento, saves, configurações e áudio. Criados uma vez no main.
 import type Phaser from 'phaser';
 import { parseSettings, serializeSettings, SETTINGS_KEY, type Settings } from '../core/settings';
-import { LocalStorage } from '../platform/localStorage';
+import { createStorage } from '../platform/createStorage';
 import type { Storage } from '../platform/storage';
 import { AudioManager } from './audio/AudioManager';
 import { isDebugOn } from './debug';
@@ -20,7 +20,7 @@ let current: GameServices | null = null;
 /** Cria os serviços (lê as configurações antes, para o som já sair certo na Home). */
 export async function initServices(game: Phaser.Game): Promise<GameServices> {
   if (current) return current;
-  const storage = new LocalStorage();
+  const storage = createStorage();
   const saves = new SaveManager(storage, isDebugOn() ? 'debug-' : '');
   await saves.migrateLegacy();
   const audio = new AudioManager(game, parseSettings(await storage.load(SETTINGS_KEY)));

@@ -14,6 +14,7 @@
     "options": "Opções",
     "howTo": "Como jogar",
     "credits": "Créditos",
+    "quit": "Sair do jogo",
     "noSave": "Nenhum save ainda",
     "continueSub": "Dia {day} · {money} moedas",
     "hint": "Setas: escolher · Enter: confirmar · Esc: voltar",
@@ -46,7 +47,32 @@
     "importOk": "Save importado no {slot}.",
     "restored": "Backup restaurado no {slot}.",
     "deleted": "{slot} apagado.",
-    "exported": "Save do {slot} exportado."
+    "exported": "Save do {slot} exportado.",
+    "copied": "Cópia do {slot} guardada: {file}",
+    "readFailed": "Não deu para abrir esse arquivo.",
+    "saveFailed": "Não deu para salvar. Veja se há espaço no aparelho."
+  },
+  "copies": {
+    "title": "Cópias guardadas",
+    "empty": "Nenhuma cópia ainda. Use Exportar num save para guardar uma.",
+    "browse": "Procurar no computador",
+    "folder": "Abrir a pasta",
+    "back": "Voltar"
+  },
+  "keyboard": {
+    "title": "Escrever",
+    "rows": [
+      "1 2 3 4 5 6 7 8 9 0 -",
+      "q w e r t y u i o p '",
+      "a s d f g h j k l ç .",
+      "z x c v b n m à é ê í",
+      "á â ã ó ô õ ú ü ñ & !"
+    ],
+    "shift": "Maiúscula",
+    "space": "Espaço",
+    "erase": "Apagar",
+    "cancel": "Cancelar",
+    "done": "Pronto"
   },
   "confirm": {
     "yes": "Sim",
@@ -65,6 +91,7 @@
     "on": "ligado",
     "off": "desligado",
     "volume": "volume",
+    "fullscreen": "Tela cheia",
     "noFiles": "Ainda não há arquivos de som: os canais estão prontos e mudos.",
     "close": "fechar"
   },

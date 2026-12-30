@@ -38,6 +38,9 @@ npm test            # testes da lógica pura (Vitest)
 npm run test:e2e    # teste de fumaça no navegador (Playwright)
 npx tsx scripts/qa/robo-jogadora.ts   # robô de teste: joga vários dias sozinho e grava registro e prints em test-results/qa/robo (docs/QA_JOGAR_ERRADO.md)
 npm run build       # build de produção em dist/
+npm run app         # o jogo como programa de computador (Electron): faz o build e abre, com os saves em arquivo
+npm run app:open    # abre o programa com o último build, sem refazer
+npm run app:pack    # monta release/Biscuit Paws/Biscuit Paws.exe, que abre com dois cliques
 ```
 
 Na primeira vez que rodar o teste de fumaça, instale o navegador do Playwright: `npx playwright install chromium`.
@@ -111,6 +114,15 @@ O jogo abre na tela inicial (Home): a rua no inverno ao entardecer, com o logo (
 
 Atalhos para testar (pulam a Home): `http://localhost:5173/?novo` começa um jogo novo no slot 1; `?jogar` continua o save mais recente (ou começa um novo).
 
+### No computador, como programa
+Os saves ficam em arquivos na pasta `%APPDATA%\Biscuit Paws\saves`, gravados sozinhos. **Exportar** guarda uma cópia na subpasta `copias`; **Importar** mostra as cópias e deixa procurar um arquivo em outra pasta. Para trazer um save do navegador: Exportar no navegador, Importar no programa. **F11** ou Opções liga e desliga a tela cheia.
+
+### Celular: os saves
+O jogo salva sozinho na memória do navegador do aparelho e pede para ele não apagar. **Exportar** guarda uma cópia: abre o Compartilhar quando o aparelho aceita o arquivo; senão, baixa.
+
+### Só com o controle de videogame
+O jogo inteiro funciona sem teclado nem mouse (decisão 340). Num campo de texto, o **A** abre um teclado na tela: X apaga, Y espaço, LB maiúscula, Start pronto, B cancela. Em Sua personagem, LB e RB giram a prévia.
+
 ### Celular e tablet (toque)
 No celular ou tablet (tela de toque sem mouse), aparecem sozinhos um direcional à esquerda (empurrando até a borda, corre), o botão **E** à direita, o botão **Correr** acima dele (um toque liga, outro desliga; ligado, fica dourado e ela corre com o direcional em qualquer ponto) e os atalhos (pausa, celular, Market, cardápio, mochila, mover móvel). Tocar nas coisas também interage, e tocar na fala avança. Os botões seguem o último controle usado: tocou, aparecem; usou teclado ou mouse, somem. **Mudar móvel de lugar no toque:** **Mover** pega o móvel perto; com mais de um, o escolhido fica dourado com uma seta e os botões mudam: **Próximo** passa para o outro, **OK** (ou tocar nele) escolhe. Com o móvel na mão, toque no lugar ou use o direcional (uma célula por passo) e **Soltar**; Mochila guarda, ❚❚ cancela. A dica do rodapé fala dos botões de toque. Nos mini games ficam só o direcional e o E. Para testar no PC: `?toque` na URL. Código em `src/game/touch.ts` (o mundo e os mini games leem a direção dali junto com o teclado). Para abrir de outro aparelho na mesma rede: `http://<IP do PC>:5173`. **Tela cheia:** no Android, o botão ⛶ acima do direcional (some quando já está em tela cheia; deita a tela quando o celular deixa). No iPhone o navegador não deixa: use Compartilhar > **Adicionar à Tela de Início**, que abre o jogo como app, sem a barra (`public/manifest.webmanifest`; no Android também funciona pelo menu do Chrome). O manifest não fixa `start_url`: o atalho guarda o endereço de quando foi criado, com os parâmetros (ex.: `?debug=1`; nunca `?novo`, que começaria um jogo novo toda vez). No iPhone, o app da tela de início tem o próprio armazenamento (saves separados dos do Safari). HUD: no começo do jogo ficam só a data, a hora, as moedas e a energia; a reputação e o clima aparecem quando o café começa a atender (`data/world.json`: `hud`). Chegando perto de uma sujeira escondida atrás do HUD ou do balão, eles ficam transparentes (e o toque passa para o jogo). O balão do subconsciente é um ícone redondo no canto (com um "!" vermelho quando há aviso importante); um clique (ou toque) abre o painel no centro da tela, com o fundo escurecido; o ✕, tocar fora ou Esc fecham (decisão 242). **Sujeira primeiro:** com a vassoura na mão, o E limpa a sujeira para onde ela está olhando antes de qualquer outra coisa (armário, pia, gato do lado), e tocar/clicar em cima de uma sujeira limpa em vez de abrir o que está perto. Os controles de toque somem na tela inicial e com qualquer coisa por cima do jogo (fala, pergunta, cena, placa, janela, pausa). **Escala no celular:** com tela de toque, o jogo ocupa a altura toda mesmo sem escala inteira (no computador, só escalas inteiras; tela menor que 640 x 360 encolhe até caber). No celular deitado, as faixas que sobram dos lados (fora do entalhe) recebem os controles: à esquerda a barra de itens em pé e o direcional, à direita os atalhos, a tela cheia e o E (`#stage.sides` e `--side`, calculados em `src/game/main.ts`). **Tudo maior no celular (decisão 238):** a câmera do mapa chega 25% mais perto (mostra 16 x 9 tiles em vez de 20 x 11 e segue a personagem; `screen.ts: WORLD_ZOOM`, a proporção não muda) e as letras da interface ficam 25% maiores (nada abaixo de 8,5 px do jogo); as caixas da direita (reputação, energia) se empilham pela altura de verdade. Os mini games ficam como estão. **Textos para o dedo:** no toque (`html.touch-mode`), as teclas somem dos textos ("Começar (E)" vira "Começar"), as falas dizem "Toque para continuar", as perguntas ficam sem os números e os mini games mostram as instruções do toque (`touchLines` em `data/minigames.json`). Na montagem da feira, tocar de novo na peça escolhida a tira (no PC, botão direito). Celular em pé: aviso "Gire o celular para jogar" por cima do jogo.
 
@@ -168,7 +180,8 @@ O formato está em `docs/DATA_CONTRACTS.md`. Rode `npm run check`: ele acusa ref
 data/          conteúdo (mapas, tiles, itens, história, falas, personagem)
 src/core/      regras puras, sem Phaser: mapa, movimento, sessão, história, posicionamento, save (testadas)
 src/game/      Phaser: cenas, sprites, teclado; ui/ = interface em HTML por cima do canvas
-src/platform/  armazenamento (hoje localStorage; no futuro, arquivos via Electron)
+src/platform/  armazenamento (localStorage no navegador, arquivos no programa de computador), exportar e importar, sair do jogo
+electron/      o programa de computador: janela, saves em arquivo e a ponte com o jogo
 scripts/       gerador do catálogo e validador do conteúdo
 tests/core/    testes unitários
 tests/e2e/     teste de fumaça no navegador

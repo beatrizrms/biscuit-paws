@@ -113,8 +113,10 @@ Marque as caixas conforme concluir. Cada marco precisa de print conferido, teste
 - [x] Conquista "Primeira CED" com o vale-castração (decisão 310)
 
 ## Marco 7: empacotar para a Steam
-- [ ] Electron + integração Steamworks
-- [ ] Salvar em arquivos (a camada `src/platform/` já está pronta para a troca)
+- [x] Programa de computador (Electron) com os saves em arquivo (decisão 340)
+- [ ] Integração com a Steam (Steamworks): conquistas e saves na nuvem
+- [ ] Ícone próprio no `.exe` (hoje é o do Electron) e instalador
+- [x] Jogar só com o controle, com teclado na tela (decisão 340)
 - [ ] Ícone e página da loja (`CREDITS.md` já existe; declarar o uso de IA na arte)
 - [x] Testes do navegador passando (`E2E_PORT` para rodar fora do 5173; decisão 309)
 - [x] Robô de teste dá o remédio em todo gato que precisa e gasta moedas em mesa e cadeira (decisão 309)

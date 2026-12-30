@@ -1,5 +1,5 @@
-// Interface de armazenamento. Hoje: localStorage. No Electron/Steam: arquivos em disco.
-// Assíncrona de propósito, porque ler arquivos no Electron é assíncrono.
+// Interface de armazenamento. No navegador: localStorage. No programa de computador (Electron): arquivos em disco.
+// Assíncrona de propósito, porque ler arquivos no Electron é assíncrono. Quem escolhe é createStorage.ts.
 
 export interface Storage {
   load(key: string): Promise<string | null>;

@@ -1623,3 +1623,14 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Save v44: `player.appearance.body`. Save antigo com aparência fica com o feminino.
 - Folhas: `masculino/14_jogo/monta.cjs` junta as camadas aprovadas em `masculino/pronto/`, e `npm run mannequin -- male` gera `player_mannequin_m` (sem o nome do corpo, gera os dois). Depois, `npm run hands`.
 - Parada: a roupa respira com a mesma conta do corpo. Trabalhar: a sobrancelha tinha vindo na cor do contorno e passou para a cor própria, para seguir o cabelo.
+
+## 340. Programa de computador com saves em arquivo, e o jogo todo no controle (30/12/2026)
+- Pedidos: salvar em arquivo no computador; e jogar 100% com o controle (a criação de personagem e os campos de texto não funcionavam).
+- Computador: o jogo abre como programa (Electron, `electron/`) e salva sozinho em `%APPDATA%\Biscuit Paws\saves`, um arquivo por slot, no mesmo formato de sempre. Escolha dela, em vez da pasta escolhida no navegador, que só funciona no Chrome e no Edge e não serve para a Steam.
+- Cada gravação é por inteiro (arquivo provisório e troca de nome): faltar luz no meio não estraga o save anterior. Se não der para gravar, o jogo avisa, em qualquer aparelho.
+- Exportar guarda uma cópia na subpasta `copias`; Importar lista as cópias, para dar para usar com o controle (a janela de arquivos do Windows não obedece a ele).
+- Abre em tela cheia; F11 ou Opções troca. A Home ganha "Sair do jogo". Uma janela só por vez, para duas não gravarem uma por cima da outra.
+- Navegador e celular: continuam salvando na memória do navegador, e o jogo pede para ela não ser apagada. No celular, Exportar abre o Compartilhar quando o aparelho aceita.
+- Controle: teclado na tela (`PadKeyboard.ts`) em qualquer campo de texto, com a primeira letra de cada palavra maiúscula. O destaque anda também pelos menus. Estavam sem saída e foram corrigidos: a caixa de nome do gato, o volume e o "Pular" dos mini games. LB e RB giram a personagem no criador.
+- Para os lados, o destaque prefere o que está na mesma linha.
+- Correção que só aparecia na versão final: as estrelas da nota do café não carregavam (caminho errado).

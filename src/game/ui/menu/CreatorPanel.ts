@@ -54,7 +54,7 @@ export function openCreator(root: HTMLElement, textures: Phaser.Textures.Texture
         <div class="creator-preview">
           <canvas class="frame" width="${FRAME.w}" height="${FRAME.h}" style="width: ${FRAME.w}px; height: ${FRAME.h}px"></canvas>
           <p class="creator-note" hidden>${t('creator.previewOnly')}</p>
-          <div class="menu-row turn"><button class="menu-btn small" data-act="turn-left" aria-label="${t('creator.turnLeft')}">⟲</button><button class="menu-btn small" data-act="turn-right" aria-label="${t('creator.turnRight')}">⟳</button></div>
+          <div class="menu-row turn"><button class="menu-btn small" data-act="turn-left" data-bumper="-1" aria-label="${t('creator.turnLeft')}">⟲</button><button class="menu-btn small" data-act="turn-right" data-bumper="1" aria-label="${t('creator.turnRight')}">⟳</button></div>
           <div class="menu-row"><button class="menu-btn small" data-act="random">${t('creator.random')}</button><button class="menu-btn small" data-act="preset">${t('creator.preset')}</button></div>
         </div>
         <div class="creator-options">

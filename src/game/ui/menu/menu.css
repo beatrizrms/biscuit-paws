@@ -137,3 +137,25 @@ html.touch-mode .menu-home .touch-hint, html.pad-mode .menu-home .pad-hint { dis
 @keyframes menu-pulse { 50% { opacity: 0.45; } }
 .menu-home .menu-buttons { width: 180px; gap: 3px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .menu-logo, .menu-tap { animation: none; } }
+
+/* Teclado na tela (PadKeyboard.ts): escrever com o controle de videogame. */
+.pad-keyboard { z-index: 45; }
+.pad-keyboard .menu-panel { max-width: 400px; gap: 4px; }
+.pk-text {
+  min-height: 18px; padding: 2px 6px; border: 1px solid var(--c-wood); border-radius: 3px; background: var(--c-white);
+  font-size: var(--t2); line-height: 18px; white-space: pre; color: var(--c-ink);
+}
+.pk-text::after { content: '|'; color: var(--c-olive); animation: pk-caret 1s steps(2) infinite; }
+.pk-text.full::after { content: ''; }
+@keyframes pk-caret { to { opacity: 0; } }
+.pk-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.pk-row .menu-btn { height: 18px; padding: 0; font-size: var(--t2); }
+.pk-row.pk-actions { display: flex; gap: 4px; margin-top: 2px; }
+.pk-actions .menu-btn { flex: 1 1 auto; padding: 0 5px; font-size: var(--t1); white-space: nowrap; }
+.pk-actions kbd { font: inherit; opacity: 0.65; }
+@media (prefers-reduced-motion: reduce) { .pk-text::after { animation: none; } }
+
+/* Cópias guardadas (CopiesPanel.ts, no programa de computador). */
+.copies-list { display: flex; flex-direction: column; gap: 3px; max-height: 190px; overflow-y: auto; padding: 4px; }
+.copies-list .menu-btn { justify-content: space-between; gap: 10px; }
+.copies-list .slot-date { opacity: 0.75; }

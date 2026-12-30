@@ -3,6 +3,7 @@
 import type Phaser from 'phaser';
 import type { ManualSlot, SlotId } from '../../../core/saveSlots';
 import type { PlayerState } from '../../../core/state';
+import { canQuit, quitGame } from '../../../platform/navigation';
 import { openCreator } from './CreatorPanel';
 import { gameInfo, t } from '../../i18n';
 
@@ -82,6 +83,7 @@ export class MainMenu {
         <button class="menu-btn big" data-act="options">${t('home.options')}</button>
         <button class="menu-btn big" data-act="howTo">${t('home.howTo')}</button>
         <button class="menu-btn big" data-act="credits">${t('home.credits')}</button>
+        ${canQuit() ? `<button class="menu-btn big" data-act="quit">${t('home.quit')}</button>` : ''}
       </div>
 `;
     const again = () => void this.render();
@@ -92,6 +94,7 @@ export class MainMenu {
     on('options', () => openOptions(this.root, again));
     on('howTo', () => openHowTo(this.root, again));
     on('credits', () => openCredits(this.root, again));
+    if (canQuit()) on('quit', quitGame);
     const first = this.el.querySelector<HTMLElement>('[data-act]:not([disabled])');
     if (!this.pushed) {
       this.pushed = true;
