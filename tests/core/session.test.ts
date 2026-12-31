@@ -197,7 +197,7 @@ describe('começo da história', () => {
     buyAndPlace(session, 'item.litter_box', [11, 9]);
     // A caixa vem vazia: a compra da areia é o passo logo depois dela.
     expect(session.state.placed.find((p) => p.item === 'item.litter_box')!.refilledOn).toBeUndefined();
-    expect(session.goals()[0]!.steps.map((s) => [s.text, s.done])).toEqual([['Compre uma caixa de areia', true], ['Compre areia e encha a caixa', false], ['Compre uma caminha', true]]);
+    expect(session.goals()[0]!.steps.map((s) => [s.text, s.done])).toEqual([['Encomende uma caixa de areia', true], ['Compre areia e encha a caixa', false], ['Encomende uma caminha', true]]);
     fillLitter(session);
     session.tickClock(1 / content.dayNight.minutesPerSecond);
     expect(titles()).toEqual(['Uma cafeteira']);

@@ -153,7 +153,7 @@
         "title": "Água e comida",
         "steps": [
           {
-            "text": "Compre uma tigela de água",
+            "text": "Encomende uma tigela de água",
             "when": {
               "placed": "item.water_bowl"
             }
@@ -173,7 +173,7 @@
             "devNote": "Mercado: porta na coluna 24 da rua; caixa em (13,9), tecla E."
           },
           {
-            "text": "Compre uma tigela de ração",
+            "text": "Encomende uma tigela de ração",
             "when": {
               "placed": "item.food_bowl"
             }
@@ -365,7 +365,7 @@
         "title": "Tudo que um gatinho precisa",
         "steps": [
           {
-            "text": "Compre uma caixa de areia",
+            "text": "Encomende uma caixa de areia",
             "when": {
               "placed": "item.litter_box"
             }
@@ -377,7 +377,7 @@
             }
           },
           {
-            "text": "Compre uma caminha",
+            "text": "Encomende uma caminha",
             "when": {
               "placed": "item.cat_bed"
             }

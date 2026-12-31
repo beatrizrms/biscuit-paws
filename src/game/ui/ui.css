@@ -1469,6 +1469,16 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
   left: 50%; top: 50%; transform: translate(-50%, -50%); width: 280px; max-width: calc(100% - 40px); max-height: 300px; z-index: 60;
   box-shadow: 0 0 0 999px color-mix(in srgb, var(--c-shadow) 33%, transparent), 0 3px 0 var(--c-paper3); cursor: default;
 }
+/* Palavra-chave (data/glossary.json): destacada na frase; clicada, abre a explicação por cima das metas. A Monogram não
+   tem negrito: o traço mais grosso é a sombra de meio pixel para o lado. */
+.hud-goals .g-word {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; color: var(--c-cafe-dark); cursor: pointer;
+  text-shadow: 0.5px 0 0 currentColor; text-decoration: underline dotted; text-underline-offset: 2px;
+}
+.hud-goals .g-word:hover { color: var(--berry); }
+.confirm-layer.g-term { z-index: 70; }
+.g-term .confirm { width: 230px; }
+.g-term .confirm h2 { margin: 0; font-size: var(--t2); color: var(--c-cafe-dark); }
 .hud-goals.open h2 { display: flex; justify-content: space-between; cursor: pointer; font-size: var(--t1); }
 .hud-goals.open .toggle::after { content: "✕"; font-size: var(--t1); }
 .hud-goals.new:not(.open) { animation: thought 0.9s ease-out; }

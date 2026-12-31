@@ -9,10 +9,11 @@ import { fillControls } from '../../core/controls';
 import type { GameSession } from '../../core/session';
 import { sexText } from '../../core/repro';
 import type { DayEndReason } from '../../core/events';
+import { glossaryParts } from '../../core/glossary';
 import type { GoalView } from '../../core/story';
 import { dayInSeason, seasonOf } from '../../core/calendar';
 import { formatClock } from '../../core/time';
-import { content, controls, serviceArt, uiText } from '../content';
+import { content, controls, glossary, serviceArt, uiText } from '../content';
 import { CutsceneView } from './CutsceneView';
 import { NamingBox } from './NamingBox';
 import { iconHtml, listNames, ShopPanel } from './ShopPanel';
@@ -165,15 +166,20 @@ export class GameUi {
     this.goals.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.wait')) return;
+      const word = t.closest<HTMLElement>('.g-word');
+      if (word && this.goals.classList.contains('open')) return this.openTerm(word.dataset.term!);
       if (!this.goals.classList.contains('open')) return this.toggleGoals();
       if (t.closest('h2')) this.goals.classList.remove('open');
     });
     window.addEventListener('pointerdown', (e) => {
+      // A explicação de uma palavra-chave fica por cima: fechar ela não fecha as metas.
+      if (this.termEl) return;
       if (this.goals.classList.contains('open') && !this.goals.contains(e.target as Node)) this.goals.classList.remove('open');
     }, true);
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.goals.classList.contains('open')) {
         e.stopPropagation();
+        if (this.termEl) return this.closeTerm();
         this.goals.classList.remove('open');
       }
     }, true);
@@ -553,8 +559,39 @@ export class GameUi {
 
   toggleGoals(): void {
     if (this.goals.classList.contains('empty')) return;
+    this.closeTerm();
     this.goals.classList.toggle('open');
     this.updateUnread();
+  }
+
+  /** A explicação aberta de uma palavra-chave (data/glossary.json), por cima das metas. */
+  private termEl: HTMLElement | null = null;
+
+  private openTerm(id: string): void {
+    const term = glossary.terms.find((x) => x.id === id);
+    if (!term) return;
+    this.closeTerm();
+    const el = document.createElement('div');
+    el.className = 'confirm-layer g-term';
+    el.innerHTML = `<div class="panel confirm"><h2>${esc(term.title)}</h2><p>${esc(term.text)}</p><div class="buttons"><button class="menu-btn close">${esc(uiText.glossaryClose)}</button></div></div>`;
+    el.addEventListener('click', (e) => {
+      if (e.target === el || (e.target as HTMLElement).closest('.close')) this.closeTerm();
+    });
+    this.root.appendChild(el);
+    this.termEl = el;
+  }
+
+  private closeTerm(): void {
+    this.termEl?.remove();
+    this.termEl = null;
+  }
+
+  /** O texto de uma meta com as palavras-chave clicáveis (já escapado). */
+  private words(text: string): string {
+    const names = Object.keys(this.session.state.cats).map((id) => this.session.catName(id));
+    return glossaryParts(glossary, text, names)
+      .map((p) => (p.term ? `<button class="g-word" data-term="${p.term}">${esc(p.text)}</button>` : esc(p.text)))
+      .join('');
   }
 
   /** O que ela já leu no subconsciente (os textos das linhas); não vai para o save: ao carregar, tudo volta a avisar uma vez. */
@@ -809,7 +846,8 @@ export class GameUi {
   /** Uma linha do balão: ícone (opcional), texto e o que vai à direita (contador, bolinhas, botão). */
   private row(text: string, opts: { icon?: string; cls?: string; right?: string; html?: boolean } = {}): string {
     const icon = opts.icon ? iconHtml(opts.icon, 10) : '';
-    const body = opts.html ? text : esc(text);
+    // O que já foi feito não precisa de explicação.
+    const body = opts.html ? text : opts.cls?.includes('done') ? esc(text) : this.words(text);
     return `<li class="${opts.cls ?? ''}">${icon}<span class="t">${body}</span>${opts.right ?? ''}</li>`;
   }
 
@@ -907,7 +945,7 @@ export class GameUi {
     for (const job of this.session.activeJobs()) {
       const step = job.steps[this.session.jobStep(job.id)];
       const [done, total] = this.session.jobStepProgress(job.id);
-      today.push(this.row(`<b>${esc(c.job)}:</b> ${esc(step?.text ?? job.title)}`, { icon: 'caixa_bilhete', html: true, right: total > 1 ? this.pips(done, total) : '' }));
+      today.push(this.row(`<b>${esc(c.job)}:</b> ${this.words(step?.text ?? job.title)}`, { icon: 'caixa_bilhete', html: true, right: total > 1 ? this.pips(done, total) : '' }));
     }
     // Encontros da estação (piquenique, noite do sorvete): quando é e o preparo.
     for (const v of this.session.gatheringsView()) {
@@ -922,7 +960,7 @@ export class GameUi {
     // Pedidos dos amigos (não expiram): quem pediu, o que fazer e quanto falta.
     for (const r of this.session.friendRequests()) {
       const who = content.npcs[r.def.npc]?.name ?? '';
-      today.push(this.row(`<b>${esc(who)}:</b> ${esc(r.def.text)}`, { icon: 'caixa_bilhete', html: true, right: r.total > 1 ? this.pips(r.done, r.total) : '' }));
+      today.push(this.row(`<b>${esc(who)}:</b> ${this.words(r.def.text)}`, { icon: 'caixa_bilhete', html: true, right: r.total > 1 ? this.pips(r.done, r.total) : '' }));
     }
     // Chegada de gato e festival em andamento: o que fazer agora.
     const arrival = this.arrivalLine();
@@ -977,7 +1015,7 @@ export class GameUi {
         const k = a.indexOf(':');
         const [head, rest] = k > 0 ? [a.slice(0, k), a.slice(k + 1).trim()] : [a, ''];
         const tail = rest.charAt(0).toUpperCase() + rest.slice(1);
-        return `<div class="g-alert"><b>! ${esc(head)}</b>${tail ? `<span>${esc(tail)}</span>` : ''}</div>`;
+        return `<div class="g-alert"><b>! ${esc(head)}</b>${tail ? `<span>${this.words(tail)}</span>` : ''}</div>`;
       })
       .join('');
     return section(c.title, today) + section(g.cafe, cafe, 'g-cafe') + alert;
@@ -1688,8 +1726,8 @@ ${rep}`;
     const now = goal.together ? undefined : (required[0] ?? (goal.steps.some((s) => s.optional) ? undefined : open[0]));
     const rest = goal.together ? open.filter((s) => !s.optional) : required.filter((s) => s !== now);
     const nowHtml = now
-      ? `<div class="g-now">${now.icon ? iconHtml(now.icon, 12) : ''}<span class="t">${esc(fill(now.text))}</span>${now.progress ? this.pips(now.progress[0], now.progress[1]) : ''}</div>` +
-        (now.detail ? `<p class="g-detail">${esc(fill(now.detail))}</p>` : '') +
+      ? `<div class="g-now">${now.icon ? iconHtml(now.icon, 12) : ''}<span class="t">${this.words(fill(now.text))}</span>${now.progress ? this.pips(now.progress[0], now.progress[1]) : ''}</div>` +
+        (now.detail ? `<p class="g-detail">${this.words(fill(now.detail))}</p>` : '') +
         (now.doneToday || now.waitUntil !== undefined
           ? `<div class="g-progress">${now.doneToday ? `<span class="g-tag">${esc(g.doneToday1)}</span>` : ''}${now.waitUntil !== undefined ? this.waitButton(now.waitUntil) : ''}</div>`
           : '')

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Palavras-chave do subconsciente (decisão 361): a palavra aparece destacada na meta e, clicada, abre a explicação. text: sempre genérica (como encomendar qualquer coisa, não a lousa), sem tecla nem aba, e sem contar onde está o que é para procurar. match: onde destacar, na ordem dos termos; os colchetes marcam a parte destacada ('[Monte] a vitrine'), sem colchetes é o trecho inteiro; maiúscula tanto faz, e só vale a palavra inteira. No máximo maxPerLine palavras por linha. Os números (1 hora, 9h às 18h...) repetem data/delivery.json e os horários dos mapas: tests/core/glossary.test.ts confere.",
+  "maxPerLine": 2,
+  "terms": [
+    { "id": "term.repairs", "title": "Reparos", "text": "Quem faz as obras é o Tião. Peça pelo celular, no app Market, em Construção. Você paga adiantado, ele começa no dia seguinte e faz uma obra por vez.", "match": ["reparos", "[conserte] o quintal"] },
+    { "id": "term.order", "title": "Encomendar", "text": "Móveis, equipamentos e decoração são vendidos no app Market, no celular. Escolha, confirme e espere a entrega na porta do café: leva 1 hora, das 9h às 18h.", "match": ["encomende"] },
+    { "id": "term.buy", "title": "Comprar", "text": "Ração, areia e ingredientes são vendidos no Mercado da Vila, das 7h às 20h. Pegue nas prateleiras e pague no caixa.", "match": ["[compre] ração", "[compre] areia", "[compre] ingredientes", "[compre] os ingredientes", "[compre] uma varinha", "[compre] uma escova"] },
+    { "id": "term.assemble", "title": "Montar", "text": "Leve a caixa da entrega para dentro e abra. Posicione na hora ou guarde na mochila. Depois, dá para mudar de lugar.", "match": ["[monte] o balcão", "[monte] a vitrine", "[montar] uma árvore"] },
+    { "id": "term.jobs", "title": "Trabalhos", "text": "Os moradores pagam por pequenos serviços. Veja os pedidos no mural do mercado ou no app Vila Hoje. É um por vez, e a lista muda todo dia.", "match": ["trabalhos"] },
+    { "id": "term.menu", "title": "Cardápio", "text": "Escolha no quadro as receitas que o café vai servir. Cada uma precisa de ingredientes, equipamento e louça limpa.", "match": ["cardápio"] },
+    { "id": "term.serve", "title": "Atender", "text": "Veja o pedido do cliente, prepare no equipamento certo e entregue. Depois, recolha a louça e lave na pia.", "match": ["atenda"] },
+    { "id": "term.pantry", "title": "Despensa", "text": "É o armário da cozinha. Os ingredientes só valem para as receitas depois de guardados nela.", "match": ["despensa"] },
+    { "id": "term.clean", "title": "Limpar", "text": "Escolha a vassoura na barra e chegue perto da sujeira. Manchas e rachaduras só saem com os reparos.", "match": ["varra", "limpe", "[tire] as teias"] },
+    { "id": "term.decorate", "title": "Decorar", "text": "Compre móveis e enfeites no app Market, no celular, e posicione onde quiser.", "match": ["decore", "enfeite", "enfeitar"] },
+    { "id": "term.bowl", "title": "Tigela", "text": "Escolha a ração na barra e chegue perto da tigela. Uma porção por dia serve todos os gatos do café.", "match": ["encha a [tigela]"] },
+    { "id": "term.litter", "title": "Areia", "text": "Escolha a areia na barra e chegue perto da caixa. Troque todo dia: sem areia limpa, os gatos sujam o chão.", "match": ["troque a [areia]", "compre [areia]"] },
+    { "id": "term.clinic", "title": "Clínica", "text": "Pegue o gato no colo, leve até a clínica e fale com a Fernanda no balcão. Abre de segunda a sábado, das 9h às 18h.", "match": ["à [clínica]", "até a [clínica]", "na [clínica]"] },
+    { "id": "term.medicine", "title": "Remédio", "text": "Escolha o remédio na barra e chegue perto do gato. É uma dose por dia, até acabar a receita.", "match": ["remédio"] },
+    { "id": "term.trust", "title": "Confiança", "text": "Chegue devagar. Se o gato ficar alerta, pare e espere. Um petisco ajuda.", "match": ["confiança"] },
+    { "id": "term.care", "title": "Escovar e brincar", "text": "Escolha a escova ou a varinha na barra e chegue perto do gato. Escovar limpa o pelo e brincar deixa o gato feliz.", "match": ["escove", "brinque"] },
+    { "id": "term.warm", "title": "Cantinho quente", "text": "Gato com frio precisa de uma caminha ou almofada no café. Com ela, ele se esquenta sozinho em algumas horas.", "match": ["cantinho quente"] },
+    { "id": "term.ced", "title": "CED", "text": "É captura, esterilização e devolução dos gatos de rua. As doações entram pelo app CatPay, e a plaquinha no café ajuda a arrecadar.", "match": ["CED"] }
+  ]
+}

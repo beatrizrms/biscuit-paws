@@ -84,12 +84,16 @@ class PadNav {
   /** Onde o destaque estava (a janela redesenha depois de um clique: o novo fica no mesmo lugar). */
   private lastAt: { x: number; y: number } | null = null;
   private layer: HTMLElement | null = null;
+  /** As metas embaixo da explicação de uma palavra-chave: ao fechar, o destaque volta para a palavra. */
+  private under: { layer: HTMLElement; at: { x: number; y: number } } | null = null;
 
   /** A cada quadro com o controle: segue a janela de cima e mantém um destaque nela; null tira o destaque. */
   sync(layer: HTMLElement | null): void {
     if (layer !== this.layer) {
+      const back = this.under?.layer === layer ? this.under.at : null;
+      this.under = layer?.matches('.g-term') && this.layer && this.lastAt ? { layer: this.layer, at: this.lastAt } : null;
       this.layer = layer;
-      this.lastAt = null;
+      this.lastAt = back;
       this.set(null);
     }
     if (!layer) return;

@@ -1,4 +1,5 @@
 // Junta os arquivos de data/ num Content para a sessão de jogo.
+import type { Glossary } from '../core/glossary';
 import type Phaser from 'phaser';
 import type { CatsData } from '../core/cats';
 import type { ControlsConfig } from '../core/controls';
@@ -57,6 +58,7 @@ import costumeJson from '../../data/costume.json';
 import sceneryJson from '../../data/scenery.json';
 import photoJson from '../../data/photo.json';
 import phoneJson from '../../data/phone.json';
+import glossaryJson from '../../data/glossary.json';
 import toolsJson from '../../data/tools.json';
 import marketJson from '../../data/maps/market.json';
 import vetClinicJson from '../../data/maps/vet_clinic.json';
@@ -141,6 +143,8 @@ export function emoteImage(scene: Phaser.Scene, x: number, y: number, name: stri
 }
 
 export const uiText = uiTextJson;
+/** Palavras-chave do subconsciente e as explicações delas (data/glossary.json). */
+export const glossary: Glossary = glossaryJson;
 /** Teclas, botões do controle e do toque de cada ação (data/controls.json). */
 export const controls = controlsJson as unknown as ControlsConfig;
 

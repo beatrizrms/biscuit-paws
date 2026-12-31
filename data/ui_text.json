@@ -198,6 +198,7 @@
     "recipeGoal": "Atenda {n} clientes",
     "menuFirst": "Monte o cardápio no quadro (sem ele, ninguém pede)"
   },
+  "glossaryClose": "Entendi",
   "goalsShow": "Clique para ver os detalhes",
   "goalsHide": "Clique para recolher",
   "hintWalk": "{move}: Andar · {run}: Correr · {interact}: Usar · {eat}: Comer · {hotbar}: Barra · {quickMenu}: Atalhos · {market}: Market · {moveFurniture}: Mover",

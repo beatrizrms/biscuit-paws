@@ -1772,3 +1772,12 @@ Correções pedidas depois de jogar.
 - **Clínica:** antes da inauguração, a plaquinha de horário diz "Em breve".
 - **Bancos:** dá para sentar nos da rua, da praça e da clínica, e no banco de jardim dela, com E. Recompõe energia como o sofá. Cada banco tem os seus lugares (`spots` em `data/daynight.json`), com a dobra do joelho na beirada da madeira. Ela senta no lugar livre mais perto; com todos ocupados por gente ou gato, avisa.
 - **Vizinhos sentados:** desde a decisão 354 eles sentavam no chão, na frente do banco, porque desviavam dele. Quem senta agora fica em cima do banco, no meio do lugar.
+
+## 361. Palavras-chave no subconsciente (31/12/2026)
+Pedido: as frases curtas das metas deixam dúvida ("Faça os reparos internos com o Tião": o que é reparo, como se faz?). Algumas palavras ficam destacadas e, clicadas, abrem uma janelinha com a explicação. A explicação é sempre genérica: como fazer reparos, não os internos; como encomendar, não a lousa. Lista e textos aprovados pela Beatriz.
+Decisão:
+- **`data/glossary.json`** (18 termos): título, explicação e os trechos que ligam cada palavra (`match`; os colchetes marcam a parte destacada, como em "[Monte] a vitrine"). `src/core/glossary.ts` acha as palavras no texto (puro, testado): palavra inteira, cada termo uma vez, até 2 por linha, e nunca dentro do nome de um gato.
+- Vale para tudo no painel (história, tarefas do dia, trabalhos, chegadas, pedidos dos amigos, conquistas e avisos). Passo já feito não tem destaque. O que é para procurar (a chave, a clínica pela primeira vez, as pistas) fica sem explicação.
+- A janelinha abre por cima das metas; "Entendi", Esc, B ou tocar fora fecham só ela. No controle de videogame, o destaque volta para a palavra.
+- **"Encomende" é o celular, "Compre" é o mercado:** tigela de água, tigela de ração, caixa de areia e caminha, que só existem no app Market, passam de "Compre" para "Encomende".
+- O `npm run check` valida o arquivo, e o teste confere se os números das explicações (prazo da entrega, horários) são os do jogo.
