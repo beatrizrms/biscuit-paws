@@ -1747,3 +1747,8 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - Fora do café, uma peça pode ficar na frente ou por cima de outra; só não a mesma peça duas vezes no mesmo ponto. No café, onde os móveis são da jogadora, a regra antiga continua.
 - **O que ainda avisa:** peça na frente de uma porta, ponto de interação sem lugar para chegar perto e peças que fecham a rua de um lado ao outro. Dá para salvar mesmo assim. O aviso diz o nome da peça, e o clique a seleciona e leva até ela.
 - **O que ainda impede:** peça que deixa um pedido da vila sem caminho a pé.
+
+## 355. No editor, uma cena com problema não segura as outras (30/12/2026)
+
+- Queixa dela: ao salvar o mercado, o editor pulava para a rua e não salvava nada. Ele gravava juntas todas as cenas mexidas, e a rua tinha algo pendente.
+- Agora grava as que estão certas e fica na cena aberta; o recado diz qual não salvou e por quê (problema, aviso para conferir ou arquivo mudado por fora). Só leva para outra cena quando não há mais nada a salvar.

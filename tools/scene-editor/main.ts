@@ -272,43 +272,65 @@ function tools(): void {
 
 // ---------- Salvar ----------
 
+/**
+ * Grava o que está certo. Uma cena com problema não segura as outras: ela fica como está, sem salvar, e o recado diz qual.
+ * Só leva para a outra cena quando não há mais nada a salvar.
+ */
 async function save(force = false): Promise<void> {
   const list = SCENES.filter((s) => dirty(s.id));
   if (!list.length || saving) return;
   const bad = list.filter((s) => sceneErrors(raw, s, scenes.get(s.id)!.doc).length);
-  if (bad[0]) {
-    if (bad[0].id !== docId(scene)) open(bad[0]);
-    return status(`Não salvou: ${bad.map((s) => s.name).join(', ')} tem problema para resolver (lista à direita).`, 'bad');
-  }
-  if (!force) {
-    const worry = list.find((s) => newWarnings(raw, s, scenes.get(s.id)!.doc, scenes.get(s.id)!.saved).length);
-    if (worry) {
-      if (worry.id !== docId(scene)) open(worry);
-      askWarnings = true;
-      refresh();
-      return status(`Ainda não salvou: confira os avisos de ${worry.name}, à direita.`, 'bad');
-    }
+  const worry = force ? [] : list.filter((s) => !bad.includes(s) && newWarnings(raw, s, scenes.get(s.id)!.doc, scenes.get(s.id)!.saved).length);
+  let ready = list.filter((s) => !bad.includes(s) && !worry.includes(s));
+  const names = (of: SceneInfo[]) => of.map((s) => s.name).join(', ');
+  if (!ready.length) {
+    const here = [...worry, ...bad].find((s) => s.id === docId(scene));
+    const first = here ?? worry[0] ?? bad[0]!;
+    if (!here) open(first);
+    if (bad.includes(first)) return status(`Não salvou: ${names(bad)} tem problema para resolver (lista à direita).`, 'bad');
+    askWarnings = true;
+    refresh();
+    return status(`Ainda não salvou: confira os avisos de ${first.name}, à direita.`, 'bad');
   }
   saving = true;
   refresh();
-  const sent = list.map((s) => ({ id: s.id, hash: scenes.get(s.id)!.hash, doc: scenes.get(s.id)!.doc }));
-  let result: SaveResult;
-  try {
-    const r = await fetch('/__scene-editor/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenes: sent }) });
-    result = (await r.json()) as SaveResult;
-  } catch {
-    result = { ok: false, errors: ['o servidor não respondeu. O npm run dev está aberto?'] };
-  }
+  const conflict: SceneInfo[] = [];
+  const send = async (): Promise<SaveResult> => {
+    const sent = ready.map((s) => ({ id: s.id, hash: scenes.get(s.id)!.hash, doc: scenes.get(s.id)!.doc }));
+    let result: SaveResult;
+    try {
+      const r = await fetch('/__scene-editor/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenes: sent }) });
+      result = (await r.json()) as SaveResult;
+    } catch {
+      return { ok: false, errors: ['o servidor não respondeu. O npm run dev está aberto?'] };
+    }
+    if (result.ok) {
+      raw = withDocs(raw, new Map(sent.map((s) => [s.id, s.doc])));
+      // Só as dos arquivos gravados: a que ficou em conflito continua em conflito.
+      for (const s of SCENES) if (result.files.includes(s.file)) scenes.get(s.id)!.hash = result.hashes[s.id]!;
+      for (const s of sent) scenes.get(s.id)!.saved = s.doc;
+      return result;
+    }
+    // O arquivo de uma cena mudou por fora: salva as outras.
+    const stuck = ready.filter((s) => !result.ok && result.conflict?.includes(s.name));
+    if (!stuck.length || stuck.length === ready.length) return result;
+    conflict.push(...stuck);
+    ready = ready.filter((s) => !stuck.includes(s));
+    return send();
+  };
+  const result = await send();
   saving = false;
   if (!result.ok) {
     refresh();
     return status(`Não salvou: ${result.errors.map(readable).join(' | ')}${result.conflict ? '. Recarregue a página e escolha a versão do arquivo.' : ''}`, 'bad');
   }
-  raw = withDocs(raw, new Map(sent.map((s) => [s.id, s.doc])));
-  for (const s of SCENES) scenes.get(s.id)!.hash = result.hashes[s.id]!;
-  for (const s of sent) scenes.get(s.id)!.saved = s.doc;
   changed();
-  status(`Salvo: ${list.map((s) => s.name).join(', ')}. Recarregue o jogo para ver.`, 'good');
+  const left = [
+    bad.length ? `${names(bad)} não salvou: tem problema para resolver` : '',
+    worry.length ? `${names(worry)} não salvou: tem avisos para conferir` : '',
+    conflict.length ? `${names(conflict)} não salvou: o arquivo mudou por fora, recarregue a página` : '',
+  ].filter(Boolean);
+  status(`Salvo: ${names(ready)}. ${left.length ? `${left.join('. ')}.` : 'Recarregue o jogo para ver.'}`, left.length ? 'bad' : 'good');
 }
 
 /** Troca os IDs das mensagens pelo nome da peça. */

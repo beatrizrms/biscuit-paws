@@ -144,7 +144,7 @@ Com o `npm run dev` aberto, entre em `http://localhost:5173/tools/scene-editor/`
 1. Escolha a **cena** e a **estação**.
 2. Escolha para quem a mudança vale: **todas as estações** ou **só** a que está na tela.
 3. **Arraste** as peças. Na coluna da esquerda, clique numa peça e depois na cena (ou arraste até ela) para pôr uma nova. À direita, a peça escolhida pode ser espelhada, duplicada ou tirada; embaixo, a lista das que estão escondidas nesta estação, com **Mostrar**.
-4. **Salvar** e recarregar o jogo. Enquanto não salvar, nada muda nos arquivos; se fechar a página, as mudanças voltam quando abrir de novo.
+4. **Salvar** e recarregar o jogo. Enquanto não salvar, nada muda nos arquivos; se fechar a página, as mudanças voltam quando abrir de novo. Uma cena com problema não impede de salvar as outras.
 
 - **Encaixe** (em cima da cena): de quanto em quanto a peça anda: 1 quadro, meio quadro, um quarto ou livre (pixel a pixel). Vale para arrastar e para as setas.
 - **Letreiros** (MÓVEIS, CAFÉ, MERCADO, VETERINÁRIA, PRAÇA): o contorno pontilhado mostra o texto; arraste ou use as setas (1 pixel, 8 com Shift). Valem para todas as estações. O do café só existe na fachada nova: marque **Café reformado** para ver.
