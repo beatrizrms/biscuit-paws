@@ -160,7 +160,7 @@ a cena termina. Momento novo: o núcleo guarda a pendência e `syncMoments` ganh
 O programa (`electron/`): `main.cjs` abre a janela, entrega `dist/` pelo endereço `app://biscuit-paws/` e atende os pedidos do jogo; `preload.cjs` é a única ponte (`src/platform/desktop.ts` tem os tipos); `saveFiles.cjs` grava os arquivos, sem Electron, para ser testado. Cada gravação é por inteiro: arquivo provisório e troca de nome. Ao fechar a janela, o que estava pendente é gravado na hora.
 
 ## Controle de videogame
-`src/game/gamepad.ts` lê os botões e `src/game/padNav.ts` anda com o destaque pelas janelas e pelos menus: qualquer botão novo numa janela já funciona. Campo de texto (`input` de texto ou `textarea`) abre o teclado da tela (`ui/menu/PadKeyboard.ts`) sozinho. Janela nova que não seja `.panel.catalog`, `.confirm-layer` ou `.menu-layer` precisa entrar na lista de `padNav.ts` ou de `gamepad.ts` (`navLayer`). Teste: `tests/e2e/gamepad.spec.ts`.
+`src/game/gamepad.ts` lê os botões e `src/game/padNav.ts` anda com o destaque pelas janelas e pelos menus: qualquer botão novo numa janela já funciona. Campo de texto (`input` de texto ou `textarea`) abre o teclado da tela (`ui/menu/PadKeyboard.ts`) sozinho. Janela nova que não seja `.panel.catalog`, `.confirm-layer` ou `.menu-layer` precisa entrar na lista de `padNav.ts` ou de `gamepad.ts` (`navLayer`). Item com quantidade: `data-pad-qty` na linha e o evento `padqty` (`step` 1 ou -1). Teste: `tests/e2e/gamepad.spec.ts`.
 
 ## Renderização
 - Resolução interna 640 x 360; a escala ocupa a tela (decisões 216 e 336). No computador, quando ela não é inteira, `ScreenView` mantém os pixels do mesmo tamanho (decisão 329).
@@ -170,5 +170,5 @@ O programa (`electron/`): `main.cjs` abre a janela, entrega `dist/` pelo endere�
 
 ## Testes
 - **core:** Vitest. Cobrir expansão do mapa, células sólidas, migração de save, RNG.
-- **e2e:** Playwright abre o jogo, tira print, anda contra a parede e verifica que não atravessou.
+- **e2e:** Playwright abre o jogo, tira print, anda contra a parede e verifica que não atravessou. O `test` vem de `tests/e2e/fast.ts` (cenas aceleradas, decisão 379), nunca direto do Playwright.
 - **Regressão de save:** carregar todos os fixtures a cada execução.

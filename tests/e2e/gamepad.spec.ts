@@ -1,7 +1,7 @@
 // Só com o controle de videogame, do começo ao fim: nada de teclado nem mouse. O controle é de mentira (um
 // navigator.getGamepads trocado), mas passa pelo mesmo caminho do de verdade (src/game/gamepad.ts).
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fast';
 
 test.describe.configure({ mode: 'parallel' });
 

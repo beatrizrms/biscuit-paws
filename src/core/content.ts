@@ -1407,7 +1407,7 @@ export type VetText = { schemaVersion: 1 } & Record<string, Record<string, strin
 /** As falas que o jogo chama precisam existir. */
 export function validateVetText(t: VetText): string[] {
   const need: Record<string, string[]> = {
-    intake: ['hello', 'helloSick', 'helloAgain', 'tests', 'testsNegative', 'healthy', 'sick', 'neutered', 'earTipped', 'intact', 'tooYoung', 'tooThin', 'tooWeak', 'sickFirst', 'noBeds', 'noSlots', 'stayOvernight', 'takeHome', 'takeHomeSick'],
+    intake: ['hello', 'helloSick', 'helloAgain', 'tests', 'testsNegative', 'healthy', 'sick', 'neutered', 'earTipped', 'intact', 'tooYoung', 'tooThin', 'tooWeak', 'sickFirst', 'noBeds', 'noSlots', 'stayOvernight', 'takeHome', 'takeHomeSick', 'takeHomeSickAlone'],
     neuter: ['why', 'alreadyNeutered', 'booked', 'delivered', 'deliveredNoPen', 'diapers', 'released', 'aftercare', 'complication', 'complicationFixed', 'missedFeed'],
     discount: ['friend'],
     pickup: ['ready', 'notYet'],

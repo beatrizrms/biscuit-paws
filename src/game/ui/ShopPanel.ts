@@ -51,6 +51,11 @@ export class ShopPanel {
     (this.el.querySelector('.close') as HTMLElement).addEventListener('click', () => this.close());
     // Um só ouvinte para os botões (a lista é redesenhada a cada mudança).
     this.el.addEventListener('click', (e) => this.onClick(e));
+    // Controle: o destaque fica no item inteiro, e os lados põem ou tiram um (padNav).
+    this.el.addEventListener('padqty', (e) => {
+      const id = (e.target as HTMLElement).dataset.padQty!;
+      this.change(id, (e as CustomEvent<{ step: number }>).detail.step);
+    });
     // No caixa, Enter paga (o mesmo que clicar em Pagar).
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.repeat || this.mode?.kind !== 'checkout') return;
@@ -98,12 +103,17 @@ export class ShopPanel {
     if (!btn || btn.disabled) return;
     const id = btn.dataset.item ?? '';
     const act = btn.dataset.act;
-    if (act === 'add') {
-      const r = this.session.addToCart(id);
-      if (!r.ok) this.onProblem(r.reason);
-    } else if (act === 'sub') this.session.removeFromCart(id);
+    if (act === 'add') this.change(id, 1);
+    else if (act === 'sub') this.change(id, -1);
     else if (act === 'clear') this.session.emptyCart();
     else if (act === 'pay') this.pay();
+  }
+
+  /** Põe ou tira um do carrinho. */
+  private change(id: string, step: number): void {
+    if (step < 0) return void (this.session.cart.qty(id) > 0 && this.session.removeFromCart(id));
+    const r = this.session.addToCart(id);
+    if (!r.ok) this.onProblem(r.reason);
   }
 
   /** Paga o carrinho (botão ou Enter). */
@@ -145,7 +155,7 @@ export class ShopPanel {
       const item = content.items[id]!;
       const owned = state.inventory[id] ?? 0;
       const tip = itemTip(item);
-      return `<div class="row cart-row${this.session.cart.qty(id) > 0 ? ' in-cart' : ''}" data-row="${id}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
+      return `<div class="row cart-row${this.session.cart.qty(id) > 0 ? ' in-cart' : ''}" data-row="${id}" data-pad-qty="${id}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
           <span class="name">${shopIcon(item)}${item.name}${yieldHtml(item)}</span><span class="price" title="${uiText.shop.each}">${COIN}${item.price}</span>${this.qtyControls(id)}
           ${owned > 0 ? `<span class="owned">${owned} ${uiText.shop.inBag}</span>` : ''}
         </div>`;
@@ -173,7 +183,7 @@ export class ShopPanel {
       .lines()
       .map(({ itemId, qty }) => {
         const item = content.items[itemId]!;
-        return `<div class="row cart-row in-cart" data-row="${itemId}">
+        return `<div class="row cart-row in-cart" data-row="${itemId}" data-pad-qty="${itemId}">
             <span class="name">${shopIcon(item)}${item.name}</span><span class="price">${COIN}${item.price * qty}</span>${this.qtyControls(itemId)}
           </div>`;
       })

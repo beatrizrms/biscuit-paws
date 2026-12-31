@@ -3100,6 +3100,17 @@ export class GameSession {
     return this.clinic.contagiousSick(catId);
   }
 
+  /** Há outro gato no café além deste? (sem outro, não há de quem isolar) */
+  hasOtherCats(catId: string): boolean {
+    return this.shelteredCats().some((id) => id !== catId);
+  }
+
+  /** Filhote (o desenho e o miado são outros). */
+  catIsKitten(catId: string): boolean {
+    const repro = this.state.cats[catId]?.repro;
+    return repro ? ageBandOf(this.content.clinic.repro, repro, this.state.day) === 'kitten' : this.catDef(catId)?.adoptionTraits?.age === 'kitten';
+  }
+
   /** Doença que passa e já diagnosticada na consulta (com o tratamento da Fernanda): antes disso, ela não sabe. */
   catKnownContagious(catId: string): boolean {
     return this.catContagious(catId) && !!this.state.cats[catId]?.sickness?.treatment;

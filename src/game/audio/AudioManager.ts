@@ -41,6 +41,8 @@ interface AudioData {
   /** heard: de onde o efeito se ouve e com que volume (sem ele, igual em qualquer lugar). */
   events: { event: string; sfx?: string; jingle?: string; heard?: Record<string, Heard> }[];
   loops: Record<string, string>;
+  /** O gato na caixa de transporte: um miado de susto (sorteado; filhote, o dele) a cada everySeconds. rate: mais agudo. */
+  carrierMeow: { sfx: string[]; kitten: string; everySeconds: number; rate: number };
 }
 export const audioData = audioJson as unknown as AudioData;
 
@@ -234,6 +236,11 @@ export class AudioManager {
     sound.play();
     this.current[channel] = { id, sound };
     this.fadeTo(sound, this.volume(channel, id));
+  }
+
+  /** O jogo está parado (menu, aba escondida)? */
+  isPaused(): boolean {
+    return this.paused;
   }
 
   /** Efeito curto (moeda, sino, miado...). */

@@ -259,6 +259,11 @@
           }
         ]
       },
+      "when": {
+        "clock": {
+          "gte": "07:30"
+        }
+      },
       "effects": [
         {
           "makeSick": "cat.first_stray"

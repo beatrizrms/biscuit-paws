@@ -442,6 +442,12 @@
     "coffee_brewing": "Preparando na cafeteira, liquidificador ou bule",
     "stove_sizzle": "Preparando no fogão ou forno",
     "sink_water": "Lavando louça na pia",
-    "purr": "Gato no colo"
+    "purr": "Gato no colo, dentro do café"
+  },
+  "carrierMeow": {
+    "sfx": ["meow_1", "meow_2"],
+    "kitten": "meow_kitten",
+    "everySeconds": 5,
+    "rate": 1.2
   }
 }

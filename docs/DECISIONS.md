@@ -1898,3 +1898,26 @@ Decisão:
 
 - Apertar de novo logo depois de entregar tentava sentar na cadeira do cliente. Agora a cadeira com cliente não entra na escolha do botão de usar (`session.seatNear`); clicando nela, a explicação continua.
 - Clicar no cliente, ou na mesa dele, com o pedido na mão entrega (antes só o botão entregava).
+
+## 376. Controle: o destaque fica no item, e os lados mudam a quantidade (31/12/2026)
+
+- **Onde:** prateleira do mercado, caixa e Market do celular. O destaque fica no item inteiro (`data-pad-qty`); direita põe um, esquerda tira um. O A põe mais um no mercado e no caixa; no Market, segue como o clique. O + e o − continuam no mouse e no toque.
+- **Market em duas colunas:** como os lados mudam a quantidade, para cima e para baixo passam por todos os itens, na ordem de leitura (`data-pad-flow`). As cores do item são uma parada: ali os lados trocam a cor.
+- No caixa, o destaque segue começando em Pagar.
+
+## 377. As cenas do café esperam ela estar lá dentro (31/12/2026)
+
+- **Problema:** ela saía no instante em que a cena do Tião começava; a cena rodava na rua e ele sumia sem a pergunta.
+- **Agora:** Tião, entrega da Fernanda e adoções só começam com ela dentro do café, longe da porta. Saindo antes, a cena espera a volta. Começou, ela fica parada até a conversa acabar (`settledInCafe`, `sceneHold`).
+- **Primeiro gato doente:** a cena vem às 7:30, e não assim que ela entra.
+
+## 378. Gato na caixa de transporte mia; só ronrona no colo, dentro do café (31/12/2026)
+
+- Na caixa (rua, clínica, ou no café esperando o cercadinho): um miado de susto a cada 5 segundos, mais agudo; filhote tem o dele (`carrierMeow`, em `data/audio.json`).
+- **Fala da Fernanda** sobre doença que passa: vale "se você tiver outro gato", e avisa que o cercadinho vende no Market. Com um gato só, ele vai para o chão sem a pergunta de isolar.
+
+## 379. Testes de tela rápidos (31/12/2026)
+
+- Os 23 levam cerca de 2 minutos; o dos cômodos, menos de 1 (passava de 3). `tests/e2e/fast.ts`: cenas 5 vezes mais rápidas (o andar e as regras na velocidade normal), placa de vídeo e 4 testes ao mesmo tempo.
+- O controle ligado no computador não entra mais nos testes (exceto o de mentira, do teste do controle).
+- `E2E_SPEED=1` roda na velocidade do jogo; `E2E_WORKERS` muda quantos ao mesmo tempo; `E2E_TRACE=1` grava o passo a passo.

@@ -1,6 +1,6 @@
 // Cômodos do café: descobrir o porão, abrir pela obra do Tião (catálogo), passar sem fade, achar a chave,
 // deixar o porão pronto (cama e mais um móvel), a cena que abre o quintal e dormir no café.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fast';
 
 type Hook = {
   __biscuitPaws: {
@@ -57,7 +57,7 @@ async function answer(page: Page, button: string): Promise<void> {
 }
 
 test('cômodos (depois da inauguração): obra abre o porão, passagem contínua, porão pronto, a cena que abre o quintal e dormir no café', async ({ page }, testInfo) => {
-  test.setTimeout(240_000); // a obra, o porão e a cena do jardim secreto (longa) passam de 2 minutos
+  test.setTimeout(120_000); // a obra, o porão e a cena do jardim secreto: ~50 s com as cenas aceleradas (./fast)
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?novo&escala=1');
@@ -109,7 +109,9 @@ test('cômodos (depois da inauguração): obra abre o porão, passagem contínua
     w.session.state.time = 600;
     w.goTo('map.cafe_main');
   });
-  // O Tião avisa que ficou pronto e pergunta se ela quer mais algum serviço: por enquanto, não.
+  // O Tião só vem com ela lá dentro (na porta, espera): avisa que ficou pronto e pergunta se quer mais algum serviço.
+  await page.waitForFunction(() => !(window as unknown as Hook).__biscuitPaws.world.changingMap);
+  await page.evaluate(() => (window as unknown as Hook).__biscuitPaws.world.teleportPlayer(12, 7));
   await answer(page, 'Por enquanto, não');
   expect(await page.evaluate(() => (window as unknown as Hook).__biscuitPaws.world.session.roomState('room.back_room'))).toBe('abandoned');
   // O quintal ainda não: vem bem depois.

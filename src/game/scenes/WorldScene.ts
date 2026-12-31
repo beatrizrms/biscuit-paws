@@ -513,7 +513,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.onAction('interact', () => {
       if (this.areaSelect) return;
       if (this.ui.isPanelOpen()) return this.ui.closeShop();
-      if (this.ui.isBusy()) return;
+      if (this.ui.isBusy() || this.sceneHold) return;
       if (this.pickingUpgrade) return this.pickUpgradeNear();
       if (this.movePick) return this.confirmMovePick();
       // Com o móvel na mão (mudando de lugar ou posicionando), E solta: não usa o que está perto (a cafeteira...).
@@ -746,6 +746,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
 
     if (import.meta.env.DEV) {
       exposeDebug(this);
+      // Testes de tela (tests/e2e/fast.ts): cenas e movimentos dos personagens mais rápidos.
+      const speed = (window as unknown as { __biscuitPawsSpeed?: number }).__biscuitPawsSpeed;
+      if (speed) this.time.timeScale = this.tweens.timeScale = speed;
       if (isDebugOn()) {
         void import('../debugTools').then((m) => (this.debugPanel = m.attachDebugTools(this, uiRoot)));
       }
@@ -836,7 +839,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if (!this.stageCleared) this.updateArrivalActors(this.game.loop.delta);
     this.syncNpcBlockers();
     const k = this.keys;
-    const busy = this.ui.isBusy() || this.ridingBus || this.changingMap || this.scripts.isRunning() || this.sweeping || this.usingItem || this.player.isActing() || this.areaSelect !== null || this.seasonRevealing;
+    const busy = this.ui.isBusy() || this.ridingBus || this.sceneHold || this.changingMap || this.scripts.isRunning() || this.sweeping || this.usingItem || this.player.isActing() || this.areaSelect !== null || this.seasonRevealing;
     // Momentos que esperam a vez (a Fernanda com o gato operado, a fala da obra, o Tião perguntando): um de cada vez,
     // só com a tela livre (o resumo do dia fechado, sem fala nem cena) e quando a condição de cada um vale.
     // Conversa acabou: quem falou por último não vale para a próxima (decisão 292).
@@ -849,7 +852,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     // Onde ela está (as cenas de Natal e Ano Novo só começam com ela no salão).
     if (!this.changingMap) this.session.setPlayerCell(this.feetCell());
     // O relógio para em falas, cenas, roteiros e transições, e com o celular ou a mochila abertos (GameUi.pausesClock).
-    const clockPaused = this.ui.pausesClock() || this.changingMap || this.scripts.isRunning() || this.sweeping || this.usingItem;
+    const clockPaused = this.ui.pausesClock() || this.changingMap || this.sceneHold || this.scripts.isRunning() || this.sweeping || this.usingItem;
     if (!clockPaused) this.session.tickClock((this.game.loop.delta / 1000) * (this.waitUntilAbs !== null ? WAIT_SPEED : 1));
     this.updateDayNight();
     const input = this.autoWalk
@@ -1478,6 +1481,13 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const ahead = target ?? this.facingCell();
     const free = this.map.solid[ahead[1]]?.[ahead[0]] === false && !this.session.placedAt(ahead);
     const at = free ? ahead : this.feetCell();
+    // Só ele no café: não há de quem isolar, vai para o chão sem pergunta.
+    if (!this.session.hasOtherCats(catId)) {
+      const r = this.session.putDownSick(false);
+      if (r.ok) this.dropCat(catId, at);
+      else this.ui.problem(r.reason as Parameters<GameUi['problem']>[0]);
+      return true;
+    }
     // Algum cercadinho com vaga: a opção é ele (o isolado vai sozinho para a vaga); sem vaga, a caixinha.
     const slots = this.session.content.clinic.pen.slots;
     const penRoom = Object.values(this.session.penAssignments().pen).some((cats) => cats.length < slots);
@@ -2216,6 +2226,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    */
   private interact(target?: Cell): boolean {
     if (!target) return this.planE()?.run() ?? false;
+    if (this.sceneHold) return true; // uma cena está começando
     // Clique ou toque: vale o que foi clicado.
     if (this.talkToBuilder(target)) return true;
     if (this.trySantaGive(target)) return true;
@@ -5143,10 +5154,30 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    * Põe na fila o que está pendente no save (núcleo): a entrega de cada gato operado, a fala da obra que terminou de
    * noite e o Tião perguntando depois da obra. A ordem de entrada é a ordem em que acontecem.
    */
+  /** Segura ela no lugar enquanto a cena começa (até a primeira fala abrir): saindo pela porta, a cena se perdia. */
+  private sceneHold = false;
+
+  /** Ela está mesmo dentro do café: mapa carregado e longe da porta da rua (entrando ou saindo, a cena espera). */
+  private settledInCafe(): boolean {
+    if (this.session.location() !== this.session.content.map.id || this.map.id !== this.session.content.map.id || this.changingMap) return false;
+    const [c, r] = this.feetCell();
+    return !this.map.doors.some((d) => this.session.content.world.goHomeDoors.includes(d.id) && Math.max(Math.abs(d.at[0] - c), Math.abs(d.at[1] - r)) < 2);
+  }
+
+  /** Uma cena da fila: prende ela desde o começo; solta quando a cena acaba (ou quando quem veio vai embora). */
+  private async heldScene(run: () => Promise<void>): Promise<void> {
+    this.sceneHold = true;
+    try {
+      await run();
+    } finally {
+      this.sceneHold = false;
+    }
+  }
+
   private syncMoments(): void {
     const s = this.session;
-    const inCafe = () => s.state.location === s.content.map.id && !this.changingMap;
-    for (const d of s.pendingVetDeliveries()) this.moments.add({ key: `vet:${d.catId}`, ready: inCafe, run: () => this.vetDeliveryScene(d) });
+    const inCafe = () => this.settledInCafe();
+    for (const d of s.pendingVetDeliveries()) this.moments.add({ key: `vet:${d.catId}`, ready: inCafe, run: () => this.heldScene(() => this.vetDeliveryScene(d)) });
     if (s.state.hallDialogues?.length) {
       this.moments.add({
         key: 'hall',
@@ -5156,15 +5187,15 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         },
       });
     }
-    if (s.state.construction.askPending) this.moments.add({ key: 'builder', ready: inCafe, run: () => this.builderAsk() });
+    if (s.state.construction.askPending) this.moments.add({ key: 'builder', ready: inCafe, run: () => this.heldScene(() => this.builderAsk()) });
     // Adoção on-line (decisão 291): a ideia de anunciar e o interessado que vem buscar o gato (com ela no café, no horário).
     const online = s.adoptionOnline;
-    if (online && s.state.adoptionOnline.stage === 'idea') this.moments.add({ key: 'adopt:idea', ready: inCafe, run: () => this.adoptionIdea() });
+    if (online && s.state.adoptionOnline.stage === 'idea') this.moments.add({ key: 'adopt:idea', ready: inCafe, run: () => this.heldScene(() => this.adoptionIdea()) });
     const visit = online?.pendingVisit();
     if (visit) {
       const [from, to] = s.content.adoption.online!.visitHours.map(parseClock);
       const now = () => s.state.time;
-      this.moments.add({ key: `adopt:visit:${visit.day}`, ready: () => inCafe() && now() >= from! && now() < to! && !s.adoptionVisitHeld(), run: () => this.adoptionVisit() });
+      this.moments.add({ key: `adopt:visit:${visit.day}`, ready: () => inCafe() && now() >= from! && now() < to! && !s.adoptionVisitHeld(), run: () => this.heldScene(() => this.adoptionVisit()) });
     }
     // A primeira vez dela num cômodo (o porão): a fala com o que ela pensa do lugar, enquanto ela ainda está lá.
     const first = s.firstVisitPending();
@@ -5330,6 +5361,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    * saída é a porta da rua (world.goHomeDoors); nos outros mapas, a ponta mais perto da linha dele. Sem caminho, some no lugar.
    */
   private async walkOutAndLeave(npc: NpcSprite): Promise<void> {
+    this.sceneHold = false; // a conversa acabou: ela já pode andar
     const ts = this.map.tileSize;
     const from: Cell = [Math.floor(npc.x / ts), Math.floor(npc.y / ts)];
     const home = this.map.id === this.session.content.map.id;

@@ -10,7 +10,7 @@
     "healthy": "Fora isso, {cat} está bem.",
     "lowImmunity": "{cat} não está doente, mas vejo que a imunidade está baixando. Se continuar assim, vai acabar adoecendo. Alimente direitinho, todo dia, que logo fica bem.",
     "sick": "{cat} está com {disease}. Nada grave: com o remédio certinho, passa.",
-    "sickIsolate": "Essa passa de gato para gato, viu? Até sarar, deixa {cat} no cercadinho, longe da turma (sem vaga, na caixinha). Solto com os outros, passa, mesmo com o remédio. O remédio você dá lá mesmo.",
+    "sickIsolate": "Essa passa de gato para gato, mesmo com o remédio. Se você tiver outro gato, precisa deixar {cat} em um cercadinho até sarar. Se não tiver um, vende no Market.",
     "sickCans": "Deixei {cans} latinha(s) de Recovery na sua mochila, uma por dia, até sarar. Se faltar, tem na prateleira pet do mercado.",
     "neutered": "{cat} já é castrad{sex:o|a}. Alguém cuidou bem dessa fofura antes de você.",
     "earTipped": "Viu a pontinha da orelha cortada? É o sinal de quem já foi castrado na rua. Não precisa operar de novo.",
@@ -24,6 +24,7 @@
     "stayOvernight": "Pode deixar {cat} aqui esta noite. Amanhã você busca.",
     "takeHome": "Pode levar. No café, {cat} já pode conhecer a turma.",
     "takeHomeSick": "Pode levar. No café, {cat} fica separad{sex:o|a} da turma até sarar.",
+    "takeHomeSickAlone": "Pode levar. Agora é remédio, comida e descanso até sarar.",
     "checkup": "Já que {cat} veio, aproveitei e fiz os testes de FIV e FeLV e um checkup geral. Deu tudo negativo, e o resto está ótimo."
   },
   "neuter": {

@@ -103,7 +103,7 @@ export class ConsultPanel {
     } else if (act === 'home' && m.kind === 'exam') {
       this.close();
       // Doente: volta para o café, mas fica isolado (não "conhece a turma" ainda).
-      this.onDone(vetLine(s, s.clinic.contagiousSick(m.catId) ? 'intake.takeHomeSick' : 'intake.takeHome', {}, m.catId));
+      this.onDone(vetLine(s, s.clinic.contagiousSick(m.catId) ? (s.hasOtherCats(m.catId) ? 'intake.takeHomeSick' : 'intake.takeHomeSickAlone') : 'intake.takeHome', {}, m.catId));
     } else if (act === 'recheck' && m.kind === 'recheck') {
       const r = s.clinicRecheck(m.catId);
       if (!r.ok) return this.onProblem(r.reason);
