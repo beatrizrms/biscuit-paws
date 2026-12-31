@@ -42,6 +42,7 @@ describe('palavras-chave do subconsciente', () => {
     expect(marked('Varra o cocô e troque a areia')).toBe('[Varra] o cocô e troque a [areia]');
     expect(terms('Monte a vitrine no café')).toEqual(['term.assemble']);
     expect(terms('Monte o cardápio')).toEqual(['term.menu']);
+    expect(marked('Convide 3 amigos')).toBe('[Convide] 3 amigos');
     expect(terms('Encomende uma tigela de ração')).toEqual(['term.order']);
   });
 

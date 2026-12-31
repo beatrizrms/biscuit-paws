@@ -24,6 +24,8 @@ export interface TrafficDef {
   /** Para onde os veículos vão (padrão: os dois sentidos). ["left"]: todos da direita para a esquerda. */
   directions?: ('left' | 'right')[];
   vehicles: VehicleDef[];
+  /** Quantos pixels as rodas ficam acima da borda de baixo do mapa (carros, furgão do correio e ônibus do ponto). */
+  wheelsUp?: number;
 }
 
 export interface TrafficPass {
@@ -61,6 +63,7 @@ export function validateTraffic(def: TrafficDef | undefined, maps: ReadonlySet<s
   if (!def.hours.every((h) => /^\d{1,2}:\d{2}$/.test(h))) errors.push('world: traffic.hours com hora inválida');
   if (!(def.everyMinutes > 0) || !(def.chance >= 0 && def.chance <= 1)) errors.push('world: traffic.everyMinutes > 0 e chance entre 0 e 1');
   if (def.directions?.some((d) => d !== 'left' && d !== 'right')) errors.push('world: traffic.directions só aceita "left" e "right"');
+  if (def.wheelsUp !== undefined && !(def.wheelsUp >= 0)) errors.push('world: traffic.wheelsUp precisa ser >= 0');
   if (def.vehicles.length === 0) errors.push('world: traffic sem veículos');
   const ids = new Set<string>();
   for (const v of def.vehicles) {

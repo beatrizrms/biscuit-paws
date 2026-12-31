@@ -153,7 +153,7 @@ export interface ServiceConfig {
   catBonus?: CatBonusConfig;
   /** Porta por onde os clientes entram (id em cafe_main.json): só valem os lugares com caminho desde ela. */
   entranceDoor?: string;
-  /** Com mesa livre e lugar no balcão: chance de o cliente preferir sentar (0 a 1; sem isso, 0.7). */
+  /** Com cadeira livre e lugar em pé livre: chance de o cliente sentar (0 a 1; sem isso, sempre senta). */
   seatChance?: number;
   tableTag: string;
   chairTag: string;

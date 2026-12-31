@@ -20,6 +20,7 @@
     { "id": "term.trust", "title": "Confiança", "text": "Chegue devagar. Se o gato ficar alerta, pare e espere. Um petisco ajuda.", "match": ["confiança"] },
     { "id": "term.care", "title": "Escovar e brincar", "text": "Escolha a escova ou a varinha na barra e chegue perto do gato. Escovar limpa o pelo e brincar deixa o gato feliz.", "match": ["escove", "brinque"] },
     { "id": "term.warm", "title": "Cantinho quente", "text": "Gato com frio precisa de uma caminha ou almofada no café. Com ela, ele se esquenta sozinho em algumas horas.", "match": ["cantinho quente"] },
-    { "id": "term.ced", "title": "CED", "text": "É captura, esterilização e devolução dos gatos de rua. As doações entram pelo app CatPay, e a plaquinha no café ajuda a arrecadar.", "match": ["CED"] }
+    { "id": "term.ced", "title": "CED", "text": "É captura, esterilização e devolução dos gatos de rua. As doações entram pelo app CatPay, e a plaquinha no café ajuda a arrecadar.", "match": ["CED"] },
+    { "id": "term.invite", "title": "Convidar", "text": "Cada amigo passeia pela vila nos seus dias e horários. Descubra o padrão deles e converse: o convite sai na conversa, um amigo por dia.", "match": ["convide"] }
   ]
 }

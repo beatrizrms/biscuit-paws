@@ -1830,3 +1830,49 @@ Decisão:
 - **Resumo do dia:** "Pedidos feitos" contava os trabalhos do mural. Agora são duas linhas: "Pedidos do café" (só depois que o café atende) e "Trabalhos para a vila" (só se fez algum).
 - **Quadro do cardápio:** vazio, ele diz para escolher uma receita e já abre a primeira, com o "pôr no quadro" no topo. "Anotar ingredientes em falta" (era "Anotar o que falta") só aparece com algum item no quadro. A capacidade foi para o fim.
 - **Despensa:** a receita diz o que falta comprar e o que já está na mochila e só falta guardar. A meta do primeiro cliente ganhou o passo "Guarde os ingredientes dela na despensa" (condição `menuStocked`), a fala antes dela explica, e nos 5 primeiros pedidos o jogo lembra ao chegar com compras na mochila.
+
+## 366. O menu de atalhos pausa tudo, som também; o caixa já vem no Pagar (31/12/2026)
+
+- **Pausa:** com o menu de atalhos (Tab, Y) e com tudo o que ele abre (celular, mochila, cardápio e subconsciente), o mundo para por inteiro. Antes o cardápio e o subconsciente não paravam, e a neve e a chuva continuavam caindo.
+- **Som:** ao pausar (aqui e no menu de pausa), param a música, o ambiente e os efeitos em andamento, e voltam de onde estavam (`AudioManager.setPaused`, no lugar de `setMusicPaused`). Um efeito novo ainda toca, como resposta ao que ela faz no menu.
+- **Caixa do mercado:** no controle, o destaque já começa no Pagar. Se o dinheiro não dá, começa no primeiro item.
+
+## 367. Cliente só fica em pé sem cadeira livre (31/12/2026)
+
+- Antes era um sorteio: com cadeira livre, 30% ficavam em pé. Agora `service.json: seatChance` é 1: bancada, mesa alta e balcão só recebem alguém quando não sobra cadeira. Quem já está em pé termina ali.
+
+## 368. Ícones do menu de atalhos em alta; "Convide" explicado (31/12/2026)
+
+- **Ícones:** subconsciente (nuvem com patinha), mochila, cardápio (lousa) e celular refeitos em 64 px, de frente e no mesmo estilo. Os antigos tinham 32 px, ampliados, cada um com um contorno e uma paleta. PixelLab (Pro Flash, com a caixa de transporte como estilo), 20 gerações. O contorno no tom de cada peça (decisão 325) sai no `npm run outline`. O do subconsciente também é o do canto da tela.
+- **Palavra-chave:** "Convide", na meta dos preparativos da inauguração, explica que cada amigo tem dias e horários de passeio e que o convite sai na conversa, um amigo por dia.
+
+## 369. Um destaque só no controle; barras de progresso sem rosa (31/12/2026)
+
+- **Mochila, despensa e caixa pet:** o item escolhido e o botão da ação tinham a mesma moldura verde. Agora só o destaque do controle tem moldura; o item de quem são as ações fica com o fundo verde-claro. O foco que o navegador deixa em outro botão não desenha mais uma segunda moldura, em nenhuma janela (`padNav.ts`, `touch.css`).
+- **Andar e agir:** parar num item já mostra os detalhes dele. O A vai para as ações e o B volta para o item (de novo, fecha).
+- **Qual botão recebe o foco (também no mouse):** ingrediente, com a despensa aberta, o de guardar nela; utilidade (vassoura e afins), o da barra. Com a caixa pet aberta, o que ela aceita foca o de guardar nela. Um ingrediente que já está na despensa foca o de levar para a mochila.
+- **Depois de guardar**, o destaque segue para o próximo item que dá para guardar (A, A, A guarda as compras). Tirando da despensa, fica no botão, para tirar outro pacote.
+- **Barras de progresso:** preparo, consertos e louça eram rosa; agora verde-oliva, com fundo de papel (`scripts/art/progress-bar.ts`, usado pelo `import-fluxo.ts`). A varinha acompanha, e na pescaria o "escapando" é terracota.
+
+## 370. Veículos no asfalto; cartaz no tronco (31/12/2026)
+
+- **Carros, furgão do correio e ônibus do ponto** andam na mesma faixa, com as rodas `traffic.wheelsUp` (14 px) acima da borda de baixo da rua (`data/world.json`). Antes as rodas ficavam atrás da faixa de teclas, e o ônibus parava na altura dos pés dela, em cima da calçada, que ficou mais larga (decisão 347).
+- **Ônibus:** ela desce até ele para embarcar e, na volta, aparece na fileira de baixo da calçada.
+- **Cartaz da inauguração:** no canteiro em frente ao beco, subiu da base para o tronco da árvore.
+
+## 371. O Market abre aos poucos depois do primeiro cliente (31/12/2026)
+
+- Ao atender o primeiro cliente (por volta do dia 3), 59 itens entravam à venda de uma vez. Agora são 8, e o resto vem em etapas pequenas (`data/items.json: marketStages`):
+
+| Quando | O que entra |
+|---|---|
+| Primeiro cliente | Xícaras, copos, pratos, bandeja, mesa quadrada; vaso, cacto e vaso de flor (a meta pede 3 plantas) |
+| 1 dia depois | Mesa quadrada grande, mesas altas, bancada de parede, balcão com caixa |
+| 2 dias depois | Ração premium, sacos de ração e de areia, arranhador de papelão, caminhas e caixa de areia de outras cores |
+| Clínica abre (dia 6) | Latinha Recovery, cercadinho, manta, caixa pet, ração e areia de 10 kg |
+| 4 dias depois | Vitrine, balcões verde e de ripas, mesa oval |
+| 5 dias depois | Vasos, suculentas e flores |
+| 7 dias depois | Toca, almofadas, novelos coloridos |
+| 9 dias depois | Plantas altas e penduradas |
+
+- O que a pessoa já comprou continua com ela. Num jogo em andamento, o que ainda não chegou na etapa sai da loja e volta no dia certo.

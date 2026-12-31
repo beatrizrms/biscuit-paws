@@ -434,19 +434,21 @@ describe('ciclo do pedido', () => {
     expect(state.money).toBe(money);
   });
 
-  it('com mesa e balcão livres, o cliente prefere sentar (seatChance), mas às vezes fica no balcão', () => {
-    const kinds: string[] = [];
+  it('com cadeira livre, ninguém fica em pé; sem cadeira livre, o próximo fica (decisão 367)', () => {
+    let both = 0;
     for (let day = 10; day < 40; day++) {
       const { session, sv, state } = openCafe({ day });
       sv.toggleMenu('recipe.black_coffee');
       advance(session, 6);
-      const c = state.service.customers[0];
-      if (c) kinds.push(c.kind);
+      if (!state.service.customers[0]) continue;
+      expect(state.service.customers[0].kind).toBe('table');
+      state.service.nextCustomerAt = 0;
+      advance(session, 1);
+      if (!state.service.customers[1]) continue;
+      expect(state.service.customers[1].kind).toBe('standing');
+      both++;
     }
-    expect(kinds.length).toBeGreaterThan(20);
-    const seated = kinds.filter((k) => k === 'table').length;
-    expect(seated).toBeGreaterThan(kinds.length / 2);
-    expect(seated).toBeLessThan(kinds.length);
+    expect(both).toBeGreaterThan(20);
   });
 
   it('lotado, o cliente espera na fila e senta quando liberar', () => {

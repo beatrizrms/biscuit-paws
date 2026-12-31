@@ -11,6 +11,8 @@ export const MENU_LAYERS = '.menu-home, .menu-layer';
 const BASE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 /** Fechar e voltar: nunca o destaque de quando a janela abre. */
 const CLOSE = '.close, .p-close, .p-back';
+/** Onde o destaque já começa, se der para clicar: o Comprar do caixa do mercado (ShopPanel), o item da mochila (BackpackPanel). */
+const FIRST = '[data-act="pay"], [data-pad-first]';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 
@@ -103,7 +105,7 @@ class PadNav {
     if (this.current && this.current.isConnected && layer.contains(this.current) && visible(this.current)) return;
     const list = targets(layer);
     if (list.length === 0) return this.set(null);
-    this.set(this.lastAt ? this.nearest(list, this.lastAt) : list.find((el) => !el.matches(CLOSE)) ?? list[0]!);
+    this.set(this.lastAt ? this.nearest(list, this.lastAt) : list.find((el) => el.matches(FIRST)) ?? list.find((el) => !el.matches(CLOSE)) ?? list[0]!);
   }
 
   /** Leva o destaque para este elemento (a janela escolheu: o item clicado na mochila põe o destaque nas ações dele). */
@@ -196,8 +198,9 @@ class PadNav {
     return true;
   }
 
-  /** O B no celular: dentro de um app, volta para a tela inicial (em vez de fechar). */
+  /** O B: a janela pode ter um passo de volta (mochila: das ações para o item); no celular, do app para a tela inicial. */
   back(): boolean {
+    if (this.current && !this.current.dispatchEvent(new CustomEvent('padback', { bubbles: true, cancelable: true }))) return true;
     const back = this.layer?.querySelector<HTMLElement>('.p-back');
     if (!back || !visible(back)) return false;
     back.click();
@@ -224,6 +227,11 @@ class PadNav {
     this.current = el;
     if (!el) return;
     el.classList.add('pad-focus');
+    // Um destaque só: o foco do navegador que ficou em outro botão desta janela também desenha uma moldura.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== el && !isTextField(active) && this.layer?.contains(active)) active.blur();
+    // A janela acompanha (a mochila mostra os detalhes do item destacado).
+    el.dispatchEvent(new CustomEvent('padfocus', { bubbles: true }));
     if (this.layer?.matches(MENU_LAYERS) && el !== document.activeElement) el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.lastAt = center(el.getBoundingClientRect());

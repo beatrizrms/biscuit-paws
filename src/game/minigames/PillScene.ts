@@ -241,7 +241,7 @@ export class PillScene extends MiniGameScene {
       this.bar
         .fillStyle(0x3b2a32, 0.85)
         .fillRoundedRect(x - 2, y - 2, BAR_W + 4, 10, 4)
-        .fillStyle(0xf3d9c2, 1)
+        .fillStyle(0xf1e7d3, 1)
         .fillRoundedRect(x, y, BAR_W, 6, 3)
         .fillStyle(k > 0.6 ? 0xd9475d : 0xe0a94e, 1);
       fillBarPart(this.bar, x, y, BAR_W * k, 6, 3);

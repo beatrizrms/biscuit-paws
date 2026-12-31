@@ -206,7 +206,7 @@ export class GroomingScene extends MiniGameScene {
       .clear()
       .fillStyle(0x3b2a32, 0.85)
       .fillRoundedRect(x - 2, y - 2, BAR_W + 4, 10, 4)
-      .fillStyle(0xf3d9c2, 1)
+      .fillStyle(0xf1e7d3, 1)
       .fillRoundedRect(x, y, BAR_W, 6, 3)
       .fillStyle(color, 1);
     fillBarPart(this.bar, x, y, BAR_W * pat, 6, 3);

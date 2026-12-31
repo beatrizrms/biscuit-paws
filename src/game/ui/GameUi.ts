@@ -638,16 +638,16 @@ export class GameUi {
 
   /**
    * O relógio para em falas, cenas, caixa de nome e transições, e também com o celular ou a mochila abertos (ler o jornal,
-   * escolher o que comprar e arrumar a mochila não gastam o dia: decisão 303; o mundo todo para junto: decisão 356). Os
-   * outros painéis (prateleira, quadro do cardápio) não param o tempo.
+   * escolher o que comprar e arrumar a mochila não gastam o dia: decisão 303; o mundo todo para junto: decisão 356). A
+   * prateleira e o caixa do mercado não param o tempo.
    */
   pausesClock(): boolean {
     return this.isDialogueOpen() || this.cutscene.isOpen() || this.naming.isOpen() || this.reveal !== null || this.paused || this.mealCat !== null || this.pausesWorld();
   }
 
-  /** O mundo inteiro para (clientes, gatos, vizinhos e relógio) com o menu de itens, a mochila ou o celular abertos. */
+  /** O mundo inteiro para (clientes, gatos, relógio e som) com o menu de atalhos e com tudo o que ele abre: celular, mochila, cardápio e subconsciente (decisão 366). */
   pausesWorld(): boolean {
-    return this.quick.isOpen() || this.backpack.isOpen() || this.news.isOpen();
+    return this.quick.isOpen() || this.backpack.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || (this.isGoalsOpen() && !this.goals.classList.contains('empty'));
   }
 
   isDialogueOpen(): boolean {

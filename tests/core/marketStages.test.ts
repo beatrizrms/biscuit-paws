@@ -43,6 +43,32 @@ describe('Market aos poucos', () => {
     expect(game().session.buy('item.table_round')).toEqual({ ok: false, reason: 'locked' });
   });
 
+  it('depois do primeiro cliente entra pouco por dia; as coisas de tratamento, com a clínica', () => {
+    const { session, state } = game();
+    session.debugCompleteStory('story.first_customer');
+    delete state.flags['clinic.open'];
+    const open = () => new Set(content.marketStages.flatMap((s) => s.items).filter((id) => session.itemUnlocked(id)));
+    const opened = state.story.completedOn['story.first_customer']!;
+    const before = new Set(content.marketStages.filter((s) => ['market.cat', 'market.litter', 'market.coffee', 'market.tables'].includes(s.id)).flatMap((s) => s.items));
+    state.day = opened;
+    let last = open();
+    expect([...last].filter((id) => !before.has(id)).length).toBeLessThanOrEqual(8);
+    for (let d = 1; d <= 9; d++) {
+      state.day = opened + d;
+      const today = open();
+      expect(today.size - last.size, `dia +${d}`).toBeLessThanOrEqual(12);
+      last = today;
+    }
+    expect(session.itemUnlocked('item.plant_hanging')).toBe(true);
+    // A latinha, o cercadinho e a manta só com a clínica aberta.
+    for (const id of ['item.food_recovery', 'item.recovery_pen', 'item.cat_blanket']) {
+      expect(session.itemUnlocked(id)).toBe(false);
+      state.flags['clinic.open'] = true;
+      expect(session.itemUnlocked(id)).toBe(true);
+      delete state.flags['clinic.open'];
+    }
+  });
+
   it('equipamento e ingrediente vêm com a receita, antes da etapa (o chá preto traz o bule)', () => {
     const { session, state } = game();
     state.flags['has.cat'] = true;

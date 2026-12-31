@@ -765,8 +765,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private openPause(): void {
     this.ui.paused = true;
     touch.setHidden(true);
-    // A música de fundo para enquanto o menu de pausa está aberto.
-    services().audio.setMusicPaused(true);
+    services().audio.setPaused(true);
     // Congela tudo: a cena inteira para (gatos, clientes, animações, tweens, física e relógio); o menu é HTML e segue.
     this.scene.pause();
     openPause(document.getElementById('ui')!, {
@@ -791,19 +790,21 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         this.scene.resume();
         this.ui.paused = false;
         touch.setHidden(false);
-        services().audio.setMusicPaused(false);
+        services().audio.setPaused(this.frozen);
       },
     });
   }
 
-  /** O mundo está congelado (menu de itens, mochila ou celular abertos). */
+  /** O mundo está congelado (GameUi.pausesWorld). */
   private frozen = false;
 
-  /** Congela ou solta tudo o que se mexe: física, animações, tweens e o relógio da cena. O teclado da cena segue valendo. */
+  /** Congela ou solta tudo: física, animações, tweens, partículas (neve, chuva), relógio da cena e som. O teclado da cena segue valendo. */
   private freeze(on: boolean): void {
     if (this.frozen === on) return;
     this.frozen = on;
     this.time.paused = on;
+    services().audio.setPaused(on);
+    for (const o of this.children.list) if (o instanceof Phaser.GameObjects.Particles.ParticleEmitter) on ? o.pause() : o.resume();
     if (on) {
       this.physics.world.pause();
       this.tweens.pauseAll();
@@ -818,7 +819,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
 
   update(): void {
     this.sounds?.update();
-    // Menu de itens, mochila ou celular abertos: o jogo inteiro espera (não só o relógio).
+    // Menu de atalhos ou o que ele abre: o jogo inteiro espera (não só o relógio).
     this.freeze(this.ui.pausesWorld() && !this.changingMap && !this.miniGameOpen);
     if (this.frozen) return touch.setHidden(true);
     // Clima ou estação novos (o vento continua, mas a estação virou: as folhas trocam de cor).
@@ -1037,15 +1038,17 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.ridingBus = true;
     this.player.stop?.();
     const ts = this.map.tileSize;
-    // Encosta no meio-fio, logo na frente dos pés dela (assim ele a cobre inteira).
-    const curbY = Math.min(this.map.rows * ts - 4, this.player.y + 10);
+    // Pela mesma faixa dos carros, no asfalto (seguir os pés dela punha o ônibus em cima da calçada).
+    const curbY = this.roadY();
     const art = this.textures.exists('bus_left') ? 'bus_left' : 'van_left';
     const scale = art === 'bus_left' ? (this.session.content.world.bus?.vehicle?.scale ?? 0.5) : (this.session.content.delivery.van.scale ?? 1);
     const bus = this.add.image(this.map.cols * ts + 160, curbY, art).setOrigin(0.5, 1).setScale(scale).setDepth(Math.max(ySortDepth(curbY), this.player.depth + 1));
     this.vanObjects.push(bus);
     await this.tweenTo(bus, this.player.x, 2200);
     await this.wait(500);
-    this.tweens.add({ targets: this.player, alpha: 0, duration: 300 });
+    // Embarca por trás dele: desce até o ônibus enquanto some (da calçada larga, sumir parada ficava à vista).
+    this.tweens.add({ targets: this.player, y: Math.max(this.player.y, curbY - 40), duration: 400 });
+    this.tweens.add({ targets: this.player, alpha: 0, delay: 200, duration: 250 });
     await this.wait(700);
     await this.tweenTo(bus, -160, 2200);
     bus.destroy();
@@ -1060,7 +1063,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.ridingBus = true;
     this.player.setAlpha(0);
     const ts = this.map.tileSize;
-    const curbY = Math.min(this.map.rows * ts - 4, this.player.y + 10);
+    const curbY = this.roadY();
     const art = this.textures.exists('bus_left') ? 'bus_left' : 'van_left';
     const scale = art === 'bus_left' ? (this.session.content.world.bus?.vehicle?.scale ?? 0.5) : (this.session.content.delivery.van.scale ?? 1);
     const bus = this.add.image(this.map.cols * ts + 160, curbY, art).setOrigin(0.5, 1).setScale(scale).setDepth(Math.max(ySortDepth(curbY), this.player.depth + 1));
@@ -3030,12 +3033,17 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     });
   }
 
+  /** Onde ficam as rodas de tudo o que anda na rua (data/world.json: traffic.wheelsUp). */
+  private roadY(): number {
+    return this.map.rows * this.map.tileSize - (this.session.content.world.traffic?.wheelsUp ?? 4);
+  }
+
   private driveBy(vehicleId: string, dir: 'left' | 'right'): void {
     const def = this.session.content.world.traffic?.vehicles.find((v) => v.id === vehicleId);
     const key = `${vehicleId}:${dir}`;
     if (!def || !this.textures.exists(key)) return;
     const ts = this.map.tileSize;
-    const roadY = this.map.rows * ts - 4;
+    const roadY = this.roadY();
     const img = this.add.image(0, roadY, key).setOrigin(0.5, 1).setScale(def.scale).setDepth(ySortDepth(roadY));
     const half = img.displayWidth / 2 + 8;
     const width = this.map.cols * ts;
@@ -4931,7 +4939,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     };
     while (this.vanQueue.length > 0 && this.session.location() === cfg.door.map) {
       this.vanQueue.shift();
-      const roadY = this.map.rows * ts - 4;
+      const roadY = this.roadY();
       // Para um pouco depois da porta, para não esconder a entregadora nem a pilha.
       const stopX = (dc + 6.5) * ts;
       const van = this.add.image(this.map.cols * ts + 120, roadY, 'van_left').setOrigin(0.5, 1).setScale(cfg.van.scale ?? 1).setDepth(ySortDepth(roadY));

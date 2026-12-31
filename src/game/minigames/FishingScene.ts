@@ -300,12 +300,12 @@ export class FishingScene extends MiniGameScene {
     // A caixa da jogadora.
     const boxTop = yOf(Math.min(1, r.indicator + r.zoneSize / 2));
     const boxBottom = yOf(Math.max(0, r.indicator - r.zoneSize / 2));
-    g.fillStyle(inside ? 0x7fd18f : 0xe7a0b4, 0.75).fillRect(t.x, boxTop, t.w, boxBottom - boxTop);
-    g.lineStyle(2, inside ? 0x2f7a46 : 0xb0496a, 1).strokeRect(t.x + 1, boxTop + 1, t.w - 2, boxBottom - boxTop - 2);
-    // Medidor: enche de baixo para cima (verde perto de pescar, rosa perto de escapar).
+    g.fillStyle(inside ? 0x7fd18f : 0xe2a48a, 0.75).fillRect(t.x, boxTop, t.w, boxBottom - boxTop);
+    g.lineStyle(2, inside ? 0x2f7a46 : 0x8f4530, 1).strokeRect(t.x + 1, boxTop + 1, t.w - 2, boxBottom - boxTop - 2);
+    // Medidor: enche de baixo para cima (verde perto de pescar, terracota perto de escapar).
     g.fillStyle(0x3b2a32, 1).fillRect(m.x - 2, m.y - 2, m.w + 4, m.h + 4);
     g.fillStyle(0xfff4e0, 1).fillRect(m.x, m.y, m.w, m.h);
-    g.fillStyle(r.progress > 0.66 ? 0x68ad8a : r.progress > 0.33 ? 0xe0a94e : 0xd97890, 1).fillRect(m.x, yOf(r.progress), m.w, r.progress * m.h);
+    g.fillStyle(r.progress > 0.66 ? 0x68ad8a : r.progress > 0.33 ? 0xe0a94e : 0xc46a4a, 1).fillRect(m.x, yOf(r.progress), m.w, r.progress * m.h);
     // O peixe: dentro da caixa, se debate (balança de lado).
     const wiggle = inside ? Math.sin(this.elapsed / 45) * 2 : Math.sin(this.elapsed / 160) * 1;
     this.barFish.setPosition(t.x + t.w / 2 + wiggle, yOf(r.zone));

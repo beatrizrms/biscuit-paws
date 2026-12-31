@@ -22,7 +22,7 @@
   "cartBalloonMaps": ["map.market"],
   "_bus": "Ponto de ônibus da rua (interação bus no mapa): os destinos da escolha, na ordem (o último botão é sempre Ficar). vehicle: a arte do ônibus que chega (de lado; scale como o furgão do correio). goHome: encerra o dia e vai para casa, a qualquer hora (o atalho antes de daynight.goHomeFrom; com cliente no café, ela espera o último sair). Lugares novos entram aqui (ponto de extensão). arriveAt: a célula ao lado do ponto (no mapa da manhã; fora da placa): quem foi para casa de ônibus volta de ônibus, descendo ali. Depois da primeira noite na cama do café, o goHome sai da lista (ela mora no café).",
   "bus": {
-    "arriveAt": [38, 8],
+    "arriveAt": [38, 9],
     "destinations": [{ "id": "bus.home", "label": "Ir para casa", "goHome": true }],
     "vehicle": { "left": "assets/objects/vehicles/obj_bus_left.png", "right": "assets/objects/vehicles/obj_bus_right.png", "scale": 0.65 }
   },
@@ -33,6 +33,7 @@
     "everyMinutes": 6,
     "chance": 0.45,
     "directions": ["left"],
+    "wheelsUp": 14,
     "vehicles": [
       { "id": "vehicle.car_red", "left": "assets/objects/vehicles/obj_car_vermelho_left.png", "right": "assets/objects/vehicles/obj_car_vermelho_right.png", "scale": 0.5, "weight": 3 },
       { "id": "vehicle.car_blue", "left": "assets/objects/vehicles/obj_car_azul_left.png", "right": "assets/objects/vehicles/obj_car_azul_right.png", "scale": 0.5, "weight": 3 },

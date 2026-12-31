@@ -104,6 +104,15 @@ export class BackpackPanel {
       if ((e.target as HTMLElement).closest(into)) e.preventDefault();
     });
     this.body.addEventListener('drop', (e) => this.onDrop(e));
+    this.body.addEventListener('padfocus', (e) => this.onPadFocus(e.target as HTMLElement));
+    // B nas ações: volta para o item (de novo, fecha a mochila).
+    this.body.addEventListener('padback', (e) => {
+      const slot = (e.target as HTMLElement).closest('.bp-detail-actions') ? this.selectedSlot() : null;
+      if (!slot) return;
+      e.preventDefault();
+      this.picked = false;
+      padNav.focus(slot);
+    });
     session.bus.onAny(() => this.render());
   }
 
@@ -121,6 +130,8 @@ export class BackpackPanel {
     this.atPantry = at === 'pantry';
     this.boxUid = at && at !== 'pantry' ? at.box : null;
     this.selected = null;
+    this.picked = false;
+    this.focusedSel = null;
     this.render();
     this.el.classList.add('open');
     this.onChange();
@@ -131,6 +142,35 @@ export class BackpackPanel {
     this.open = false;
     this.el.classList.remove('open');
     this.onChange();
+  }
+
+  /** No controle: o item foi escolhido com o A (o destaque está nas ações), e não só visto ao passar por ele. */
+  private picked = false;
+
+  /** O espaço do item selecionado. */
+  private selectedSlot(): HTMLElement | null {
+    const s = this.selected;
+    if (!s) return null;
+    const key = s.from === 'bar' ? String(s.slot) : s.id;
+    return [...this.body.querySelectorAll<HTMLElement>(`[data-${s.from}]`)].find((el) => el.dataset[s.from] === key) ?? null;
+  }
+
+  /**
+   * Controle: o destaque parou num espaço, e os detalhes já são os dele, sem apertar nada. Com um item da mochila
+   * escolhido (A), passar pela barra não troca: ali o A põe o item no espaço.
+   */
+  private onPadFocus(el: HTMLElement): void {
+    const { bar, bag, box, pantry } = el.dataset;
+    if (bar === undefined && !bag && !box && !pantry) return;
+    if (bar !== undefined && this.picked && this.selected?.from === 'bag') return;
+    this.picked = false;
+    this.selected = bar !== undefined ? { from: 'bar', slot: Number(bar) } : bag ? { from: 'bag', id: bag } : box ? { from: 'box', id: box } : { from: 'pantry', id: pantry! };
+    this.focusedSel = JSON.stringify(this.selected);
+    // Só o detalhe e a marca: redesenhar tudo trocaria o espaço embaixo do destaque.
+    this.body.querySelectorAll('.bp-slot.selected').forEach((s) => s.classList.remove('selected'));
+    if (this.selectedItem()) el.classList.add('selected');
+    const detail = [...this.body.children].find((c) => c.matches('.bp-detail, .bp-hint'));
+    if (detail) detail.outerHTML = this.detailHtml();
   }
 
   /** Tecla 1 a 8 com a mochila aberta e um item selecionado: vai para aquele espaço. Devolve se usou a tecla. */
@@ -167,17 +207,20 @@ export class BackpackPanel {
 
   /**
    * Para onde o item pode ir daqui, pelo tipo dele: a barra (o que não é móvel), a mochila, a despensa (ingrediente,
-   * com ela aberta pelo armário), a caixa pet (o que ela aceita, com a caixa aberta). Nunca o lugar onde ele já está.
+   * com ela aberta pelo armário), a caixa pet (o que ela aceita, com a caixa aberta). Nunca o lugar onde ele já está. Primeiro o armário aberto
+   * (ingrediente: despensa); utilidade, a barra. O foco começa no primeiro (decisão 369).
    */
   private destinations(from: Place, itemId: string): Place[] {
     const item = content.items[itemId];
     if (!item) return [];
     const out: Place[] = [];
-    if (from !== 'bar' && fitsHotbar(item)) out.push('bar');
-    if (from !== 'bag') out.push('bag');
     if (from !== 'pantry' && this.atPantry && this.session.service.isIngredient(itemId)) out.push('pantry');
     if (from !== 'box' && this.boxUid && this.session.storageProblem(this.boxUid, itemId) !== 'not_accepted') out.push('box');
-    return out;
+    const rest: Place[] = [];
+    if (from !== 'bag') rest.push('bag');
+    if (from !== 'bar' && fitsHotbar(item)) rest.push('bar');
+    // Ingrediente: a mochila antes da barra. Utilidade (vassoura, petisco...): a barra primeiro.
+    return [...out, ...(this.session.service.isIngredient(itemId) ? rest : rest.reverse())];
   }
 
   /** Leva o item de um lugar para outro (da despensa sai um pacote fechado por vez; da caixa, tudo). */
@@ -194,9 +237,28 @@ export class BackpackPanel {
     if (to === 'bar') return this.assign(id, slot);
     if (to === 'pantry' && !report(sv.storeInPantry(id))) return this.render();
     if (to === 'box' && !(this.boxUid && report(this.session.storeInStorage(this.boxUid, id)))) return this.render();
+    // No controle, sobrando do mesmo item onde ele estava, a escolha fica (o A repete a ação).
+    if (touch.mode === 'pad' && this.remains(from, id)) return this.render();
     // Fica selecionado no lugar novo (se ainda houver).
     this.selected = to === 'pantry' ? { from: 'pantry', id } : to === 'box' ? { from: 'box', id } : { from: 'bag', id };
     this.render();
+    this.padAfterMove(to === 'pantry' || to === 'box');
+  }
+
+  /**
+   * Controle, depois de levar um item: guardando, o destaque segue para o próximo que dá para guardar; senão, fica no
+   * item, no lugar novo (e não no botão que desfaz o que ela acabou de fazer).
+   */
+  private padAfterMove(storing: boolean): void {
+    if (touch.mode !== 'pad') return;
+    const next = storing ? this.body.querySelector<HTMLElement>('[data-bag][data-pad-first]') : null;
+    const to = next ?? this.selectedSlot();
+    if (to) padNav.focus(to);
+  }
+
+  /** Ainda há deste item neste armário (despensa ou caixa pet)? */
+  private remains(from: Place, id: string): boolean {
+    return from === 'pantry' ? this.session.service.doses(id) > 0 : from === 'box' ? (this.boxContents()[id] ?? 0) > 0 : false;
   }
 
   private assign(itemId: string, slot: number): void {
@@ -204,6 +266,7 @@ export class BackpackPanel {
     if (!r.ok) return this.onProblem(r.reason);
     this.selected = { from: 'bar', slot };
     this.render();
+    this.padAfterMove(false);
   }
 
   private onClick(e: MouseEvent): void {
@@ -214,6 +277,9 @@ export class BackpackPanel {
     const pantrySlot = target.closest<HTMLElement>('[data-pantry]');
     const act = target.closest<HTMLButtonElement>('button[data-act]');
     const sv = this.session.service;
+    // Escolher um espaço leva o destaque para as ações; agir devolve o destaque ao item (render).
+    this.picked = touch.mode === 'pad' && !act;
+    if (!act) this.focusedSel = null;
     if (act) {
       const id = this.selectedItem();
       const report = (r: { ok: boolean; reason?: string }) => !r.ok && r.reason && this.onProblem(r.reason);
@@ -265,7 +331,10 @@ export class BackpackPanel {
       const slot = Number(bar.dataset.bar);
       // Com um item da mochila selecionado, clicar num espaço da barra põe ele ali.
       const picked = this.selected?.from === 'bag' ? this.selected.id : null;
-      if (picked && fitsHotbar(content.items[picked])) return this.assign(picked, slot);
+      if (picked && fitsHotbar(content.items[picked])) {
+        this.picked = false;
+        return this.assign(picked, slot);
+      }
       this.session.selectHotbarSlot(slot);
       this.selected = { from: 'bar', slot };
       return this.render();
@@ -467,6 +536,13 @@ export class BackpackPanel {
           ? this.session.service.doses(this.selected.id) > 0
           : this.owned(this.selectedItem());
     if (this.selected && !stillThere) this.selected = null;
+    // O que o controle tinha destacado, para continuar nele depois de redesenhar.
+    const at = this.body.querySelector<HTMLElement>('.pad-focus');
+    const atAct = at?.dataset.act;
+    const atSlot = (['bar', 'bag', 'box', 'pantry'] as const).find((k) => at?.dataset[k]);
+    const atKey = atSlot && at!.dataset[atSlot];
+    // Aberta pelo armário: o destaque começa no que dá para guardar; sem nada, no que está guardado.
+    const storable = (id: string) => (this.atPantry ? this.session.service.isIngredient(id) : !!this.boxUid && this.session.storageProblem(this.boxUid, id) !== 'not_accepted');
     // Faixa de cima: o que está nas mãos e a louça limpa.
     const hands = st.hands.length
       ? st.hands.map((h) => esc(handItemName(h, (id) => this.session.catName(id)))).join(', ') + (st.hands.some((h) => h.kind === 'item') ? ` <button class="menu-btn small" data-act="stow">${t.stow}</button>` : '') + (st.hands.some((h) => h.kind === 'drink') ? ` <button data-act="togo">${t.togo}</button>` : '')
@@ -484,21 +560,30 @@ export class BackpackPanel {
       <h3>${t.bag}</h3><div class="bp-row bp-bag">${bag}</div>
       ${this.detailHtml()}
       ${this.boxUid ? this.boxHtml(this.boxUid) : this.atPantry ? this.pantryHtml() : ''}`;
+    const start = [...this.body.querySelectorAll<HTMLElement>('[data-bag]')].find((s) => storable(s.dataset.bag!)) ?? this.body.querySelector<HTMLElement>('[data-pantry], [data-box]');
+    if (start) start.dataset.padFirst = '';
     if (this.atPantry) this.body.querySelector('.bp-pantry')?.scrollIntoView({ block: 'nearest' });
     if (this.boxUid) this.body.querySelector('.bp-box')?.scrollIntoView({ block: 'nearest' });
     // Item novo escolhido: o foco vai para o que fazer com ele (as ações, à vista; decisão 298).
     const sel = this.selected ? JSON.stringify(this.selected) : null;
-    if (sel && sel !== this.focusedSel) {
+    if (touch.mode === 'pad') this.padAfterRender(atAct, atSlot, atKey, !!sel && sel !== this.focusedSel);
+    else if (sel && sel !== this.focusedSel) {
       const detail = this.body.querySelector<HTMLElement>('.bp-detail');
       detail?.scrollIntoView({ block: 'nearest' });
       const first = detail?.querySelector<HTMLButtonElement>('.bp-detail-actions button:not(:disabled)');
-      // No controle, o destaque verde vai para a ação; no mouse e no teclado, só o foco (sem um segundo destaque
-      // ao lado do item escolhido).
-      if (first) {
-        first.focus({ preventScroll: true });
-        if (touch.mode === 'pad') padNav.focus(first);
-      }
+      first?.focus({ preventScroll: true });
     }
     this.focusedSel = sel;
+  }
+
+  /**
+   * O destaque do controle depois de redesenhar, sempre um só: com o item recém-escolhido (A), na primeira ação dele;
+   * depois de uma ação, na mesma ação se ela ainda vale (tirar outro pacote), ou no item, onde ele foi parar.
+   */
+  private padAfterRender(act: string | undefined, slot: 'bar' | 'bag' | 'box' | 'pantry' | undefined, key: string | undefined, fresh: boolean): void {
+    const actions = [...this.body.querySelectorAll<HTMLButtonElement>('.bp-detail-actions button:not(:disabled)')];
+    const same = slot && [...this.body.querySelectorAll<HTMLElement>(`[data-${slot}]`)].find((el) => el.dataset[slot] === key);
+    const to = this.picked && fresh ? actions[0] ?? this.selectedSlot() : act ? (fresh ? null : actions.find((b) => b.dataset.act === act)) ?? this.selectedSlot() : same;
+    if (to) padNav.focus(to);
   }
 }

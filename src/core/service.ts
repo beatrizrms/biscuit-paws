@@ -769,7 +769,7 @@ export class CafeService {
 
   /**
    * Um lugar livre que tenha pedido possível (em pé ou na mesa). Antes, o primeiro da lista, e o balcão vinha primeiro:
-   * ninguém sentava enquanto sobrasse lugar no balcão. Agora, com os dois livres, o cliente prefere a mesa (seatChance),
+   * ninguém sentava enquanto sobrasse lugar no balcão. Agora só fica em pé quem não acha cadeira livre (seatChance: 1),
    * e o lugar é sorteado entre os livres daquele tipo (espalha pelo salão).
    */
   private usableSpot(): { kind: ServiceKind; spot: Cell; dishAt: Cell } | undefined {
@@ -779,7 +779,7 @@ export class CafeService {
     const tables = usable.filter((s) => s.kind === 'table');
     const standing = usable.filter((s) => s.kind !== 'table');
     const rng = this.h.rng();
-    const pool = tables.length === 0 ? standing : standing.length === 0 ? tables : rng.chance(this.cfg.seatChance ?? 0.7) ? tables : standing;
+    const pool = tables.length === 0 ? standing : standing.length === 0 ? tables : rng.chance(this.cfg.seatChance ?? 1) ? tables : standing;
     return pool[rng.int(0, pool.length - 1)];
   }
 

@@ -11,7 +11,7 @@ import { actionIconSvg, type ActionIcon } from './actionIcons';
 export type QuickOpens = (typeof controls.quickMenu)[QuickSlot]['opens'];
 
 const SLOTS: QuickSlot[] = ['up', 'left', 'right', 'down'];
-/** A arte de cada atalho (PixelLab, 32 x 32: assets/_pixellab/atalhos; o carrinho do Market em pendentes_dez). */
+/** A arte de cada atalho (PixelLab, 64 x 64 na metade: assets/_pixellab/atalhos; o carrinho do Market, ainda em 32, em pendentes_dez). */
 export const QUICK_ART: Partial<Record<QuickOpens, string>> = {
   phone: 'assets/ui/quick/phone.png',
   backpack: 'assets/ui/quick/backpack.png',

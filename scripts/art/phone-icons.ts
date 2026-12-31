@@ -1,4 +1,4 @@
-// npm run outline: contorno da cor da peça nos ícones do celular e no celularzinho do atalho (decisão 325). Parte sempre
+// npm run outline: contorno da cor da peça nos ícones do celular e nos do menu de atalhos (decisões 325 e 368). Parte sempre
 // da arte original em assets/. A moldura fica como está: ela já é escura, e a regra quase não muda nada nela.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
@@ -6,12 +6,16 @@ import { BUBBLE_BROWN, BUBBLE_ROSE, selfOutline } from './self-outline';
 
 const APPS = 'assets/_pixellab/icones_celular';
 const UI = 'public/assets/ui';
+/** O tecido verde da mochila, no escuro. */
+const CLOTH_GREEN: [number, number, number] = [70, 94, 80];
 /** Original, destino e a cor que entra onde a regra daria cinza (papel creme e brilho). */
 const ICONS: [string, string, [number, number, number]][] = [
   ...['calendar', 'catpay', 'clock', 'notes', 'stats'].map((n): [string, string, [number, number, number]] => [`${APPS}/app_${n}.png`, `${UI}/phone/ui_phone_app_${n}.png`, BUBBLE_BROWN]),
   [`${APPS}/app_social.png`, `${UI}/phone/ui_phone_app_social.png`, BUBBLE_ROSE],
   ['assets/_originais_pacotes/celular/pack/celular/icones/app_classificados.png', `${UI}/phone/ui_phone_app_classifieds.png`, BUBBLE_BROWN],
   ['assets/_pixellab/atalhos/phone.png', `${UI}/quick/phone.png`, BUBBLE_ROSE],
+  ...['goals', 'menuBoard'].map((n): [string, string, [number, number, number]] => [`assets/_pixellab/atalhos/${n}.png`, `${UI}/quick/${n}.png`, BUBBLE_BROWN]),
+  ['assets/_pixellab/atalhos/backpack.png', `${UI}/quick/backpack.png`, CLOTH_GREEN],
 ];
 /** Abaixo desta saturação, o contorno novo conta como cinza. */
 const GREY_SAT = 0.2;

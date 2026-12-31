@@ -135,9 +135,9 @@ export class WandScene extends MiniGameScene {
       .clear()
       .fillStyle(0x3b2a32, 0.85)
       .fillRoundedRect(x - 2, y - 2, BAR_W + 4, 10, 4)
-      .fillStyle(0xf3d9c2, 1)
+      .fillStyle(0xf1e7d3, 1)
       .fillRoundedRect(x, y, BAR_W, 6, 3)
-      .fillStyle(0xd97890, 1);
+      .fillStyle(0x7c8a4e, 1);
     fillBarPart(this.bar, x, y, (BAR_W * s.excitement) / FULL_EXCITEMENT, 6, 3);
     const t = uiText.minigames.wand;
     this.setHudInfo(t.hud.replace('{n}', String(Math.floor(s.excitement))).replace('{bored}', String(s.bored)));
@@ -200,7 +200,7 @@ export class WandScene extends MiniGameScene {
     if (!this.textures.exists(WAND_KEYS.rug)) {
       const g = this.make.graphics({}, false);
       g.fillStyle(0xc98f7a, 1).fillRoundedRect(0, 0, 120, 70, 10);
-      g.lineStyle(3, 0xf3d9c2, 1).strokeRoundedRect(6, 6, 108, 58, 7);
+      g.lineStyle(3, 0xf1e7d3, 1).strokeRoundedRect(6, 6, 108, 58, 7);
       g.lineStyle(1, 0xa86e5c, 1).strokeRoundedRect(12, 12, 96, 46, 5);
       g.generateTexture(WAND_KEYS.rug, 120, 70);
       g.destroy();

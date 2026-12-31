@@ -74,8 +74,9 @@ export class AudioManager {
   private vols = new WeakMap<Phaser.Sound.BaseSound, number>();
   /** O fade em andamento de cada som (um novo cancela o anterior: dois fades no mesmo som brigavam). */
   private fadeOf = new WeakMap<Phaser.Sound.BaseSound, number>();
-  /** Menu de pausa aberto: a música fica parada (o ambiente e os efeitos, não). */
-  private musicPaused = false;
+  /** Jogo pausado: música, ambiente, repetições e efeitos ficam parados (`held`: os sons que voltam ao retomar). */
+  private paused = false;
+  private held: Phaser.Sound.BaseSound[] = [];
   /**
    * O aparelho não deixou o som começar ("Failed to start the audio device": no iPhone, com a chave do silencioso).
    * Cada som novo tentava de novo e travava a página por segundos (a varinha parava); com isto, o jogo fica mudo até
@@ -175,26 +176,38 @@ export class AudioManager {
   }
 
   /**
-   * Pausa (menu de pausa) ou retoma a música de fundo: para na hora e volta de onde parou, com fade. Faixa pedida
-   * enquanto pausada fica guardada e começa ao retomar.
+   * Pausa ou retoma tudo o que está tocando: para na hora e volta de onde parou (a música e o ambiente, com fade).
+   * Faixa pedida enquanto pausado fica guardada e começa ao retomar. Um efeito novo ainda toca: é a resposta ao que
+   * ela faz no menu (comprar, guardar).
    */
-  setMusicPaused(paused: boolean): void {
-    if (this.musicPaused === paused) return;
-    this.musicPaused = paused;
-    const p = this.current.music;
-    if (!p) return;
+  setPaused(paused: boolean): void {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    const all = () => this.game.sound.getAllPlaying();
     if (paused) {
-      p.sound?.pause();
+      this.held = all();
+      for (const s of this.held) s.pause();
       return;
     }
-    if (!p.sound) {
-      this.current.music = null;
-      this.play('music', p.id);
-      return;
+    // Um fade que terminou na pausa já destruiu o som dele: só volta o que ainda existe.
+    const alive = new Set((this.game.sound as unknown as { sounds: Phaser.Sound.BaseSound[] }).sounds);
+    const held = this.held.filter((s) => alive.has(s) && s.isPaused);
+    this.held = [];
+    const mine = new Set<Phaser.Sound.BaseSound>();
+    for (const ch of ['music', 'ambient'] as const) {
+      const p = this.current[ch];
+      if (!p) continue;
+      if (!p.sound) {
+        this.current[ch] = null;
+        this.play(ch, p.id);
+        continue;
+      }
+      mine.add(p.sound);
+      this.setVol(p.sound, 0);
+      p.sound.resume();
+      this.fadeTo(p.sound, this.volume(ch, p.id));
     }
-    this.setVol(p.sound, 0);
-    p.sound.resume();
-    this.fadeTo(p.sound, this.volume('music', p.id));
+    for (const s of held) if (!mine.has(s)) s.resume();
   }
 
   /** Troca a faixa do canal (com fade); null para. */
@@ -209,8 +222,8 @@ export class AudioManager {
       this.current[channel] = null;
       return;
     }
-    // Sem arquivo, ainda bloqueado ou música pausada (menu de pausa): guarda o pedido (toca quando tiver/liberar/retomar).
-    if (!this.canPlay(channel, id) || (channel === 'music' && this.musicPaused)) {
+    // Sem arquivo, ainda bloqueado ou jogo pausado: guarda o pedido (toca quando tiver/liberar/retomar).
+    if (!this.canPlay(channel, id) || this.paused) {
       this.current[channel] = { id, sound: null };
       return;
     }
@@ -235,7 +248,7 @@ export class AudioManager {
   /** Efeito em repetição enquanto `on` (cafeteira, pia, ronronar). Pode chamar sempre. */
   setLoop(id: string, on: boolean): void {
     const playing = this.loops.get(id);
-    if (on && !playing && this.canPlay('sfx', id)) {
+    if (on && !playing && !this.paused && this.canPlay('sfx', id)) {
       const sound = this.game.sound.add(trackKey('sfx', id), { loop: true, volume: 0 });
       this.setVol(sound, 0);
       sound.play();
@@ -266,7 +279,8 @@ export class AudioManager {
     }
     for (const sound of this.loops.values()) sound.destroy();
     this.loops.clear();
-    this.musicPaused = false;
+    this.paused = false;
+    this.held = [];
     this.game.sound.stopAll();
   }
 

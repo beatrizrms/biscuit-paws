@@ -787,6 +787,8 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 .catalog.backpack span.bp-slot { cursor: default; opacity: 0.6; }
 .catalog.backpack .bp-slot.active { border: 2px solid var(--butter2); background: var(--cream); }
 .catalog.backpack .bp-slot.selected { box-shadow: 0 0 0 1px var(--pink3); }
+/* No controle, moldura só no destaque: o item de quem são as ações fica com o fundo verde-claro. */
+html.pad-mode .catalog.backpack .bp-slot.selected { box-shadow: none; background: var(--c-green-pale); }
 .catalog.backpack .bp-slot:hover:not(.is-empty) { border-color: var(--butter3); }
 .catalog.backpack .bp-slot .icon { image-rendering: pixelated; pointer-events: none; }
 .catalog.backpack .bp-slot .key { position: absolute; z-index: 1; top: -2px; left: 1px; font-size: var(--t1); line-height: 1; color: var(--ink2); text-shadow: 1px 0 var(--cream), -1px 0 var(--cream), 0 1px var(--cream), 0 -1px var(--cream); }
@@ -804,7 +806,7 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 .catalog.backpack .bp-detail-actions button:disabled { opacity: 0.5; cursor: default; }
 .catalog.backpack .bp-detail-actions .why { font-size: var(--t1); color: var(--grey2); }
 /* Ações só com ícone (o nome no title): em fileira, quadradinhos; o número pequeno (espaço da barra) do lado. */
-.catalog.backpack .bp-detail-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.catalog.backpack .bp-detail-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
 .catalog.backpack .bp-detail-actions button.bp-icon-btn { display: inline-flex; align-items: center; gap: 1px; padding: 2px; line-height: 0; }
 .catalog.backpack .bp-detail-actions .bp-icon-btn .action-icon { width: calc(10px * var(--fs, 1)); height: calc(10px * var(--fs, 1)); }
 /* Os ícones com arte (32 x 32 do PixelLab): um pouco maiores, para o desenho aparecer. */
