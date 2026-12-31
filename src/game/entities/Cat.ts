@@ -157,6 +157,11 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
     return this.eatAfterWalk || now < this.eatingUntil;
   }
 
+  /** Já está no pote comendo: quanto falta (ms); null: ainda não chegou, ou não está comendo. */
+  mealLeft(now: number): number | null {
+    return !this.eatAfterWalk && now < this.eatingUntil ? this.eatingUntil - now : null;
+  }
+
   /** Vai até a célula e fica lá por um tempo: comendo virado para o pote (facing) ou sentado. */
   goEat(cell: Cell, now: number, facing: 'left' | 'right' | null = null): void {
     this.leaveSpot();

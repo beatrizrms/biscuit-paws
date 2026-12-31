@@ -67,10 +67,19 @@ function finishPrologue(session: GameSession) {
  * Dia 2: o cocô no salão (recolhe com a vassoura), a fala da "esquecida" e o cantinho do gato:
  * caixa de areia e caminha.
  */
+/** Compra areia e enche a caixa. */
+function fillLitter(session: GameSession) {
+  expect(session.buy('item.cat_litter')).toEqual({ ok: true });
+  session.selectHotbarItem('item.cat_litter');
+  expect(session.refillLitter(session.state.placed.find((p) => p.item === 'item.litter_box')!.uid)).toEqual({ ok: true });
+  session.selectHotbarItem('item.broom');
+}
+
 function warmCorner(session: GameSession) {
   session.enter('map.cafe_main');
   expect(session.clean('dirt.cat_poop')).toEqual({ ok: true });
   buyAndPlace(session, 'item.litter_box', [11, 9]);
+  fillLitter(session);
   buyAndPlace(session, 'item.cat_bed', [12, 9]);
   session.tickClock(1 / content.dayNight.minutesPerSecond);
 }
@@ -186,14 +195,16 @@ describe('começo da história', () => {
     buyAndPlace(session, 'item.cat_bed', [12, 9]);
     expect(titles()).toEqual(['Tudo que um gatinho precisa']);
     buyAndPlace(session, 'item.litter_box', [11, 9]);
-    // A primeira caixa já vem com a areia do dia.
-    expect(session.state.placed.find((p) => p.item === 'item.litter_box')!.refilledOn).toBe(session.state.day);
+    // A caixa vem vazia: a compra da areia é o passo logo depois dela.
+    expect(session.state.placed.find((p) => p.item === 'item.litter_box')!.refilledOn).toBeUndefined();
+    expect(session.goals()[0]!.steps.map((s) => [s.text, s.done])).toEqual([['Compre uma caixa de areia', true], ['Compre areia e encha a caixa', false], ['Compre uma caminha', true]]);
+    fillLitter(session);
     session.tickClock(1 / content.dayNight.minutesPerSecond);
     expect(titles()).toEqual(['Uma cafeteira']);
     // A cafeteira e o balcão não cabem no dinheiro: precisa dos pedidos da vila.
     expect(session.state.money).toBeLessThan(205);
     expect(session.buy('item.coffee_machine')).toEqual({ ok: false, reason: 'no_money' });
-    for (const job of ['job.market_shelves', 'job.clear_snow', 'job.delivery', 'job.flyers', 'job.market_crates']) doJob(session, job);
+    for (const job of ['job.market_shelves', 'job.clear_snow', 'job.delivery', 'job.flyers', 'job.market_crates', 'job.parcel_house_a']) doJob(session, job);
     expect(session.state.money).toBeGreaterThanOrEqual(205);
     expect(session.goals()[0]!.steps.map((s) => s.done)).toEqual([true, false, false, false]);
     // Comprar não basta: a Dona Neusa só vem com a cafeteira montada em cima do balcão.

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Cell, Facing, NpcBusy, NpcIdle } from '../../core/map';
 import type { NpcDef } from '../../core/script';
 import { ySortDepth } from '../../core/map';
-import { breathPhase, breathScale } from '../breathing';
+import { Breather } from '../breathing';
 
 const SPEED = 70;
 
@@ -27,13 +27,12 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
     this.updateDepth();
   }
 
-  private readonly breath = breathPhase();
+  private readonly breath = new Breather();
 
-  /** Parado e sem animação tocando: respira (sobe 1 pixel e volta). */
+  /** Parado e sem animação tocando: respira. */
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    const base = 1 / (this.def.resolution ?? 1);
-    this.setScale(base, this.anims.isPlaying ? base : base * breathScale(time, this.breath, this.height * base));
+    this.breath.update(this, time);
   }
 
   static createAnimations(scene: Phaser.Scene, def: NpcDef): void {

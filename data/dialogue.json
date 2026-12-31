@@ -156,7 +156,7 @@
         },
         {
           "speaker": "{player}",
-          "text": "A caixa veio com areia para hoje. Amanhã eu compro mais."
+          "text": "A areia precisa ser trocada todo dia. Amanhã eu compro mais."
         },
         {
           "speaker": "{player}",
@@ -244,7 +244,8 @@
         },
         {
           "speaker": "",
-          "text": "Então, bem baixinho, vem um miado da porta da frente."
+          "text": "Então, bem baixinho, vem um miado da porta da frente.",
+          "sound": "meow_kitten"
         }
       ]
     },

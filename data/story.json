@@ -207,6 +207,9 @@
       },
       "effects": [
         {
+          "waitMeal": "cat.first_stray"
+        },
+        {
           "dialogue": "dlg.first_meal"
         },
         {
@@ -360,12 +363,17 @@
       ],
       "goal": {
         "title": "Tudo que um gatinho precisa",
-        "together": true,
         "steps": [
           {
             "text": "Compre uma caixa de areia",
             "when": {
               "placed": "item.litter_box"
+            }
+          },
+          {
+            "text": "Compre areia e encha a caixa",
+            "when": {
+              "flag": "litter.refilled"
             }
           },
           {

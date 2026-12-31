@@ -93,6 +93,8 @@ export interface ItemDef {
   icon?: string;
   /** Imagem própria do ícone (ex.: a chave), quando não está na folha de ícones. Num móvel, vale também para a miniatura (o robô aspirador mostra o robô, não a base). */
   iconImage?: string;
+  /** Imagem grande (256 px) para quando o item aparece no centro da tela (GameUi.showItem). Sem ela, vale o ícone. */
+  revealImage?: string;
   /** Quadro de data/emotes.json desenhado acima da cabeça dela enquanto tiver o item (ex.: a caixa de uma entrega). */
   carrySprite?: string;
   /** Uso a partir da barra (item ativo): "food_bowl" = encher a tigela; "litter_box" = pôr areia na caixa; "cat" = dar ao gato (petisco); "wand"/"brush" = abrir o cuidado no gato (varinha, escova). */
@@ -354,6 +356,8 @@ export type Effect =
   | { shelterCat: string }
   /** Adoece um gato abrigado com uma doença sorteada (ex.: o primeiro gato no dia 6). */
   | { makeSick: string }
+  /** As falas e cenas seguintes esperam este gato ir até o pote e comer (evento meal.wait; quem espera é a interface). */
+  | { waitMeal: string }
   /** Termina o dia (a protagonista vai para casa; amanhece no dia seguinte). */
   | { endDay: true }
   /** Roteiro no mundo (data/scripts.json): ex.: a corretora mostra a padaria. */
@@ -441,6 +445,8 @@ export interface DialogueLine {
   text: string;
   /** NPC que fala (mostra o retrato dele). */
   npc?: string;
+  /** Som tocado quando a fala aparece (chave de data/audio.json: sfx). */
+  sound?: string;
 }
 
 export interface DialogueData {
@@ -1338,6 +1344,7 @@ export function validateContent(raw: RawContent): string[] {
     });
     for (const effect of beat.effects) {
       if ('dialogue' in effect && !dialogueIds.has(effect.dialogue)) err(`${where}: fala inexistente "${effect.dialogue}"`);
+      if ('waitMeal' in effect && !raw.cats.cats.some((c) => c.id === effect.waitMeal)) err(`${where}: waitMeal de um gato inexistente "${effect.waitMeal}"`);
       if ('cutscene' in effect && !cutsceneIds.has(effect.cutscene)) err(`${where}: cena inexistente "${effect.cutscene}"`);
       if ('giveItem' in effect && !itemIds.has(effect.giveItem)) err(`${where}: item inexistente "${effect.giveItem}"`);
       if ('setTime' in effect && !/^\d{1,2}:\d{2}$/.test(effect.setTime)) err(`${where}: hora inválida "${effect.setTime}"`);

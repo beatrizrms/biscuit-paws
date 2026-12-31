@@ -94,13 +94,6 @@
         {
           "npcWalk": "npc.realtor",
           "to": [
-            15,
-            4
-          ]
-        },
-        {
-          "npcWalk": "npc.realtor",
-          "to": [
             14,
             10
           ]

@@ -12,7 +12,7 @@ import type { DayEndReason } from '../../core/events';
 import { spreadBoxes } from '../../core/spread';
 import { nowAbs } from '../../core/state';
 import { stationKind } from '../../core/petcare';
-import type { GameSession } from '../../core/session';
+import type { GameSession, Seat } from '../../core/session';
 import { frameOf, sheetResolution } from '../../core/tiles';
 import { snowCapCanvas, snowCapCells } from '../snowCapArt';
 import { Player } from '../entities/Player';
@@ -99,6 +99,11 @@ const PARCEL_HAND_DROP = 5;
 const playerRun = playerJson.run;
 
 /** Tipos de coisa da dica "E" (os textos ficam em ui_text.json: hints). */
+/** O joelho dos figurantes sentados é mais baixo no desenho que o dela: os pés sobem isto, para a dobra ficar na beirada. */
+const NPC_KNEE = 3;
+/** Primeira refeição: a fala entra com ele ainda comendo (faltando isto), e a espera tem um limite. */
+const MEAL_REST_MS = 2500;
+const MEAL_WAIT_MAX_MS = 20_000;
 type HintKind = keyof typeof uiText.hints;
 
 /**
@@ -770,8 +775,31 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     });
   }
 
+  /** O mundo está congelado (menu de itens, mochila ou celular abertos). */
+  private frozen = false;
+
+  /** Congela ou solta tudo o que se mexe: física, animações, tweens e o relógio da cena. O teclado da cena segue valendo. */
+  private freeze(on: boolean): void {
+    if (this.frozen === on) return;
+    this.frozen = on;
+    this.time.paused = on;
+    if (on) {
+      this.physics.world.pause();
+      this.tweens.pauseAll();
+      this.anims.pauseAll();
+      this.hint.show(null);
+    } else {
+      this.physics.world.resume();
+      this.tweens.resumeAll();
+      this.anims.resumeAll();
+    }
+  }
+
   update(): void {
     this.sounds?.update();
+    // Menu de itens, mochila ou celular abertos: o jogo inteiro espera (não só o relógio).
+    this.freeze(this.ui.pausesWorld() && !this.changingMap && !this.miniGameOpen);
+    if (this.frozen) return touch.setHidden(true);
     // Clima ou estação novos (o vento continua, mas a estação virou: as folhas trocam de cor).
     if (this.session.weather() !== this.shownWeather || this.session.state.day !== this.shownWeatherDay) this.refreshWeather();
     // Roteiro com clearStage (a inauguração): sem o "!" dos pedidos nem a chegada de gato no meio da cena.
@@ -795,6 +823,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.moments.tick(!busy);
     if (this.waitUntilAbs !== null && nowAbs(this.session.state) >= this.waitUntilAbs) this.waitUntilAbs = null;
     this.updateEatQueue();
+    this.updateMealWait();
     // Onde ela está (as cenas de Natal e Ano Novo só começam com ela no salão).
     if (!this.changingMap) this.session.setPlayerCell(this.feetCell());
     // O relógio para em falas, cenas, roteiros e transições, e com o celular ou a mochila abertos (GameUi.pausesClock).
@@ -2314,7 +2343,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     else {
       // De mãos ocupadas não dá para sentar: a cadeira do lado não toma o E de pôr a bebida na mesa (só explica).
       const seat = s.seatNear(feet);
-      if (seat) add(this.placedCells(seat), E_TIER.seat, null, () => this.tryRest(), { weak: s.state.hands.length > 0 });
+      const at = seat ? s.seat(seat) : undefined;
+      if (at) add(s.seatCells(at), E_TIER.seat, at.bench ? this.hintCell([Math.floor(at.at[0] + (at.w - 1) / 2), at.at[1]], 'sit') : null, () => this.tryRest(), { weak: s.state.hands.length > 0 });
     }
     return out;
   }
@@ -2744,9 +2774,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   }
 
   /** Um figurante já no lugar (ao chegar no mapa). */
-  private placeAmbient(id: string, at: Cell, facing: Facing, _fade = false): NpcSprite | undefined {
+  private placeAmbient(id: string, at: Cell, facing: Facing, _fade = false, exact = false): NpcSprite | undefined {
     if (this.npcs.has(id)) return undefined;
-    this.spawnNpc(id, at, facing);
+    this.spawnNpc(id, at, facing, exact);
     const npc = this.npcs.get(id);
     if (!npc) return undefined;
     this.ambient.set(id, npc);
@@ -2796,6 +2826,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     }
     this.ambientGroups = layout.groups.map((g) => g.map((m) => m.npc));
     for (const [id, t] of targets) {
+      if (t.sit && this.playerSitsAt(t.at)) continue;
       let npc = this.ambient.get(id);
       if (!npc || this.npcs.get(id) !== npc) {
         // Quem chega: aparece na saída mais perto do lugar dele.
@@ -2808,7 +2839,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         if (!who.active || this.ambient.get(id) !== who) return;
         if (t.path) return void this.ambientWander(id, t.path);
         who.face(t.facing);
-        if (t.sit && who.sit(t.facing)) who.setDepth(ySortDepth((t.at[1] + 1) * ts) + 1);
+        if (t.sit && this.sitNpc(who, t.facing)) who.setDepth(ySortDepth((t.at[1] + 1) * ts) + 1);
       });
     }
   }
@@ -2816,9 +2847,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private spawnAmbient(layout: NonNullable<ReturnType<GameSession['ambientPeople']>>, fade: boolean): void {
     const ts = this.map.tileSize;
     for (const s of layout.spots) {
-      const npc = this.placeAmbient(s.npc, s.at, s.facing, fade);
+      const npc = this.placeAmbient(s.npc, s.at, s.facing, fade, s.pose === 'sit');
       // Sentado no banco: na frente dele (o banco é desenhado pela base, na mesma linha).
-      if (npc && s.pose === 'sit' && npc.sit(s.facing)) npc.setDepth(ySortDepth((s.at[1] + 1) * ts) + 1);
+      if (npc && s.pose === 'sit' && this.sitNpc(npc, s.facing)) npc.setDepth(ySortDepth((s.at[1] + 1) * ts) + 1);
     }
     this.ambientGroups = layout.groups.map((g) => g.map((m) => m.npc));
     for (const m of layout.groups.flat()) this.placeAmbient(m.npc, m.at, m.facing, fade);
@@ -3318,6 +3349,23 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    * A fila do pote: um gato por vez vai até o pote (quem comeu hoje, na ordem em que a ração serviu). Com a fila vazia,
    * de tempos em tempos um gato que já comeu volta para beliscar (algumas vezes no dia). Só desenho: quem comeu é o núcleo.
    */
+  /** Desde quando a história espera o gato comer (0: não espera). */
+  private mealSince = 0;
+
+  /**
+   * A primeira refeição: a fala e a cena esperam ele ir até o pote e comer um pouco (GameUi.mealDone). Se ele não
+   * conseguir chegar (ou ela sair do café), a história segue assim mesmo.
+   */
+  private updateMealWait(): void {
+    const catId = this.ui.waitingMeal();
+    if (!catId) return void (this.mealSince = 0);
+    const now = this.time.now;
+    this.mealSince ||= now;
+    const cat = this.cats.find((c) => c.catId === catId);
+    const left = cat?.mealLeft(now) ?? null;
+    if (!cat || this.changingMap || (left !== null && left < MEAL_REST_MS) || now - this.mealSince > MEAL_WAIT_MAX_MS) this.ui.mealDone();
+  }
+
   private updateEatQueue(): void {
     if (this.map.id !== this.session.content.map.id) return;
     const now = this.time.now;
@@ -4096,9 +4144,52 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     }
     const uid = this.session.seatNear(this.playerCells(), target);
     if (!uid) return false;
+    // Banco: num lugar livre (sem ninguém nem gato), o mais perto dela.
+    const seat = this.session.seat(uid)!;
+    const spot = this.freeSpot(seat);
+    if (!spot) {
+      this.ui.problem('seat_taken');
+      return true;
+    }
+    this.restSpot = spot;
     const r = this.session.startRest(uid);
     if (!r.ok) this.ui.problem(r.reason as Parameters<GameUi['problem']>[0]);
     return true;
+  }
+
+  /** O lugar do banco em que ela sentou (px do mundo: o meio dos pés). */
+  private restSpot: { x: number; y: number } | null = null;
+
+  private freeSpot(seat: Seat): { x: number; y: number } | null {
+    const ts = this.map.tileSize;
+    const x0 = seat.at[0] * ts + seat.nudge[0];
+    const y0 = seat.at[1] * ts + seat.nudge[1];
+    const spots = (seat.def.spots ?? [[(seat.w * ts) / 2, seat.h * ts + seat.def.feet]]).map(([x, y]) => ({ x: x0 + x!, y: y0 + y! }));
+    if (!seat.bench) return this.nearestSpot(spots);
+    const others = [...this.npcs.values(), ...this.cats, ...this.arrivalActors.filter((a) => a instanceof Phaser.GameObjects.Sprite)].filter((o) => o.active && o.visible);
+    return this.nearestSpot(spots.filter((s) => !others.some((o) => Math.abs(o.x - s.x) < 14 && Math.abs(o.y - s.y) < 24)));
+  }
+
+  /** Senta um figurante, no meio de um lugar livre do banco (que pode estar fora da grade, pelo ajuste fino). */
+  private sitNpc(npc: NpcSprite, facing: Facing): boolean {
+    if (!npc.sit(facing)) return false;
+    const ts = this.map.tileSize;
+    const spots = this.session.benches().flatMap((b) => (b.def.spots ?? []).map(([x, y]) => ({ x: b.at[0] * ts + b.nudge[0] + x, y: b.at[1] * ts + b.nudge[1] + y })));
+    const taken = (s: { x: number; y: number }) => [...this.npcs.values()].some((o) => o !== npc && o.active && Math.abs(o.x - s.x) < 4 && Math.abs(o.y - s.y) < 24);
+    const spot = spots.filter((s) => Math.abs(s.x - npc.x) < ts && Math.abs(s.y - npc.y) < ts && !taken(s)).sort((a, b) => Math.abs(a.x - npc.x) - Math.abs(b.x - npc.x))[0];
+    if (spot) npc.setPosition(spot.x, spot.y - NPC_KNEE);
+    return true;
+  }
+
+  private nearestSpot(spots: { x: number; y: number }[]): { x: number; y: number } | null {
+    const far = (s: { x: number; y: number }) => Math.hypot(s.x - this.player.x, s.y - this.player.y);
+    return [...spots].sort((a, b) => far(a) - far(b))[0] ?? null;
+  }
+
+  /** Ela está sentada neste lugar do banco? (o figurante que sentaria ali não aparece) */
+  private playerSitsAt(at: Cell): boolean {
+    const ts = this.map.tileSize;
+    return this.session.resting() !== null && Math.abs(this.player.x - (at[0] + 0.5) * ts) < 20 && Math.abs(this.player.y - (at[1] + 1) * ts) < 24;
   }
 
   /** T com um café pronto na mão: ela toma (a xícara fica suja na mão). Um por hora do jogo. */
@@ -4116,20 +4207,21 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    * cortadas na borda do assento (o quadril no assento).
    */
   private sitOn(uid: string): void {
-    const p = this.session.state.placed.find((x) => x.uid === uid);
-    const def = p ? this.session.content.catalog.tiles[this.session.content.items[p.item]?.tile ?? ''] : undefined;
-    const seat = p ? this.session.seatDef(p.item) : undefined;
-    if (!p || !def || !seat) return;
+    const place = this.session.seat(uid);
+    const spot = this.restSpot ?? (place ? this.freeSpot(place) : null);
+    this.restSpot = null;
+    if (!place || !spot) return;
+    const seat = place.def;
     const ts = this.map.tileSize;
-    const base = (p.at[1] + def.h) * ts;
+    const base = (place.at[1] + place.h) * ts + place.nudge[1];
     this.restFrom = { x: this.player.x, y: this.player.y };
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.reset(this.player.x, this.player.y);
     body.enable = false;
-    const x = (p.at[0] + def.w / 2) * ts;
+    const x = spot.x;
     // Sentada virada para onde o móvel olha (sofá: de frente, na frente do encosto), com os pés no chão.
     if (this.player.sit(seat.facing)) {
-      this.player.setPosition(x, base + seat.feet);
+      this.player.setPosition(x, spot.y);
       this.player.setDepth(ySortDepth(base) + 1);
       return;
     }
@@ -5136,10 +5228,11 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
 
   // ---------- Roteiros (ScriptStage) ----------
 
-  spawnNpc(npcId: string, at: Cell, facing: Facing = 'down'): void {
+  spawnNpc(npcId: string, at: Cell, facing: Facing = 'down', exact = false): void {
     const def = this.session.content.npcs[npcId];
     if (!def) return;
-    const [c, r] = this.openSpot(at, npcId);
+    // `exact`: quem senta no banco fica em cima dele (o lugar livre mais perto seria na frente).
+    const [c, r] = exact ? at : this.openSpot(at, npcId);
     this.npcs.get(npcId)?.destroy();
     // Num roteiro, a mesma pessoa parada na rua por uma chegada de gato (ex.: a Neusa dando a dica) sai de cena, para não
     // ficar em dobro (no fim do roteiro, a chegada é desenhada de novo).

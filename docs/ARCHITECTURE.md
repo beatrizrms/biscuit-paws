@@ -75,7 +75,8 @@ cat-cafe-game/
 | `day.ended` | fim do dia (ela vai para casa) | `day` (o dia que acabou), `reason` (`home`, `passOut`, `story`, `sleep`, `curfew`, `tired`), `earned`, `jobs` (resumo do dia) |
 | `energy.changed` | a energia dela mudou (tarefa ou ao acordar) | `energy`, `max`, `level` (`ok`, `low`, `empty`) |
 | `energy.recovered` | ela se recompôs (café ou brincadeira) | `source` (`coffee`, `play`), `amount` |
-| `rest.changed` | sentou no sofá ou levantou | `uid` (o sofá; `null` = levantou), `full` (levantou porque encheu) |
+| `meal.wait` | a história espera o gato comer: as falas e cenas seguintes aguardam (efeito `waitMeal`) | `catId` |
+| `rest.changed` | sentou (móvel dela ou banco do mapa) ou levantou | `uid` (o lugar; `null` = levantou), `full` (levantou porque encheu) |
 | `curfew.soon` | falta pouco para a hora-limite (uma vez por dia) | `minutes` |
 | `delivery.ordered` | compra no catálogo: vai pelo correio | `deliveryId, itemId, arrivesAt` |
 | `delivery.arrived` | a caixa chegou na porta do café | `deliveryId, itemId` |

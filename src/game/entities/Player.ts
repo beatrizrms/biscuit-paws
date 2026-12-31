@@ -4,12 +4,14 @@ import { movementFromInput, type Direction, type InputState, type View } from '.
 import { ySortDepth } from '../../core/map';
 import type { Pose } from '../../core/appearance';
 import { content } from '../content';
-import { breathPhase, breathScale } from '../breathing';
+import { baseFrame, Breather } from '../breathing';
 import { allPoseTextures, handOffset, PLAYER_COLUMNS, PLAYER_IDLE_TEXTURE, PLAYER_TEXTURE, playerFrame, playerFrameCount, poseTexture } from '../playerLook';
 
 const C = content.character;
 /** Linhas da folha (data/character.json sheet.rows): as 4 direções e as diagonais. */
 const ROWS = C.sheet.rows as View[];
+/** Quadros por segundo da parada desenhada: um ciclo de respiração em uns 2,6 s (guia de estilo: 2 a 3 fps, com 9 quadros). */
+const IDLE_FPS = 3.5;
 const rowOf = (v: View) => Math.max(0, ROWS.indexOf(v));
 
 /** A jogadora. A posição (x, y) é o meio da base dos pés. Desenho: playerLook.ts (camadas do criador). */
@@ -53,7 +55,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Uma animação por textura (normal e poses) e direção: "<textura>-<direção>". */
   static createAnimations(scene: Phaser.Scene): void {
-    const sheets = [{ key: PLAYER_TEXTURE, fps: playerJson.fps }, ...allPoseTextures().map(({ key, pose }) => ({ key, fps: C.poses[pose].fps }))];
+    const sheets = [{ key: PLAYER_TEXTURE, fps: playerJson.fps }, { key: PLAYER_IDLE_TEXTURE, fps: IDLE_FPS }, ...allPoseTextures().map(({ key, pose }) => ({ key, fps: C.poses[pose].fps }))];
     for (const { key: texture, fps } of sheets) {
       if (!scene.textures.exists(texture)) continue;
       ROWS.forEach((dir, row) => {
@@ -81,19 +83,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else this.idle();
   }
 
-  private readonly breath = breathPhase();
+  private readonly breath = new Breather();
 
-  /** Em pé, parada e sem animação tocando: respira (sobe 1 pixel e volta). Sentada não (o recorte da cadeira usa a escala). */
+  /** Sem a animação da parada (segurando algo, sentada): respira com o quadro montado (breathing.ts). */
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    const base = 1 / playerFrame().resolution;
-    const still = !this.sitting && !this.anims.isPlaying;
-    this.setScale(base, still ? base * breathScale(time, this.breath, this.height * base) : base);
+    this.breath.update(this, time);
   }
 
   /** Onde estão as mãos dela no quadro de agora (pose de segurar algo), no mundo; null na caminhada comum. */
   handPoint(): { x: number; y: number } | null {
-    const off = handOffset(this.texture.key, Number(this.frame.name));
+    const off = handOffset(this.texture.key, baseFrame(this.frame.name));
     return off ? { x: this.x + off[0], y: this.y + off[1] } : null;
   }
 
@@ -141,7 +141,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (look === this.look || !this.scene.textures.exists(look)) return;
     this.look = look;
     if (this.acting) return;
-    if (this.anims.isPlaying) this.anims.play(`${this.look}-${this.drawnView()}`, true);
+    if (this.anims.isPlaying && this.texture.key !== PLAYER_IDLE_TEXTURE) this.anims.play(`${this.look}-${this.drawnView()}`, true);
     else this.idle();
   }
 
@@ -173,14 +173,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private idle(): void {
+    // De mãos vazias e com a folha parada (manequim): em pé, pernas juntas, respirando no desenho.
+    if (!this.sitting && this.look === PLAYER_TEXTURE && this.scene.textures.exists(PLAYER_IDLE_TEXTURE)) {
+      this.anims.timeScale = 1;
+      this.anims.play(`${PLAYER_IDLE_TEXTURE}-${this.drawnView()}`, true);
+      return;
+    }
     this.anims.stop();
     // Sentada: fica no quadro da pose (virar só troca a direção).
     if (this.sitting) {
       this.setTexture(poseTexture('sit'), rowOf(this.facing) * PLAYER_COLUMNS);
       return;
     }
-    // Andando normal e com a folha parada (manequim): em pé, pernas juntas. Nas poses (bandeja, gato), o 1º quadro delas.
-    const still = this.look === PLAYER_TEXTURE && this.scene.textures.exists(PLAYER_IDLE_TEXTURE) ? PLAYER_IDLE_TEXTURE : this.look;
-    this.setTexture(still, rowOf(this.drawnView()) * PLAYER_COLUMNS);
+    // Nas poses (bandeja, gato), o 1º quadro delas; o do peito cheio (Breather) é o mesmo quadro.
+    const frame = rowOf(this.drawnView()) * PLAYER_COLUMNS;
+    if (this.texture.key !== this.look || baseFrame(this.frame.name) !== frame) this.setTexture(this.look, frame);
   }
 }

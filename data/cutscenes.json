@@ -115,7 +115,8 @@
         {
           "type": "text",
           "speaker": "",
-          "text": "Você abre a porta. O frio entra junto com um miado fininho."
+          "text": "Você abre a porta. O frio entra junto com um miado fininho.",
+          "sound": "meow_kitten"
         },
         {
           "type": "cat",

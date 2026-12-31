@@ -526,7 +526,7 @@ test('fim do prólogo: ração ativa na barra, E na tigela alimenta, coração, 
       return Math.max(0, ...Object.values(w.sessionState().relationships));
     });
   await expect.poll(affection).toBeGreaterThan(0);
-  await expect(page.locator('.dialogue')).toContainText('come com vontade');
+  await expect(page.locator('.dialogue')).toContainText('come com vontade', { timeout: 25_000 }); // espera o gato ir até o pote e comer
   // A fala termina e só então vem o cartão final (não abre por cima da fala).
   await expect(page.locator('.cutscene')).not.toHaveClass(/open/);
   for (let i = 0; i < 40 && !(await page.locator('.cutscene.open').count()); i++) {

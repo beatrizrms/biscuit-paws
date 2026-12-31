@@ -102,7 +102,7 @@ export class ShopPanel {
       const r = this.session.addToCart(id);
       if (!r.ok) this.onProblem(r.reason);
     } else if (act === 'sub') this.session.removeFromCart(id);
-    else if (act === 'drop') this.session.removeFromCart(id, true);
+    else if (act === 'clear') this.session.emptyCart();
     else if (act === 'pay') this.pay();
   }
 
@@ -175,7 +175,6 @@ export class ShopPanel {
         const item = content.items[itemId]!;
         return `<div class="row cart-row in-cart" data-row="${itemId}">
             <span class="name">${shopIcon(item)}${item.name}</span><span class="price">${COIN}${item.price * qty}</span>${this.qtyControls(itemId)}
-            <button class="menu-btn small tertiary drop" data-act="drop" data-item="${itemId}">${uiText.shop.removeAll}</button>
           </div>`;
       })
       .join('');
@@ -183,6 +182,7 @@ export class ShopPanel {
     this.bar.innerHTML = `<span class="total">${this.cartLine()}</span>
       <span class="have">${fill(uiText.shop.youHave, { money: state.money })}</span>
       ${missing > 0 ? `<span class="missing">${fill(uiText.shop.missing, { missing })}</span>` : ''}
+      <button class="menu-btn small tertiary clear" data-act="clear">${uiText.shop.removeAll}</button>
       <button class="menu-btn primary pay" data-act="pay" ${missing > 0 ? 'disabled' : ''}>${fill(uiText.shop.pay, { total: this.session.cartTotal() })} <span class="key">${uiText.shop.payKey}</span></button>`;
   }
 }

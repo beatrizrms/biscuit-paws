@@ -140,6 +140,7 @@
       "price": 0,
       "kind": "key",
       "icon": "chave_padaria",
+      "revealImage": "assets/icons/chave_padaria_256.png",
       "inBag": false,
       "tags": [
         "key"

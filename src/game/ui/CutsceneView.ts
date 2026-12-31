@@ -109,6 +109,7 @@ export class CutsceneView {
         this.textBox.classList.toggle('narrator', step.speaker === '');
         (this.textBox.querySelector('.speaker') as HTMLElement).textContent = fillNames(this.session, step.speaker);
         this.type(this.textBox.querySelector('.text') as HTMLElement, fillNames(this.session, step.text));
+        if (step.sound) this.onSound?.(step.sound);
         break;
       case 'card':
         this.textBox.classList.remove('visible');

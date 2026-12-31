@@ -1752,3 +1752,23 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 
 - Queixa dela: ao salvar o mercado, o editor pulava para a rua e não salvava nada. Ele gravava juntas todas as cenas mexidas, e a rua tinha algo pendente.
 - Agora grava as que estão certas e fica na cena aberta; o recado diz qual não salvou e por quê (problema, aviso para conferir ou arquivo mudado por fora). Só leva para outra cena quando não há mais nada a salvar.
+
+## 356. Lista de correções dela: cenas, telas, pausa e bancos (31/12/2026)
+
+Correções pedidas depois de jogar.
+
+- **Respiração:** a protagonista parada usa a animação desenhada (folha `idle`, 9 quadros). Os vizinhos, e ela segurando algo ou sentada, respiram com um quadro montado pelo jogo: a cabeça e o tronco sobem 1 pixel da arte e as pernas ficam no chão (`src/game/breathing.ts`). Sai o corpo inteiro esticando.
+- **Neve no canteiro das árvores:** cobre a terra toda e as raízes saem de dentro dela (`snowBed`). Antes sobrava um buraco com terra em volta do tronco.
+- **Corretora:** depois da vassoura, vai direto para a porta.
+- **Chave em alta:** no centro da tela a chave da padaria usa arte própria de 256 px (`revealImage` em `data/items.json`, PixelLab Pixen, mesmo desenho do ícone). Na barra e na mochila segue o ícone de 64 px. Item sem `revealImage` mostra o ícone, como antes.
+- **Miado do Botinhas:** toca na fala do fim da faxina e quando a porta abre. Fala e texto de cena aceitam `sound` (chave de `data/audio.json`).
+- **Primeira refeição:** a fala e o cartão esperam ele ir até o pote e comer (efeito `waitMeal` da história). Se ele não chegar em 20 segundos, ou se ela sair do café, a história segue.
+- **Pedidos da vila:** ícone da moeda e o valor.
+- **Carrinho:** só − e + em cada item, e um "remover tudo" no fim.
+- **Brincar:** nenhum gato pede, nem fica triste por isso, enquanto a varinha não está à venda e ela não tem uma.
+- **Caixa de areia:** volta a vir vazia (muda a decisão 303). A meta agora tem ordem: comprar a caixa, comprar areia e encher, comprar a caminha.
+- **Subconsciente:** com algo que ela ainda não leu, o ícone fica pulando com o "!" até ela abrir. O que já foi lido não vai para o save: ao carregar o jogo, avisa uma vez. A parte do atendimento não conta.
+- **Pausa:** com o menu de itens, a mochila ou o celular abertos, o mundo inteiro para, não só o relógio (completa a decisão 303). A prateleira do mercado e o quadro do cardápio seguem sem pausar.
+- **Clínica:** antes da inauguração, a plaquinha de horário diz "Em breve".
+- **Bancos:** dá para sentar nos da rua, da praça e da clínica, e no banco de jardim dela, com E. Recompõe energia como o sofá. Cada banco tem os seus lugares (`spots` em `data/daynight.json`), com a dobra do joelho na beirada da madeira. Ela senta no lugar livre mais perto; com todos ocupados por gente ou gato, avisa.
+- **Vizinhos sentados:** desde a decisão 354 eles sentavam no chão, na frente do banco, porque desviavam dele. Quem senta agora fica em cima do banco, no meio do lugar.

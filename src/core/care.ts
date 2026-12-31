@@ -57,6 +57,8 @@ export function addCare(cat: CatState, stat: CareStat, delta: number, cfg: CareC
 export interface PlayRoom {
   toys: number;
   cats: number;
+  /** Ela ainda não tem como brincar (sem varinha e nenhuma à venda): ninguém pede, ninguém fica triste por isso. */
+  locked?: boolean;
 }
 
 /** Brinquedos que faltam para o mínimo (1 a cada catsPerToy gatos; sem gato, nenhum). */
@@ -112,7 +114,7 @@ export function careAtDayEnd(cat: CatState, cfg: CareConfig, day: number, room: 
   const hygieneJitter = catId ? catSpread(`${catId}:hygiene:${day}`, cfg.hygieneSpread ?? 0) : 0;
   addCare(cat, 'hygiene', -Math.max(0, cfg.daily.hygiene + hygieneJitter), cfg);
   const interval = playInterval(cfg, room);
-  if (interval === 1 && cat.playedOn !== day && wantsPlay(cat, day, interval)) addCare(cat, 'happiness', -cfg.play.missedHappiness, cfg);
+  if (!room.locked && interval === 1 && cat.playedOn !== day && wantsPlay(cat, day, interval)) addCare(cat, 'happiness', -cfg.play.missedHappiness, cfg);
 }
 
 /**
@@ -145,7 +147,7 @@ export function careNeeds(cat: CatState, day: number, cfg: CareConfig, room: Pla
   if (isHungry(cat, day)) out.push('hungry');
   if (c.hygiene < cfg.low.hygiene) out.push('dirty');
   if (c.happiness < cfg.low.happiness) out.push('sad');
-  else if (wantsPlay(cat, day, playInterval(cfg, room), catId, cfg.play.spreadDays)) out.push('play');
+  else if (!room.locked && wantsPlay(cat, day, playInterval(cfg, room), catId, cfg.play.spreadDays)) out.push('play');
   return out;
 }
 

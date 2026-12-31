@@ -79,6 +79,11 @@ describe('horário dos estabelecimentos', () => {
     const cafe = at(sunday, '10:00').session.placeHours('door.cafe')!;
     expect(cafe.cafe).toBe(true);
     expect(cafe.days).toEqual(content.service.schedule.default.days);
+    // Antes da inauguração da clínica: "em breve", mesmo num dia e hora em que ela atenderia.
+    const works = at(sunday + 1, '10:00');
+    delete works.state.flags['clinic.open'];
+    expect(works.session.placeHours('door.vet')).toMatchObject({ soon: true, openNow: false });
+    expect(at(sunday + 1, '10:00').session.placeHours('door.vet')!.soon).toBeUndefined();
     expect(at(sunday, '10:00').session.placeHours('door.nada')).toBeNull();
     // As plaquinhas da rua apontam para portas com horário (ou a do café).
     const signs = (street.interactions ?? []).filter((i) => 'hours' in i.action);

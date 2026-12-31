@@ -124,13 +124,13 @@ test('criar personagem: nome obrigatório, teclado troca a opção, vestido esco
   // Linha da roupa: setas para os lados até o vestido; a parte de baixo some.
   const top = page.locator('[data-cycle="top"]');
   await top.focus();
-  for (let i = 0; i < 8 && (await top.textContent()) !== 'Vestido'; i++) await page.keyboard.press('ArrowRight');
-  await expect(top).toHaveText('Vestido');
+  for (let i = 0; i < 20 && (await top.textContent()) !== 'Vestido branco'; i++) await page.keyboard.press('ArrowRight');
+  await expect(top).toHaveText('Vestido branco');
   await expect(page.locator('[data-cycle="bottom"]')).toHaveCount(0);
   await page.locator('.menu-creator [data-act="done"]').click();
   await page.waitForFunction(() => (window as unknown as { __biscuitPaws?: { world?: { map?: unknown } } }).__biscuitPaws?.world?.map);
   const player = await page.evaluate(() => (window as unknown as { __biscuitPaws: { world: { session: { state: { player: { name: string; appearance: { top: string } } } } } } }).__biscuitPaws.world.session.state.player);
   expect(player.name).toBe('Lu');
-  expect(player.appearance.top).toBe('dress');
+  expect(player.appearance.top).toBe('white_dress');
   expect(errors).toEqual([]);
 });

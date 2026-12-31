@@ -98,7 +98,7 @@ export class GameUi {
   private feetY = 0;
   private dialogueBox: HTMLElement;
 
-  private dialogueQueue: { speaker: string; text: string; npc?: string }[] = [];
+  private dialogueQueue: { speaker: string; text: string; npc?: string; sound?: string }[] = [];
   private reveal: { el: HTMLElement; done: () => void } | null = null;
   private typing: { full: string; shown: number; timer: number } | null = null;
   /** Os avisos na tela (o mais antigo primeiro), cada um com o seu tempo. */
@@ -165,10 +165,7 @@ export class GameUi {
     this.goals.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.wait')) return;
-      if (!this.goals.classList.contains('open')) {
-        this.goals.classList.add('open');
-        return;
-      }
+      if (!this.goals.classList.contains('open')) return this.toggleGoals();
       if (t.closest('h2')) this.goals.classList.remove('open');
     });
     window.addEventListener('pointerdown', (e) => {
@@ -256,7 +253,7 @@ export class GameUi {
       if (cutsceneId === CALL_CUTSCENE || cutsceneId === CALL_AGAIN_CUTSCENE) void this.askQuote();
     });
     bus.on('cutscene.requested', ({ cutsceneId }) => {
-      if (this.inDayTransition || this.dialogueLayer.classList.contains('open') || this.dialogueQueue.length > 0) this.pendingCutscenes.push(cutsceneId);
+      if (this.inDayTransition || this.mealCat || this.dialogueLayer.classList.contains('open') || this.dialogueQueue.length > 0) this.pendingCutscenes.push(cutsceneId);
       else this.cutscene.request(cutsceneId);
     });
     const ced = content.cedText.lines;
@@ -273,6 +270,7 @@ export class GameUi {
     });
     bus.on('cat.neglected', ({ catId }) => this.toast(catSexText(this.session, uiText.health.neglected, catId).replace('{name}', this.session.catName(catId)), 5000));
     bus.on('dishes.added', ({ itemId }) => this.toast(uiText.health.dishesAdded.replace('{name}', content.items[itemId]?.name ?? ''), 3500));
+    bus.on('meal.wait', ({ catId }) => (this.mealCat = catId));
     bus.on('dialogue.requested', ({ dialogueId }) => this.queueDialogue(dialogueId));
     // Achou um item limpando: no meio da tela, como a chave do café; a fala vem depois.
     bus.on('item.found', ({ itemId, dialogueId }) => void this.showItem(itemId).then(() => dialogueId && this.queueDialogue(dialogueId)));
@@ -556,6 +554,20 @@ export class GameUi {
   toggleGoals(): void {
     if (this.goals.classList.contains('empty')) return;
     this.goals.classList.toggle('open');
+    this.updateUnread();
+  }
+
+  /** O que ela já leu no subconsciente (os textos das linhas); não vai para o save: ao carregar, tudo volta a avisar uma vez. */
+  private readonly readGoals = new Set<string>();
+
+  /** Meta, passo, tarefa ou aviso que ela ainda não viu com o painel aberto: o ícone fica pulando com o "!". */
+  private updateUnread(): void {
+    // Números de fora (a contagem muda sem ser coisa nova). A parte "café" é o atendimento ao vivo: não conta.
+    const rows = [...this.goals.querySelectorAll('.g-head h3, .g-now .t, li:not(.done):not(.auto) .t, .g-alert')].filter((el) => !el.closest('.g-cafe'));
+    const texts = rows.map((el) => (el.textContent ?? '').replace(/\d+/g, '#'));
+    const open = this.goals.classList.contains('open');
+    if (open) for (const t of texts) this.readGoals.add(t);
+    this.goals.classList.toggle('unread', !open && texts.some((t) => !this.readGoals.has(t)));
   }
 
   /** Menu de pausa aberto (o mundo para e o relógio também). */
@@ -563,11 +575,16 @@ export class GameUi {
 
   /**
    * O relógio para em falas, cenas, caixa de nome e transições, e também com o celular ou a mochila abertos (ler o jornal,
-   * escolher o que comprar e arrumar a mochila não gastam o dia: decisão 303). Os outros painéis (prateleira, quadro do
-   * cardápio) não param o tempo.
+   * escolher o que comprar e arrumar a mochila não gastam o dia: decisão 303; o mundo todo para junto: decisão 356). Os
+   * outros painéis (prateleira, quadro do cardápio) não param o tempo.
    */
   pausesClock(): boolean {
-    return this.isDialogueOpen() || this.cutscene.isOpen() || this.naming.isOpen() || this.reveal !== null || this.paused || this.news.isOpen() || this.backpack.isOpen();
+    return this.isDialogueOpen() || this.cutscene.isOpen() || this.naming.isOpen() || this.reveal !== null || this.paused || this.mealCat !== null || this.pausesWorld();
+  }
+
+  /** O mundo inteiro para (clientes, gatos, vizinhos e relógio) com o menu de itens, a mochila ou o celular abertos. */
+  pausesWorld(): boolean {
+    return this.quick.isOpen() || this.backpack.isOpen() || this.news.isOpen();
   }
 
   isDialogueOpen(): boolean {
@@ -653,7 +670,9 @@ export class GameUi {
     const name = h.cafe ? t.cafe : h.name;
     const [status, tone] = !h.enabled
       ? [t.notYet, 'closed']
-      : h.lunch?.now
+      : h.soon
+        ? [t.soon, 'closed']
+        : h.lunch?.now
         ? [t.lunchNow.replace('{back}', h.lunch.to), 'lunch']
         : h.openNow
           ? [t.open.replace('{close}', h.today?.close ?? h.close), 'open']
@@ -951,7 +970,7 @@ export class GameUi {
     if (n('carried')) cafe.push(this.row(keyless(d.carried), { icon: 'caixa_entrega_fechada', right: `<span class="count">${n('carried')}</span>` }));
     if (n('inside')) cafe.push(this.row(d.inside, { icon: 'caixa_entrega_aberta', right: `<span class="count">${n('inside')}</span>` }));
 
-    const section = (title: string, items: string[]) => (items.length ? `<h4>${esc(title)}</h4><ul class="chores">${items.join('')}</ul>` : '');
+    const section = (title: string, items: string[], cls = '') => (items.length ? `<h4>${esc(title)}</h4><ul class="chores ${cls}">${items.join('')}</ul>` : '');
     // O alerta: a primeira frase vira o título (até o ":"), o resto é o que fazer.
     const alert = alerts
       .map((a) => {
@@ -961,7 +980,7 @@ export class GameUi {
         return `<div class="g-alert"><b>! ${esc(head)}</b>${tail ? `<span>${esc(tail)}</span>` : ''}</div>`;
       })
       .join('');
-    return section(c.title, today) + section(g.cafe, cafe) + alert;
+    return section(c.title, today) + section(g.cafe, cafe, 'g-cafe') + alert;
   }
 
   /** Mostra um item grande no centro da tela (ex.: a chave). Resolve quando a jogadora continuar. */
@@ -970,7 +989,7 @@ export class GameUi {
     const el = document.createElement('div');
     el.className = 'item-reveal';
     // Imagem própria, ícone ou, sem ícone (móvel como o globo de neve do café), a miniatura da peça do mapa.
-    const img = item?.iconImage ? `<img src="${item.iconImage}" alt="" />` : item?.icon ? iconHtml(item.icon, 64) : item ? itemThumbHtml(item, 64) : '';
+    const img = item?.revealImage ? `<img class="big" src="${item.revealImage}" alt="" />` : item?.iconImage ? `<img src="${item.iconImage}" alt="" />` : item?.icon ? iconHtml(item.icon, 64) : item ? itemThumbHtml(item, 64) : '';
     el.innerHTML = `<div class="rays"></div><div class="item-card">${img}<strong>${item?.name ?? ''}</strong></div><div class="hint">${byInput(uiText.itemReveal.continue, uiText.touchText.continue, uiText.padText.continue)}</div>`;
     this.root.appendChild(el);
     requestAnimationFrame(() => el.classList.add('open'));
@@ -1622,6 +1641,7 @@ ${rep}`;
       : extra ? `<span class="g-icon" aria-hidden="true"></span><h2>${uiText.goalsTitle}<span class="toggle"></span></h2><p class="peek">${byInput(uiText.goalsPeek, uiText.touchText.goalsPeek, uiText.padText.goalsPeek)}</p>` : '') + extra;
     this.goals.title = this.goals.classList.contains('open') ? byInput(uiText.goalsHide, uiText.touchText.goalsHide, uiText.padText.goalsHide) : byInput(uiText.goalsShow, uiText.touchText.goalsShow, uiText.padText.goalsShow);
 
+    this.updateUnread();
     // Esperar fecha o balão: aberto, ele ficava por cima da cena que vinha depois (a visita, o presente).
     this.goals.querySelectorAll<HTMLButtonElement>('.wait').forEach((b) => b.addEventListener('click', () => {
       this.goals.classList.remove('open');
@@ -1805,7 +1825,7 @@ ${rep}`;
 
   private queueDialogue(dialogueId: string): void {
     const lines = content.dialogue.dialogues[dialogueId]?.lines ?? [];
-    this.dialogueQueue.push(...lines.map((l) => ({ speaker: this.fillNames(l.speaker), text: this.fillNames(l.text), npc: l.npc })));
+    this.dialogueQueue.push(...lines.map((l) => ({ speaker: this.fillNames(l.speaker), text: this.fillNames(l.text), npc: l.npc, sound: l.sound })));
     this.openDialogueIfFree();
   }
 
@@ -1816,6 +1836,7 @@ ${rep}`;
   }
 
   private openDialogueIfFree(): void {
+    if (this.mealCat) return; // o gato ainda vai comer: a fala (e a cena depois dela) espera
     if (this.dialogueQueue.length === 0 || this.dialogueLayer.classList.contains('open')) return;
     if (this.cutscene?.isOpen() || this.naming?.isOpen()) return; // abre quando elas fecharem
     if (this.inDayTransition) return; // a tela do fim do dia não é interrompida: a fala abre quando ela fechar
@@ -1839,6 +1860,7 @@ ${rep}`;
     const line = this.dialogueQueue.shift();
     if (!line) return this.closeDialogue();
     this.handlers.onSpeak?.(line.npc);
+    if (line.sound) services().audio.sfx(line.sound);
     (this.dialogueBox.querySelector('.speaker') as HTMLElement).textContent = line.speaker;
     const portrait = this.dialogueBox.querySelector('.portrait') as HTMLImageElement;
     const npcPortrait = line.npc ? content.npcs[line.npc]?.portrait : undefined;
@@ -1859,10 +1881,29 @@ ${rep}`;
     this.renderHint();
   }
 
+  /** Gato que as falas e cenas da fila esperam comer (efeito waitMeal da história), ou null. */
+  private mealCat: string | null = null;
+
+  waitingMeal(): string | null {
+    return this.mealCat;
+  }
+
+  /** O gato comeu (ou não dá para esperar): as falas e cenas que esperavam seguem. */
+  mealDone(): void {
+    if (!this.mealCat) return;
+    this.mealCat = null;
+    if (this.dialogueQueue.length > 0) this.openDialogueIfFree();
+    else this.flushCutscenes();
+  }
+
+  private flushCutscenes(): void {
+    for (const id of this.pendingCutscenes.splice(0)) this.cutscene.request(id);
+  }
+
   private closeDialogue(): void {
     this.dialogueLayer.classList.remove('open');
     // Cenas que esperavam esta fala acabar.
-    for (const id of this.pendingCutscenes.splice(0)) this.cutscene.request(id);
+    this.flushCutscenes();
     if (this.hudPending) {
       this.hudPending = false;
       this.refresh(true);

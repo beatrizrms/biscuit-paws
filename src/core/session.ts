@@ -106,6 +106,17 @@ import {
 
 /** Orçamento da consulta na clínica. */
 /** O que a plaquinha de horário mostra (placeHours). `cafe`: o nome vem da UI; `enabled` false = ainda não atende. */
+/** Um lugar de sentar: móvel dela (uid do posicionado) ou banco do mapa (id do objeto; bench). */
+export interface Seat {
+  uid: string;
+  def: SeatDef;
+  at: Cell;
+  nudge: [number, number];
+  w: number;
+  h: number;
+  bench: boolean;
+}
+
 export interface PlaceHours {
   name: string;
   /** Almoço do café (começo e fim), se tiver; `lunchNow`: é agora. */
@@ -116,6 +127,8 @@ export interface PlaceHours {
   open: string;
   close: string;
   openNow: boolean;
+  /** Ainda não inaugurou (a porta espera a história): "em breve", sem aberto nem fechado. */
+  soon?: boolean;
   next: { day: number; open: string } | null;
   /** Café com horário mudado hoje: o de hoje (a semana mostra o novo, que vale a partir de amanhã). */
   today?: { opens: boolean; open: string; close: string };
@@ -1076,7 +1089,7 @@ export class GameSession {
     }
     this.removeFromInventory(litter);
     p.refilledOn = this.state.day;
-    // Já teve areia alguma vez (a primeira caixa vem com a do dia: place).
+    // Já encheu a caixa alguma vez (passo "Compre areia e encha a caixa" da meta do começo).
     this.state.flags['litter.refilled'] = true;
     this.bus.emit('litter.refilled', { uid: boxUid });
     return { ok: true };
@@ -1333,13 +1346,51 @@ export class GameSession {
     return tile ? this.content.dayNight.energy.restore.seat.tiles[tile] : undefined;
   }
 
-  /** Sofá ou cadeira do café ao alcance dos pés (`target`: só a célula clicada). */
+  /** Bancos do mapa em que ela está (rua, praça, clínica): peças da cena, não móveis dela. Refeito a cada dia e mapa. */
+  private benchCache: { key: string; list: Seat[] } = { key: '', list: [] };
+
+  benches(): Seat[] {
+    const key = `${this.state.location}|${this.state.day}`;
+    if (this.benchCache.key === key) return this.benchCache.list;
+    const seats = this.content.dayNight.energy.restore.seat.tiles;
+    const list = this.mapData(this.state.location).objects.flatMap((o): Seat[] => {
+      // A peça da estação (spring_prop_banco) é o mesmo banco.
+      const def = seats[o.tile] ?? seats[o.tile.replace(/^(spring|summer|autumn|winter)_/, '')];
+      const tile = this.content.catalog.tiles[o.tile];
+      return def && tile ? [{ uid: o.id, def, at: [o.at[0], o.at[1]], nudge: o.nudge ?? [0, 0], w: tile.w, h: tile.h, bench: true }] : [];
+    });
+    this.benchCache = { key, list };
+    return list;
+  }
+
+  /** O lugar de sentar com este uid: móvel dela no café, ou banco do mapa em que ela está. */
+  seat(uid: string): Seat | undefined {
+    return this.seats().find((s) => s.uid === uid);
+  }
+
+  private seats(): Seat[] {
+    if (!this.atHome()) return this.benches();
+    return this.state.placed.flatMap((p): Seat[] => {
+      const def = this.seatDef(p.item);
+      const tile = def && this.content.catalog.tiles[this.content.items[p.item]!.tile!];
+      return def && tile ? [{ uid: p.uid, def, at: p.at, nudge: [0, 0], w: tile.w, h: tile.h, bench: false }] : [];
+    });
+  }
+
+  /** As células que o lugar de sentar ocupa (com o ajuste fino, as que ele encosta). */
+  seatCells(seat: Seat): Cell[] {
+    const ts = this.content.catalog.tileSize;
+    const [x, y] = [seat.at[0] + seat.nudge[0] / ts, seat.at[1] + seat.nudge[1] / ts];
+    const out: Cell[] = [];
+    for (let r = Math.floor(y); r < Math.ceil(y + seat.h); r++) for (let c = Math.floor(x); c < Math.ceil(x + seat.w); c++) out.push([c, r]);
+    return out;
+  }
+
+  /** Sofá, cadeira ou banco ao alcance dos pés (`target`: só a célula clicada). */
   seatNear(feet: readonly Cell[], target?: Cell, reach = 1): string | undefined {
-    if (!this.atHome()) return undefined;
     const dist = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-    return this.state.placed.find((p) => {
-      if (!this.seatDef(p.item)) return false;
-      const cells = cellsOf(p.at, this.content.catalog.tiles[this.content.items[p.item]!.tile!]!);
+    return this.seats().find((s) => {
+      const cells = this.seatCells(s);
       if (target && !cells.some(([c, r]) => c === target[0] && r === target[1])) return false;
       return cells.some((c) => feet.some((f) => dist(c, f) <= reach));
     })?.uid;
@@ -1363,7 +1414,7 @@ export class GameSession {
   startRest(uid: string): ActionResult {
     const problem = this.restProblem(uid);
     if (problem) return { ok: false, reason: problem };
-    if (!this.state.placed.some((p) => p.uid === uid)) return { ok: false, reason: 'not_found' };
+    if (!this.seat(uid)) return { ok: false, reason: 'not_found' };
     this.restingOn = uid;
     this.bus.emit('rest.changed', { uid });
     return { ok: true };
@@ -4560,7 +4611,12 @@ export class GameSession {
   /** Brinquedos posicionados (health.json: care.play.toyTag) e gatos no café, para o pedido de brincar. */
   playRoom(): PlayRoom {
     const tag = this.content.health.care.play.toyTag;
-    return { toys: this.state.placed.filter((p) => this.content.items[p.item]?.tags.includes(tag)).length, cats: this.homeCats().length };
+    return { toys: this.state.placed.filter((p) => this.content.items[p.item]?.tags.includes(tag)).length, cats: this.homeCats().length, ...(this.canPlay() ? {} : { locked: true }) };
+  }
+
+  /** Dá para brincar: ela tem uma varinha (na mochila ou na caixa pet) ou já pode comprar uma. */
+  private canPlay(): boolean {
+    return Object.values(this.content.items).some((i) => i.use === 'wand' && ((this.state.inventory[i.id] ?? 0) > 0 || Object.values(this.state.petBoxes ?? {}).some((b) => (b[i.id] ?? 0) > 0) || this.itemUnlocked(i.id)));
   }
 
   /** Debug: muda felicidade ou higiene de um gato (F9, linha Cuidados). */
@@ -4597,7 +4653,7 @@ export class GameSession {
     this.state.story.completed.push(next.id);
     this.state.story.completedOn[next.id] = this.state.day;
     for (const e of next.effects) {
-      if ('dialogue' in e || 'cutscene' in e || 'script' in e || 'endDay' in e || 'setTime' in e) continue;
+      if ('dialogue' in e || 'waitMeal' in e || 'cutscene' in e || 'script' in e || 'endDay' in e || 'setTime' in e) continue;
       if ('discoverRoom' in e) {
         if (this.roomState(e.discoverRoom) === 'locked') this.state.rooms[e.discoverRoom] = 'discovered';
         continue;
@@ -5113,7 +5169,8 @@ export class GameSession {
     if (!door) return null;
     if (door.hours) {
       const h = door.hours;
-      return { name: h.name, cafe: false, enabled: true, days: h.days, open: h.open, close: h.close, openNow: !this.doorClosedNow(door), next: this.doorOpening(door) };
+      const soon = !!door.requires && !evaluate(door.requires as Condition, this.state, this.storyContext());
+      return { name: h.name, cafe: false, enabled: true, days: h.days, open: h.open, close: h.close, openNow: !soon && !this.doorClosedNow(door), ...(soon ? { soon } : {}), next: this.doorOpening(door) };
     }
     if (door.to !== this.content.map.id) return null;
     const s = this.service.schedule();
@@ -5235,6 +5292,7 @@ export class GameSession {
   /** Entra num mapa (pela porta): guarda o local e lembra que já esteve lá. */
   enter(mapId: string): void {
     if (!this.content.maps[mapId]) throw new Error(`Mapa desconhecido: "${mapId}"`);
+    if (mapId !== this.state.location) this.stopRest();
     this.state.location = mapId;
     if (!this.state.visited.includes(mapId)) this.state.visited.push(mapId);
     // As caixas que ela carrega continuam nos braços: ela solta onde quiser (dropParcel).
@@ -6697,6 +6755,12 @@ export class GameSession {
     this.cartChanged();
   }
 
+  /** Esvazia o carrinho (o botão "remover tudo" do caixa). */
+  emptyCart(): void {
+    this.cart.clear();
+    this.cartChanged();
+  }
+
   /** Quanto falta para pagar o carrinho (0 se o dinheiro basta). */
   cartShortfall(): number {
     return Math.max(0, this.cartTotal() - this.state.money);
@@ -6811,14 +6875,6 @@ export class GameSession {
     const uid = `p${this.state.nextUid++}`;
     this.state.placed.push({ uid, item: piece, at: [at[0], at[1]], ...(this.content.items[piece]?.grows ? { plantedOn: this.state.day } : {}) });
     this.bus.emit('item.placed', { itemId: piece, uid, at: [at[0], at[1]] });
-    // A primeira caixa de areia do jogo já vem com a areia do dia (uma ida a menos ao mercado no dia em que ela aprende a
-    // cuidar do gato); daí em diante, a troca de todo dia é com a areia comprada.
-    const placedItem = this.content.items[piece];
-    if (stationKind(placedItem) === 'litter_box' && !placedItem?.autoDays && !this.state.flags['litter.refilled']) {
-      this.state.placed.find((p) => p.uid === uid)!.refilledOn = this.state.day;
-      this.state.flags['litter.refilled'] = true;
-      this.bus.emit('litter.refilled', { uid });
-    }
     this.advanceStory();
     return { ok: true };
   }
@@ -7021,6 +7077,7 @@ export class GameSession {
 
   private applyEffect(effect: Effect): void {
     if ('dialogue' in effect) this.bus.emit('dialogue.requested', { dialogueId: effect.dialogue });
+    else if ('waitMeal' in effect) this.bus.emit('meal.wait', { catId: effect.waitMeal });
     else if ('cutscene' in effect) this.bus.emit('cutscene.requested', { cutsceneId: effect.cutscene });
     else if ('endDay' in effect) this.endDay();
     else if ('setTime' in effect) this.state.time = parseClock(effect.setTime);

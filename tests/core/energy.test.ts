@@ -159,6 +159,26 @@ describe('energia na sessão', () => {
     expect(changes).toEqual(['s1', null]);
   });
 
+  it('bancos da rua, da praça e da clínica: ao alcance, senta e se recompõe; trocar de mapa levanta', () => {
+    const { session } = cafe();
+    session.spendEnergy(30);
+    session.enter('map.praca');
+    expect(session.seatNear([[11, 6]])).toBe('obj.praca_banco_1');
+    expect(session.seat('obj.praca_banco_1')).toMatchObject({ bench: true, at: [11, 4], def: { facing: 'down' } });
+    expect(session.seatNear([[1, 1]])).toBeUndefined();
+    expect(session.startRest('obj.praca_banco_1')).toEqual({ ok: true });
+    const before = session.energy();
+    session.tickClock(1 / content.dayNight.minutesPerSecond);
+    expect(session.energy()).toBeGreaterThan(before);
+    session.enter('map.street');
+    expect(session.resting()).toBeNull();
+    // O banco da rua fica meio tile para o lado (ajuste fino).
+    expect(session.seatNear([[7, 9]])).toBe('obj.bench');
+    session.enter('map.vet_clinic');
+    expect(session.seatNear([[16, 3]])).toBe('obj.vet_bench_1');
+    expect(session.seat('obj.vet_bench_side_l')!.def.facing).toBe('left');
+  });
+
   it('brincar com o gato (varinha) recompõe em vez de gastar; outro mini game gasta', () => {
     const { session } = cafe();
     session.spendEnergy(50);

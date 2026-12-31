@@ -5,7 +5,8 @@
 export const ARRIVAL_CAT = 'arrival';
 
 export type CutsceneStep =
-  | { type: 'text'; speaker: string; text: string }
+  /** `sound`: som tocado quando o texto aparece (chave de data/audio.json). */
+  | { type: 'text'; speaker: string; text: string; sound?: string }
   | {
       type: 'cat';
       cat: string;

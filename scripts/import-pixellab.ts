@@ -2077,16 +2077,51 @@ function dusted(png: PNG, part: number, keep: number): PNG {
   return png;
 }
 
-/** Neve no canteiro redondo de pedra: a terra coberta e a luz da borda branca (o tronco e as raízes ficam). */
-function snowBed(png: PNG, [rx, ry, up, tall] = [38, 20, 53, 80]): PNG {
-  const [cx, cy] = [png.width / 2, png.height - up];
-  for (let y = png.height - tall; y < png.height; y++) for (let x = 0; x < png.width; x++) {
-    const i = (y * png.width + x) * 4;
-    if (!png.data[i + 3]) continue;
-    const [h, , l] = rgbToHsl(png.data[i]!, png.data[i + 1]!, png.data[i + 2]!);
-    const soil = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
-    if (soil && ((x - cx) / (rx * 0.63)) ** 2 + ((y - cy - 2) / (ry * 0.55)) ** 2 > 1 && (l < 0.34 || h > 48)) plot(png, x, y, (x * 7 + y * 13) % 17 ? [240, 245, 251] : [214, 226, 240]);
-    else if (!soil && l > 0.68) plot(png, x, y, [248, 251, 255]);
+/**
+ * Neve no canteiro redondo de pedra: cobre a terra toda e o topo da borda; o tronco e as raízes saem de dentro dela.
+ * `rx, ry`: a elipse da terra; `up`: do centro dela até embaixo; `rim`: quanto a borda passa da terra.
+ */
+function snowBed(png: PNG, [rx, ry, up, rim] = [38, 21, 48, 1.17]): PNG {
+  const { width: W, height: H, data } = png;
+  const [cx, cy] = [(W - 1) / 2, H - up];
+  const SNOW: [number, number, number] = [243, 247, 252], SHADE: [number, number, number] = [206, 221, 238];
+  const src = Buffer.from(data);
+  const hsl = (x: number, y: number) => rgbToHsl(src[(y * W + x) * 4]!, src[(y * W + x) * 4 + 1]!, src[(y * W + x) * 4 + 2]!);
+  const far = (x: number, y: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+  // Madeira: o marrom avermelhado do tronco (a terra puxa para o verde). Só o pedaço grande, ligado, é o tronco.
+  const wood = new Uint8Array(W * H);
+  const y0 = Math.round(cy - ry * rim - 6), y1 = Math.min(H - 1, Math.round(cy + ry * rim + 1));
+  const isWood = (x: number, y: number) => {
+    if (!src[(y * W + x) * 4 + 3] || Math.abs(x - cx) > rx * (rim > 1.2 ? 1 : 0.55)) return false;
+    const [h, s, l] = hsl(x, y);
+    return (h < 29 || h > 340) && s > 0.24 && l < 0.5 && (y < cy || far(x, y) < 0.8);
+  };
+  const stack: number[] = [];
+  for (let y = y0; y < cy; y++) for (let x = 0; x < W; x++) if (Math.abs(x - cx) < rx * 0.2 && isWood(x, y)) { wood[y * W + x] = 1; stack.push(y * W + x); }
+  while (stack.length) {
+    const i = stack.pop()!, x = i % W, y = (i / W) | 0;
+    for (const [X, Y] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      if (X < 0 || X >= W || Y < y0 || Y > y1 || wood[Y * W + X] || !isWood(X, Y)) continue;
+      wood[Y * W + X] = 1;
+      stack.push(Y * W + X);
+    }
+  }
+  const snow = new Uint8Array(W * H);
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) {
+    if (!src[(y * W + x) * 4 + 3] || wood[y * W + x]) continue;
+    const d = Math.sqrt(far(x, y));
+    const [h, s, l] = hsl(x, y);
+    // As folhas altas do fundo ficam de fora da neve (o mato rente some nela); a borda de trás só onde é pedra clara.
+    if (h > 65 && h < 170 && s > 0.2 && (rim > 1.2 ? y < cy - ry * 0.35 : d > 0.95 && y < cy)) continue;
+    const ragged = rim - 0.03 + 0.03 * Math.sin(x * 0.9) - (y < cy ? 0.03 : 0);
+    if (d < 1 || (d < ragged && (y > cy - ry * 0.35 || l > 0.45 || (rim < 1.2 && d < 1.1)))) snow[y * W + x] = 1;
+  }
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) {
+    if (!snow[y * W + x]) continue;
+    // Sombra ao pé do tronco e na beirada de baixo; pontinhos no resto.
+    const root = wood[(y - 1) * W + x] || wood[(y - 2) * W + x] || wood[y * W + x - 1];
+    const edge = y > cy && !snow[(y + 1) * W + x];
+    plot(png, x, y, root || edge || (x * 7 + y * 13) % 37 === 0 ? SHADE : SNOW);
   }
   return png;
 }
@@ -2202,7 +2237,7 @@ function streetTrees(): Record<string, Piece> {
     const h = 7;
     const summer = () => liftDarks(planted(name, w, h, 'arvores_rua'));
     const id = `prop_arvore_rua_${name}`;
-    out[id] = { file: '', w, h, build: () => snowBed(withSnow(dusted(tintAbove(summer(), [leaf(118, 0.4, -0.06)], BED), 0.14, BED), 97 + n, 6), [25, 11, 21, 38]) };
+    out[id] = { file: '', w, h, build: () => snowBed(withSnow(dusted(tintAbove(summer(), [leaf(118, 0.4, -0.06)], BED), 0.14, BED), 97 + n, 6), [23, 13, 22, 1.24]) };
     out[`summer_${id}`] = { file: '', w, h, build: summer };
     out[`spring_${id}`] = { file: '', w, h, build: () => tintAbove(summer(), [spring], BED) };
     out[`autumn_${id}`] = { file: '', w, h, build: () => tintAbove(summer(), [autumn], BED) };
@@ -2748,6 +2783,9 @@ for (const strip of STRIPS) {
 }
 // Com filtro, só as folhas pedidas (os ícones e mini games ficam como estão).
 if (ONLY.length) process.exit(0);
+
+// ---------- Imagem grande de item (256 px, revealImage em data/items.json) ----------
+writeFileSync('public/assets/icons/chave_padaria_256.png', readFileSync(`${SRC}/icones_chave_vassoura/chave_padaria_256.png`));
 
 // ---------- Ícones (64 px) ----------
 /** Peças do lote de louça/peixes que não são ícones (viram tiles dos cômodos ou esconderijos do mini game). */

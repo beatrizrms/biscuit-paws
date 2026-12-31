@@ -40,6 +40,8 @@ export interface EnergyRestore {
 export interface SeatDef {
   facing: 'down' | 'left' | 'right' | 'up';
   feet: number;
+  /** Banco com mais de um lugar: o meio dos pés de cada um, em px a partir do canto de cima à esquerda da peça. */
+  spots?: [number, number][];
 }
 
 export type EnergyLevel = 'ok' | 'low' | 'empty';

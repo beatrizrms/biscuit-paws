@@ -257,6 +257,8 @@ export interface GameEvents {
   /** O Tião chegou para o expediente (working) ou foi embora; map: onde fica a obra. */
   'construction.shift': { working: boolean; map: string };
   'story.beat_completed': { beatId: string };
+  /** As próximas falas e cenas esperam este gato ir comer no pote. */
+  'meal.wait': { catId: string };
   'dialogue.requested': { dialogueId: string };
   'cutscene.requested': { cutsceneId: string };
   'cutscene.finished': { cutsceneId: string };

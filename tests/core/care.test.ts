@@ -44,6 +44,21 @@ describe('cuidados (puro)', () => {
     expect(played.happiness).toBe(50);
   });
 
+  it('sem varinha à venda ainda: ninguém pede para brincar nem fica triste por isso', () => {
+    const c = cat({ happiness: 50, playedOn: 1 });
+    const room = { toys: 0, cats: 1, locked: true };
+    expect(careNeeds(c, 5, cfg, room)).toEqual([]);
+    careAtDayEnd(c, cfg, 5, room);
+    expect(c.happiness).toBe(50 - cfg.daily.happiness);
+    // No jogo: trancado até a etapa do Market que traz a varinha, ou até ela ter uma.
+    const state = newGameState(500, 'map.cafe_main', 9 * 60);
+    state.flags['has.cat'] = true;
+    const session = new GameSession(loadContent({ marketStages: true }), state);
+    expect(session.playRoom().locked).toBe(true);
+    state.story.completed.push('story.warm_corner');
+    expect(session.playRoom().locked).toBeUndefined();
+  });
+
   it('com brinquedo: pede a cada 4 dias, +1 por brinquedo a mais e por outro gato, até 8', () => {
     expect(playInterval(cfg, { toys: 1, cats: 1 })).toBe(cfg.play.everyDays);
     expect(playInterval(cfg, { toys: 2, cats: 2 })).toBe(cfg.play.everyDays + 2);

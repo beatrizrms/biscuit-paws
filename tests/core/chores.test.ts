@@ -20,7 +20,6 @@ describe('tarefas do dia', () => {
   it('troque a areia da caixa: até ela trocar hoje (a automática não entra)', () => {
     const { session, state } = cafe();
     expect(session.chores().some((c) => c.kind === 'litter')).toBe(false);
-    state.flags['litter.refilled'] = true; // não é a primeira caixa do jogo (essa vem com a areia do dia)
     expect(session.buy('item.litter_box')).toEqual({ ok: true });
     expect(session.place('item.litter_box', [12, 8])).toEqual({ ok: true });
     expect(session.chores().find((c) => c.kind === 'litter')).toMatchObject({ done: false, progress: [0, 1] });
@@ -108,15 +107,18 @@ describe('gato doente sem consulta', () => {
 });
 
 describe('começo mais leve', () => {
-  it('a primeira caixa de areia do jogo vem com a areia do dia; a segunda, vazia', () => {
+  it('a caixa de areia vem vazia: ela compra a areia e enche', () => {
     const { session, state } = cafe();
     expect(session.buy('item.litter_box')).toEqual({ ok: true });
     expect(session.place('item.litter_box', [12, 8])).toEqual({ ok: true });
-    expect(state.placed.find((p) => p.item === 'item.litter_box')!.refilledOn).toBe(state.day);
-    expect(session.chores().find((c) => c.kind === 'litter')).toMatchObject({ done: true });
-    expect(session.buy('item.litter_box')).toEqual({ ok: true });
-    expect(session.place('item.litter_box', [10, 8])).toEqual({ ok: true });
-    expect(state.placed.filter((p) => p.item === 'item.litter_box')[1]!.refilledOn).toBeUndefined();
+    const box = state.placed.find((p) => p.item === 'item.litter_box')!;
+    expect(box.refilledOn).toBeUndefined();
+    expect(state.flags['litter.refilled']).toBeUndefined();
+    expect(session.chores().find((c) => c.kind === 'litter')).toMatchObject({ done: false });
+    expect(session.buy('item.cat_litter')).toEqual({ ok: true });
+    session.selectHotbarItem('item.cat_litter');
+    expect(session.refillLitter(box.uid)).toEqual({ ok: true });
+    expect(state.flags['litter.refilled']).toBe(true);
   });
 
   it('pedidos da vila: os de todo dia saem pelo sorteio do dia (offersPerDay), a mesma lista o dia inteiro e outra no dia seguinte', () => {
