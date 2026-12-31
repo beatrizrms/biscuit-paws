@@ -2,24 +2,35 @@
 // efeitos em repetição enquanto algo acontece (preparo, pia, gato no colo) e a música/ambiente do lugar
 // (dia ou noite; burburinho com clientes no café). Só toca: não decide regra nenhuma.
 import { dayInSeason } from '../../core/calendar';
+import { heardGain } from '../../core/hearing';
+import type { Cell } from '../../core/map';
 import type { GameSession } from '../../core/session';
 import { AudioManager, audioData } from './AudioManager';
 
 /** Equipamentos que "chiam" (o resto borbulha como a cafeteira). */
 const SIZZLE = new Set(['stove', 'oven']);
+/** O mesmo efeito de novo em menos disto: não repete. */
+const SAME_SFX_MS = 200;
 
 export class SoundEvents {
   private hands = 0;
+  /** Quando cada efeito tocou (ms): dois avisos juntos com o mesmo som (o trabalho pago que completa a meta) tocam um. */
+  private readonly lastAt: Record<string, number> = {};
 
   constructor(
     private session: GameSession,
     private audio: AudioManager,
+    /** Onde ela está (para os sons que ficam baixos com a distância). */
+    private playerCell: () => Cell,
   ) {
     this.hands = session.state.hands.length;
     session.bus.onAny((name) => {
       for (const rule of audioData.events) {
         if (rule.event !== name) continue;
-        if (rule.sfx) audio.sfx(rule.sfx);
+        const now = performance.now();
+        const same = rule.sfx !== undefined && now - (this.lastAt[rule.sfx] ?? -Infinity) < SAME_SFX_MS;
+        if (rule.sfx && !same) this.lastAt[rule.sfx] = now;
+        if (rule.sfx && !same) audio.sfx(rule.sfx, rule.heard ? { gain: heardGain(rule.heard, session.location(), this.playerCell()) } : {});
         if (rule.jingle) audio.jingle(rule.jingle);
       }
     });

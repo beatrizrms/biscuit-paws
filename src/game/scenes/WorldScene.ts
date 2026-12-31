@@ -734,7 +734,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         this.waitUntilAbs = null;
         await this.ui.showDayTransition(day, this.lastDay ?? undefined);
         this.loadMap(this.session.location(), this.session.morningSpawn(), 'down');
-        // Foi para casa de ônibus: volta de ônibus (ela some até ele parar no ponto).
+        // Dormiu em casa: chega de ônibus (ela some até ele parar no ponto).
         if (this.session.arrivingByBus()) this.player.setAlpha(0);
         cam.fadeIn(600, 27, 33, 64);
         this.changingMap = false;
@@ -751,7 +751,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       }
     }
     // Som: eventos -> efeitos e jingles; música e ambiente do lugar (dia/noite) a cada quadro (data/audio.json).
-    this.sounds = new SoundEvents(this.session, services().audio);
+    this.sounds = new SoundEvents(this.session, services().audio, () => this.feetCell());
     this.session.start(this.isNew);
     // F5: o jogo salvo volta pausado (menu de pausa aberto e música parada), onde ela estiver; uma vez por carregamento.
     // Jogo novo começa direto, sem a pausa; pela Home também (ela já escolheu continuar).
@@ -1056,7 +1056,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   }
 
   /**
-   * De manhã, depois de ir para casa de ônibus: o ônibus chega pela rua, para no ponto, ela aparece na calçada e ele vai
+   * De manhã, depois de dormir em casa: o ônibus chega pela rua, para no ponto, ela aparece na calçada e ele vai
    * embora (o contrário da ida, rideBus).
    */
   private async arriveByBus(): Promise<void> {
@@ -3183,6 +3183,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         : this.ui.npcSay(guest[0], fillNames(this.session, line || ''));
     void say.then(async () => {
       if (invite?.hint) await this.ui.npcSay(guest[0], fillNames(this.session, invite.hint));
+      const wait = story ? null : this.session.inviteWait(guest[0]);
+      if (wait) await this.ui.playerSay(wait);
       await this.friendRewardTalk(guest[0]);
       npc.setData('held', false);
       tweens.forEach((t) => t.isPaused() && t.resume());
@@ -3823,6 +3825,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const invite = this.session.inviteTalk(npc);
     void this.ui.npcSay(npc, text.replace('{work}', work)).then(async () => {
       await this.friendRewardTalk(npc);
+      const wait = this.session.inviteWait(npc);
+      if (wait) await this.ui.playerSay(wait);
       if (!invite) return;
       await this.ui.playerSay(fillNames(this.session, invite.ask));
       await this.ui.npcSay(npc, fillNames(this.session, invite.yes));
@@ -3877,9 +3881,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const placedAt = (uid: string) => st.placed.find((p) => p.uid === uid)!.at;
     // Só quem já chegou ao lugar (sentado na cadeira): andando até a mesa, ainda não dá para atender.
     const seated = <C extends { id: string }>(c: C | undefined): C | undefined => (c && this.customerViews.get(c.id)?.arrived !== false ? c : undefined);
-    const customer = seated(sv.customerToServe(feet));
+    const customer = seated(sv.customerToServe(feet, target));
     // Com o pedido na mão e o cliente ao alcance, entregar vence tudo em volta.
-    if (customer && !target) add([customer.spot], E_TIER.service, this.hintCell(customer.spot, sv.wrongFor(customer) ? 'customer_wrong' : 'customer'), () => report(sv.serve(customer.id)), true);
+    if (customer) add([customer.spot], E_TIER.service, this.hintCell(customer.spot, sv.wrongFor(customer) ? 'customer_wrong' : 'customer'), () => report(sv.serve(customer.id)), true);
     // Só a massa (semipronto) na mão, perto de quem espera: o E no cliente avisa que ainda não está pronto.
     const waiting = !customer && !target && st.hands.some((h) => h.kind === 'wip') ? seated(sv.waitingCustomerNear(feet)) : undefined;
     // Não é "só explica" (weak): virada para o cliente, o aviso vence soltar a massa na mesa dele.
@@ -5537,7 +5541,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   }
 
   untilIdle(): Promise<void> {
-    return new Promise((resolve) => this.waiters.push({ until: () => !this.ui.isBusy() && !this.changingMap, resolve }));
+    return new Promise((resolve) => this.waiters.push({ until: () => !this.ui.isBusy() && !this.changingMap && !this.ridingBus, resolve }));
   }
 
   wait(ms: number): Promise<void> {

@@ -47,7 +47,7 @@ describe('ponto de ônibus', () => {
     expect(ended).toBe(false);
   });
 
-  it('quem foi para casa de ônibus volta de ônibus: amanhece no ponto, uma vez só', () => {
+  it('quem dorme em casa chega de ônibus, seja como for que o dia acabou: amanhece no ponto, uma vez por manhã', () => {
     const state = newGameState(0, 'map.street', 11 * 60);
     state.day = 20;
     const s = new GameSession(content, state);
@@ -57,10 +57,14 @@ describe('ponto de ônibus', () => {
     s.busArrived();
     expect(s.arrivingByBus()).toBe(false);
     expect(s.morningSpawn()).toEqual(content.world.morning.spawn);
-    // Pela porta do café (sem ônibus), amanhece no lugar de sempre.
+    // Pela porta do café e pela hora-limite, também.
     s.state.time = 18 * 60;
     s.goHome();
-    expect(s.arrivingByBus()).toBe(false);
+    expect(s.arrivingByBus()).toBe(true);
+    s.busArrived();
+    s.endDay('passOut');
+    expect(s.arrivingByBus()).toBe(true);
+    expect(s.morningSpawn()).toEqual(content.world.bus!.arriveAt);
   });
 
   it('depois da primeira noite na cama do café, o ônibus não leva mais para casa', () => {

@@ -204,6 +204,18 @@ describe('energia na sessão', () => {
     session.stopRest();
     state.service.customers.push({ id: 'x', look: 0, stage: 'waiting', kind: 'table', spot: [8, 6], dishAt: [7, 6], recipe: null, until: 99999, favorite: null, wantsPremium: false });
     expect(session.startRest('c1')).toEqual({ ok: false, reason: 'seat_taken' });
+    // O E nem oferece a cadeira do cliente (apertar de novo depois de entregar não avisa "lugar ocupado"); a livre, sim.
+    expect(session.seatNear([[8, 7]])).toBeUndefined();
+    expect(session.seatNear([[8, 7]], [8, 6])).toBe('c1'); // clicando nela, explica
+    state.placed.push({ uid: 'c2', item: 'item.chair_left', at: [9, 7] });
+    expect(session.seatNear([[8, 7]])).toBe('c2');
+    // Clicar no cliente (ou na mesa dele) com o pedido na mão entrega; clicar em outro lugar, não.
+    const x = state.service.customers.find((c) => c.id === 'x')!;
+    x.recipe = Object.keys(content.recipes)[0]!;
+    state.hands.push({ kind: 'drink', recipe: x.recipe, quality: 'basic' } as never);
+    expect(session.service.customerToServe([[8, 7]], [8, 6])?.id).toBe('x');
+    expect(session.service.customerToServe([[8, 7]], [7, 6])?.id).toBe('x');
+    expect(session.service.customerToServe([[8, 7]], [9, 7])).toBeUndefined();
   });
 });
 

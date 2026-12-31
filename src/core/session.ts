@@ -269,8 +269,6 @@ const BASEMENT_POINT = 'pt.basement_find';
 const HALL_ROOM = 'room.hall';
 /** A cama do quartinho (data/items.json): dormir no café só com ela posicionada no cômodo do sleep. */
 const BED_TAG = 'bed';
-/** Foi para casa de ônibus (no save): na manhã seguinte, volta de ônibus. */
-const BUS_HOME_FLAG = 'bus.rode_home';
 /** Já dormiu na cama do café (no save): mora no café, o ônibus não leva mais para casa. */
 const SLEPT_FLAG = 'cafe.slept';
 /** Save de antes da cama comprada: o porão reformado tinha a cama fixa aqui; ela vira a cama posicionada. */
@@ -1216,9 +1214,8 @@ export class GameSession {
     for (const n of this.news()) this.state.flags[`news.seen.${n.id}`] = true;
     const sleepRoom = this.sleepRoom();
     const morning = sleepRoom ? { map: this.content.map.id } : this.content.world.morning;
-    // Foi para casa de ônibus: volta de ônibus (só se acorda na rua, onde fica o ponto).
-    this.busArrival = !sleepRoom && !!this.state.flags[BUS_HOME_FLAG] && !!this.content.world.bus?.arriveAt;
-    delete this.state.flags[BUS_HOME_FLAG];
+    // Não dorme no café: chega sempre de ônibus, seja como for que ontem acabou (porta, ônibus ou hora-limite).
+    this.busArrival = !sleepRoom && !!this.content.world.bus?.arriveAt;
     this.state.location = morning.map;
     if (!this.state.visited.includes(morning.map)) this.state.visited.push(morning.map);
     this.dirtComesBack();
@@ -1396,10 +1393,20 @@ export class GameSession {
     return out;
   }
 
-  /** Sofá, cadeira ou banco ao alcance dos pés (`target`: só a célula clicada). */
+  /** Tem cliente sentado (ou indo sentar) nesta peça? */
+  private customerOnSeat(uid: string): boolean {
+    const p = this.state.placed.find((x) => x.uid === uid);
+    return !!p && this.state.service.customers.some((c) => c.stage !== 'queue' && c.spot[0] === p.at[0] && c.spot[1] === p.at[1]);
+  }
+
+  /**
+   * Sofá, cadeira ou banco ao alcance dos pés (`target`: só a célula clicada). Sem clique, a cadeira com cliente não
+   * conta: apertar de novo logo depois de entregar o pedido não tenta sentar no lugar dele.
+   */
   seatNear(feet: readonly Cell[], target?: Cell, reach = 1): string | undefined {
     const dist = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
     return this.seats().find((s) => {
+      if (!target && this.customerOnSeat(s.uid)) return false;
       const cells = this.seatCells(s);
       if (target && !cells.some(([c, r]) => c === target[0] && r === target[1])) return false;
       return cells.some((c) => feet.some((f) => dist(c, f) <= reach));
@@ -1409,8 +1416,7 @@ export class GameSession {
   /** Por que não dá para sentar agora (ou null). Com a energia cheia também senta. Cadeira com cliente não serve. */
   restProblem(uid?: string): 'hands_full' | 'seat_taken' | null {
     if (this.state.hands.length > 0 || this.state.tray) return 'hands_full';
-    const p = uid ? this.state.placed.find((x) => x.uid === uid) : undefined;
-    if (p && this.state.service.customers.some((c) => c.stage !== 'queue' && c.spot[0] === p.at[0] && c.spot[1] === p.at[1])) return 'seat_taken';
+    if (uid && this.customerOnSeat(uid)) return 'seat_taken';
     return null;
   }
 
@@ -1561,8 +1567,6 @@ export class GameSession {
     const dest = this.content.world.bus!.destinations.find((d) => d.id === destinationId)!;
     this.bus.emit('bus.taken', { destination: dest.id });
     if (dest.goHome) {
-      // Foi de ônibus: amanhã volta de ônibus (desce no ponto).
-      this.state.flags[BUS_HOME_FLAG] = true;
       this.endDay('home');
     }
     return { ok: true };
@@ -1577,7 +1581,7 @@ export class GameSession {
     return this.state.flags[SLEPT_FLAG] ? all.filter((d) => !d.goHome) : all;
   }
 
-  /** Ela chega de ônibus nesta manhã (foi para casa de ônibus ontem): o mundo mostra o ônibus deixando ela no ponto. */
+  /** Ela chega de ônibus nesta manhã (não dormiu no café): o mundo mostra o ônibus deixando ela no ponto. */
   arrivingByBus(): boolean {
     return this.busArrival;
   }
@@ -3515,7 +3519,7 @@ export class GameSession {
   // ---------- Passeios de vizinhos na rua (neighborWalks.ts) ----------
 
   /** Dia em que cada vizinho já passeou (o passeio é uma vez por dia; não vai para o save). */
-  private walkedOn: Record<string, number> = {};
+  private walkedOn: Record<string, { day: number; times: number }> = {};
 
   /** Os passeios que devem acontecer agora no mapa (condição, sorteio do dia, horário e ainda não feito hoje). */
   neighborWalksNow(mapId = this.state.location): { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[] }[] {
@@ -3526,7 +3530,7 @@ export class GameSession {
     // No encontro da estação, os amigos estão nele: nenhum passeio de vizinho por lá.
     if (this.gatheringHere(mapId)) return out;
     for (const def of this.content.npcWalks) {
-      if (def.map !== mapId || this.walkedOn[def.npc] === this.state.day || inCrowd.has(def.npc)) continue;
+      if (def.map !== mapId || (this.walkedOn[def.npc]?.day === this.state.day && !this.walksAgain(def.npc)) || inCrowd.has(def.npc)) continue;
       if (this.state.time < parseClock(def.hours[0]) || this.state.time >= parseClock(def.hours[1])) continue;
       if (def.when && !this.holds(def.when as Condition)) continue;
       // Nos preparativos da inauguração, os amigos passeiam mais (dá tempo de convidar os 3).
@@ -3534,9 +3538,20 @@ export class GameSession {
       const notInvited = !(this.state.openingPrep?.invited ?? []).includes(def.npc);
       const boost = this.openingPrepActive() && this.friendDef(def.npc) ? (notInvited ? 1 : this.content.business.openingPrep?.friendWalkChance ?? 0) : 0;
       const w = walkOfDay(boost > def.chance ? { ...def, chance: boost } : def, this.state.day);
-      if (w.walks) out.push({ npc: def.npc, from: w.from, to: w.to, cats: w.cats, companions: def.companions ?? [] });
+      // Outra volta no mesmo dia: no sentido contrário da anterior.
+      const last = this.walkedOn[def.npc];
+      const back = last?.day === this.state.day && last.times % 2 === 1;
+      if (w.walks) out.push({ npc: def.npc, from: back ? w.to : w.from, to: back ? w.from : w.to, cats: w.cats, companions: def.companions ?? [] });
     }
     return out;
+  }
+
+  /**
+   * Nos preparativos, o amigo que falta convidar vai e volta enquanto dura o horário dele, até ela conversar: a volta
+   * leva uns 20 segundos, e a pista ("entre as quatro e meia e as seis e meia") precisa valer o horário todo.
+   */
+  private walksAgain(npc: string): boolean {
+    return this.openingPrepActive() && this.friendDef(npc) !== undefined && !(this.state.openingPrep?.invited ?? []).includes(npc) && this.state.friends[npc]?.chatDay !== this.state.day;
   }
 
   /** O balãozinho do passeio de hoje (quando ela passa perto; não gasta a frase do dia). */
@@ -3548,7 +3563,8 @@ export class GameSession {
 
   /** O passeio começou (ou terminou): não começa de novo hoje. */
   markNeighborWalked(npc: string): void {
-    this.walkedOn[npc] = this.state.day;
+    const last = this.walkedOn[npc];
+    this.walkedOn[npc] = { day: this.state.day, times: last?.day === this.state.day ? last.times + 1 : 1 };
   }
 
   /** As falas de quem conversa: o passeio ou o lugar (talks). */
@@ -3681,6 +3697,13 @@ export class GameSession {
     return { ask: inv.late && this.state.day >= inv.late.fromDay ? inv.late.ask : inv.ask, yes: inv.yes[npc] ?? inv.yesDefault, hint: pick ? `${inv.whereabouts[pick]} ${inv.hintEnd}` : null };
   }
 
+  /** Falta convidar esta pessoa, mas o convite de hoje já foi para outra: o que ela pensa depois da conversa. Ou null. */
+  inviteWait(npc: string): string | null {
+    const prep = this.state.openingPrep;
+    const wait = this.content.business.openingPrep?.invite?.wait;
+    if (!wait || !prep || !this.openingPrepActive() || !this.friendDef(npc) || prep.invited.includes(npc) || prep.inviteDay !== this.state.day) return null;
+    return wait.replace('{name}', this.content.npcs[npc]?.name ?? '');
+  }
 
   /** O bônus da inauguração: os passos extras feitos do marco (reputação e mais clientes no dia). */
   private applyOpeningBonus(): void {
@@ -3722,7 +3745,11 @@ export class GameSession {
     // Conversando, ela conhece a pessoa (o passeio e a festa já têm a condição deles): não pede o known aqui.
     if (!this.friendDef(npc)) return 0;
     const friend = this.friendState(npc);
-    if (friend.chatDay === this.state.day) return 0;
+    // O convite não depende de ser a primeira conversa do dia (ela pode ter falado com a pessoa antes dos preparativos).
+    if (friend.chatDay === this.state.day) {
+      this.noteInvite(npc);
+      return 0;
+    }
     friend.chatDay = this.state.day;
     const points = this.content.friendship.points.chat;
     addPoints(this.state, this.content.relationships, PLAYER, npc, points);
@@ -7072,7 +7099,31 @@ export class GameSession {
    * Conclui todos os marcos ativos cujas condições já valem, em ordem, e aplica os efeitos.
    * Repete porque concluir um marco pode liberar o próximo. Marcos concluídos não voltam atrás.
    */
+  /** Os passos das metas abertas na última olhada (`meta#passo` → feito): para avisar só o que acabou de ser riscado. */
+  private readonly goalStepsSeen = new Map<string, boolean>();
+  /** Passos já avisados: um que desfaz e refaz (juntar moedas, tirar e pôr a planta) não avisa de novo. */
+  private readonly goalStepsRung = new Set<string>();
+
+  /** Avisa os passos riscados desde a última olhada. Meta que apareceu agora já com passos feitos: só anota. */
+  private watchGoalSteps(): void {
+    const news: { beatId: string; step: number }[] = [];
+    for (const g of this.goals()) {
+      const ends = g.steps.every((s) => s.done || s.optional) && g.steps.some((s) => !s.optional);
+      g.steps.forEach((s, step) => {
+        const key = `${g.beatId}#${step}`;
+        if (s.done && this.goalStepsSeen.get(key) === false && !this.goalStepsRung.has(key)) {
+          this.goalStepsRung.add(key);
+          // O último passo obrigatório fecha a meta: quem avisa é goal.completed.
+          if (!ends || s.optional) news.push({ beatId: g.beatId, step });
+        }
+        this.goalStepsSeen.set(key, s.done);
+      });
+    }
+    for (const n of news) this.bus.emit('goal.step_done', n);
+  }
+
   private advanceStory(): void {
+    this.watchGoalSteps();
     this.feedLateCats();
     this.checkMilestones();
     this.checkRequests();
@@ -7085,6 +7136,7 @@ export class GameSession {
       const ctx = this.storyContext();
       const next = activeBeats(this.content.story, this.state, ctx).find((b) => isBeatSatisfied(b, this.state, ctx));
       if (!next) {
+        this.watchGoalSteps(); // as metas que abriram agora
         this.announceMarketStages(false);
         return this.announceRecipes(false);
       }
@@ -7093,6 +7145,7 @@ export class GameSession {
       // Efeitos antes do aviso: quem escuta já sabe que uma fala foi aberta (o HUD espera ela acabar).
       next.effects.forEach((e) => this.applyEffect(e));
       this.bus.emit('story.beat_completed', { beatId: next.id });
+      if (next.goal) this.bus.emit('goal.completed', { beatId: next.id });
     }
     throw new Error('História em laço infinito');
   }

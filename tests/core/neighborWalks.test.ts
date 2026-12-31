@@ -39,7 +39,8 @@ describe('passeios de vizinhos na rua', () => {
     expect(street(day, t(jacque.hours[0]), false).session.neighborWalksNow()).toEqual([]); // ainda não conhece
     expect(street(day, t(jacque.hours[0]) - 1).session.neighborWalksNow()).toEqual([]); // cedo
     expect(street(day, t(jacque.hours[1])).session.neighborWalksNow()).toEqual([]); // tarde
-    const { session } = street(day, t(jacque.hours[0]));
+    const { session, state } = street(day, t(jacque.hours[0]));
+    state.business = 'inaugurated'; // nos preparativos, quem falta convidar vai e volta (openingPrep.test.ts)
     expect(session.neighborWalksNow().map((w) => w.npc)).toEqual(['npc.jacque']);
     expect(session.neighborWalksNow('map.cafe_main')).toEqual([]); // é na rua
     session.markNeighborWalked('npc.jacque');

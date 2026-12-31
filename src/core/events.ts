@@ -258,6 +258,10 @@ export interface GameEvents {
   /** O Tião chegou para o expediente (working) ou foi embora; map: onde fica a obra. */
   'construction.shift': { working: boolean; map: string };
   'story.beat_completed': { beatId: string };
+  /** Um passo de uma meta acabou de ser riscado (o último toca como a meta inteira: goal.completed). */
+  'goal.step_done': { beatId: string; step: number };
+  /** Uma meta (marco com goal) foi cumprida inteira. */
+  'goal.completed': { beatId: string };
   /** As próximas falas e cenas esperam este gato ir comer no pote. */
   'meal.wait': { catId: string };
   'dialogue.requested': { dialogueId: string };
@@ -269,6 +273,8 @@ export interface GameEvents {
   'menu.changed': { menu: string[] };
   'prep.started': { stationUid: string; recipeId: string };
   'prep.ready': { stationUid: string; recipeId: string; final: boolean };
+  /** Passou pela porta do café (uma vez por cliente). */
+  'customer.entered': { customerId: string };
   'customer.arrived': { customerId: string; recipeId: string | null };
   /** wanted: o que ele tinha pedido, quando recebeu outra coisa (pedido errado). */
   'customer.served': { customerId: string; recipeId: string; price: number; tip: number; quality: 'simple' | 'premium'; wanted?: string; catTip?: boolean };

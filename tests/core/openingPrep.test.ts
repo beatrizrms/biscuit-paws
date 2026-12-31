@@ -137,6 +137,70 @@ describe('preparativos da inauguração', () => {
     expect(session.pendingJobPoints('map.street').some((p) => cfg.posters.includes(p.id))).toBe(false);
   });
 
+  it('plantas: comprar e receber não conta; a 3ª colocada risca o passo e avisa uma vez', () => {
+    const { session, state } = cafe();
+    const beats = content.story.beats.map((b) => b.id);
+    state.story.completed = beats.slice(0, beats.indexOf('story.inauguration'));
+    state.location = content.map.id;
+    const rung: number[] = [];
+    session.bus.on('goal.step_done', ({ beatId, step }) => beatId === 'story.inauguration' && rung.push(step));
+    const i = content.story.beats.find((b) => b.id === 'story.inauguration')!.goal!.steps.findIndex((s) => 'placedTag' in s.when);
+    const step = () => session.goals().find((g) => g.beatId === 'story.inauguration')!.steps[i]!;
+    const plant = Object.values(content.items).find((x) => x.tags.includes('plant'))!.id;
+    session.tickClock(2);
+    state.inventory[plant] = 3;
+    session.tickClock(2);
+    expect(step().done).toBe(false);
+    expect(step().progress).toEqual([0, 3]);
+    const put = (n: number) => {
+      state.placed.push({ uid: `t${n}`, item: plant, at: [2 + n, 5] } as never);
+      session.tickClock(2);
+    };
+    put(1);
+    put(2);
+    expect(rung).not.toContain(i);
+    put(3);
+    expect(step().done).toBe(true);
+    expect(rung.filter((x) => x === i)).toHaveLength(1);
+    // Tirar e pôr de volta não toca outra vez.
+    const back = state.placed.pop()!;
+    session.tickClock(2);
+    state.placed.push(back);
+    session.tickClock(2);
+    expect(rung.filter((x) => x === i)).toHaveLength(1);
+  });
+
+  it('o amigo que falta convidar vai e volta no horário dele até a conversa; com o convite de hoje já feito, ela avisa que fica para amanhã', () => {
+    const { session, state } = cafe();
+    state.flags['met.jacque'] = true;
+    state.time = 17 * 60;
+    const walk = () => session.neighborWalksNow('map.street').find((w) => w.npc === 'npc.jacque');
+    const first = walk()!;
+    session.markNeighborWalked('npc.jacque');
+    const second = walk()!;
+    expect(second.from).toEqual(first.to);
+    expect(second.to).toEqual(first.from);
+    session.noteFriendChat('npc.gabi'); // o convite de hoje
+    expect(session.inviteWait('npc.gabi')).toBeNull();
+    session.neighborChat('npc.jacque');
+    expect(state.openingPrep?.invited).toEqual(['npc.gabi']);
+    expect(session.inviteWait('npc.jacque')).toContain('Jacque');
+    session.markNeighborWalked('npc.jacque');
+    expect(walk()).toBeUndefined(); // já conversaram hoje
+    state.day += 1;
+    expect(walk()).toBeDefined();
+    session.neighborChat('npc.jacque');
+    expect(state.openingPrep?.invited).toEqual(['npc.gabi', 'npc.jacque']);
+    expect(session.inviteTalk('npc.jacque')).not.toBeNull();
+    // Já conversou hoje antes de os preparativos valerem: a conversa seguinte ainda convida.
+    const late = cafe();
+    late.state.business = 'inaugurated';
+    late.session.noteFriendChat('npc.gabi');
+    late.state.business = 'soft_open';
+    late.session.noteFriendChat('npc.gabi');
+    expect(late.state.openingPrep?.invited).toEqual(['npc.gabi']);
+  });
+
   it('convidar: conversar com amigos durante os preparativos conta (cada um uma vez)', () => {
     const { session, state } = cafe();
     session.noteFriendChat('npc.gabi');

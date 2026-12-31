@@ -5,13 +5,15 @@ import Phaser from 'phaser';
 import { ySortDepth } from '../core/map';
 import type { WalkCat } from '../core/neighborWalks';
 import type { NpcDef } from '../core/script';
-import { catAnim, catScale, catTexture, catWalkKey } from './entities/Cat';
+import { catAnim, catScale, CatSprite, catTexture, catWalkKey } from './entities/Cat';
 import { NpcSprite, npcTexture } from './entities/Npc';
 
 /** Distância (px do mundo) entre o líder e o primeiro gato, e entre um gato e o próximo. */
 const GAP = 22;
 /** Pontos do rastro guardados (o bastante para a fila inteira). */
 const TRAIL_MAX = 400;
+/** Só senta depois deste tempo sem sair do lugar (numa tela rápida, o passo de um quadro é quase nada). */
+const SIT_AFTER_MS = 160;
 
 export class WalkFollowers {
   /** Na ordem da fila: os acompanhantes (NPCs) primeiro, depois os gatos. */
@@ -35,6 +37,7 @@ export class WalkFollowers {
     cats.forEach((c) => {
       const i = this.sprites.length;
       if (!scene.textures.exists(catTexture(c.variant))) return;
+      CatSprite.createAnimations(scene, c.variant);
       const s = scene.add.sprite(leader.x - (i + 1) * GAP, leader.y, catTexture(c.variant), 0).setOrigin(0.5, 28 / 32);
       s.setScale(catScale(c.variant));
       s.setData('variant', c.variant);
@@ -56,11 +59,13 @@ export class WalkFollowers {
       const want = this.pointBehind((i + 1) * GAP);
       const dx = want.x - s.x;
       const dy = want.y - s.y;
-      const moving = Math.hypot(dx, dy) > 0.6;
+      const step = Math.hypot(dx, dy) > 0.6;
+      if (step) s.setData('movedAt', this.scene.time.now);
+      const moving = this.scene.time.now - ((s.getData('movedAt') as number | undefined) ?? -Infinity) < SIT_AFTER_MS;
       const variant = s.getData('variant') as string | undefined;
       const npc = s.getData('npc') as string | undefined;
       const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-      if (moving) s.setPosition(s.x + dx * 0.35, s.y + dy * 0.35);
+      if (step) s.setPosition(s.x + dx * 0.35, s.y + dy * 0.35);
       if (npc) {
         const key = npcTexture(npc);
         if (moving) s.play(`${key}-walk_${dir}`, true);

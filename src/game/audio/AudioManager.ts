@@ -4,6 +4,7 @@
 // Faixa sem arquivo (data/audio.json: file null) funciona igual, só não toca nada.
 import Phaser from 'phaser';
 import audioJson from '../../../data/audio.json';
+import type { Heard } from '../../core/hearing';
 import { effectiveVolume, type Settings } from '../../core/settings';
 
 type Channel = 'music' | 'ambient';
@@ -37,7 +38,8 @@ interface AudioData {
   ambient: Record<string, TrackDef>;
   sfx: Record<string, TrackDef>;
   scenes: Record<string, { day: SceneTracks; night?: SceneTracks; busyAmbient?: string; overrides?: SceneOverride[] }>;
-  events: { event: string; sfx?: string; jingle?: string }[];
+  /** heard: de onde o efeito se ouve e com que volume (sem ele, igual em qualquer lugar). */
+  events: { event: string; sfx?: string; jingle?: string; heard?: Record<string, Heard> }[];
   loops: Record<string, string>;
 }
 export const audioData = audioJson as unknown as AudioData;
@@ -235,9 +237,10 @@ export class AudioManager {
   }
 
   /** Efeito curto (moeda, sino, miado...). */
-  sfx(id: string, opts: { rate?: number } = {}): void {
+  sfx(id: string, opts: { rate?: number; gain?: number } = {}): void {
+    if (opts.gain === 0) return;
     // rate: mais rápido = mais agudo (a dica "quente" da caça ao filhote).
-    if (this.canPlay('sfx', id)) this.game.sound.play(trackKey('sfx', id), { volume: this.volume('sfx', id), rate: opts.rate ?? 1 });
+    if (this.canPlay('sfx', id)) this.game.sound.play(trackKey('sfx', id), { volume: this.volume('sfx', id) * (opts.gain ?? 1), rate: opts.rate ?? 1 });
   }
 
   /** Jingle (uma vez, por cima da música). */

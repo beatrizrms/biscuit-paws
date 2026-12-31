@@ -86,7 +86,9 @@ cat-cafe-game/
 | `job.progress` | ela fez um ponto de um pedido | `jobId, pointId` |
 | `job.completed` | pedido concluído e pago | `jobId, reward` |
 | `cat.fed` | um gato comeu da tigela | `catId, itemId, bowlUid` |
-| `customer.arrived` | cliente entrou (na fila: `recipeId` null) | `customerId, recipeId` |
+| `goal.step_done` / `goal.completed` | um passo de meta foi riscado / a meta inteira foi cumprida (som) | `beatId, step` / `beatId` |
+| `customer.entered` | cliente passou pela porta (uma vez por cliente; toca o sino) | `customerId` |
+| `customer.arrived` | cliente na fila (`recipeId` null) ou já no lugar, com o pedido | `customerId, recipeId` |
 | `customer.served` | pedido entregue: o cliente paga (e gorjeta, se satisfeito) | `customerId, recipeId, price, tip, quality` |
 | `sink.changed` | louça entrou na pia ou começou a lavagem | `load` |
 | `sink.paused` | a lavagem na pia pausou (ela saiu da frente da pia) ou voltou a andar | `paused` |

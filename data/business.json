@@ -54,7 +54,8 @@
         "npc.jacque": "Vou demais! Se der, levo a Sabrina pra conhecer os gatinhos."
       },
       "yesDefault": "Que legal! Pode contar comigo.",
-      "hintEnd": "Chama também!",
+      "hintEnd": "Amanhã, chama também!",
+      "wait": "Hoje eu já convidei uma pessoa. Amanhã converso com {name} de novo e faço o convite.",
       "whereabouts": {
         "npc.gabi": "A Gabi almoça na praça com o Joca, entre o meio-dia e as duas da tarde.",
         "npc.neusa": "A Dona Neusa passa pela rua de manhã, entre as oito e meia e as dez e meia, voltando da padaria.",

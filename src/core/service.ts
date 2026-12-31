@@ -1057,6 +1057,7 @@ export class CafeService {
       wantsPremium: rng.chance(pref.premiumLoverChance),
     };
     sv.customers.push(c);
+    this.h.bus.emit('customer.entered', { customerId: c.id });
     if (rush) this.h.rushSpawned?.();
     if (spot) this.seat(c, spot);
     else this.h.bus.emit('customer.arrived', { customerId: c.id, recipeId: null });
@@ -1573,13 +1574,15 @@ export class CafeService {
    * Cliente ao alcance esperando, com um pedido pronto na mão: primeiro quem pediu o que ela tem (entre esses, quem espera
    * há mais tempo); senão, qualquer um (dá para entregar o pedido errado: ele aceita, mas a nota cai).
    */
-  customerToServe(feet: readonly Cell[]): Customer | undefined {
+  customerToServe(feet: readonly Cell[], target?: Cell): Customer | undefined {
     const drinks = this.st.hands.filter((i) => i.kind === 'drink' && !this.recipe(i.recipe)?.special);
     if (drinks.length === 0) return undefined;
     // Perto dele ou da mesa dele (do outro lado da mesa também): entregar vence pôr a bebida na mesa.
     // Quem espera há mais tempo primeiro (o prazo da paciência mais perto): com dois pedidos iguais na mesa, leva quem pediu antes.
     const waiting = this.st.service.customers
       .filter((c) => c.stage === 'waiting' && c.recipe && (near(feet, c.spot) || near(feet, c.dishAt)))
+      // Clicou: só o cliente (ou a mesa dele) da célula clicada.
+      .filter((c) => !target || [c.spot, c.dishAt].some((x) => x[0] === target[0] && x[1] === target[1]))
       .sort((a, b) => a.until - b.until);
     return waiting.find((c) => drinks.some((d) => d.kind === 'drink' && d.recipe === c.recipe)) ?? waiting[0];
   }

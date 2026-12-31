@@ -758,7 +758,7 @@ describe('relógio', () => {
     expect(session.state.day).toBe(2);
     expect(session.state.time).toBe(7 * 60);
     expect(session.location()).toBe(content.world.morning.map);
-    expect(session.morningSpawn()).toEqual(content.world.morning.spawn);
+    expect(session.morningSpawn()).toEqual(content.world.bus!.arriveAt);
     const names = events.map((e) => e.name);
     expect(names.indexOf('day.ended')).toBeLessThan(names.indexOf('day.started'));
     expect(events.find((e) => e.name === 'day.started')?.payload).toEqual({ day: 2 });

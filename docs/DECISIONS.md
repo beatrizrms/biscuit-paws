@@ -1876,3 +1876,25 @@ Decisão:
 | 9 dias depois | Plantas altas e penduradas |
 
 - O que a pessoa já comprou continua com ela. Num jogo em andamento, o que ainda não chegou na etapa sai da loja e volta no dia certo.
+
+## 372. A Jacque no horário certo, gatos andando e o convite que falta (31/12/2026)
+
+- **Horário:** cada amigo atravessava a rua uma vez por dia, em uns 20 segundos, e sumia. Nos preparativos da inauguração, quem falta convidar agora vai e volta durante todo o horário da pista, até a conversa (`session.walksAgain`).
+- **Gatos dela:** deslizavam sentados de frente porque o passeio não criava as animações deles. Agora andam de lado e sentam quando ela para (`WalkFollowers.ts`).
+- **Convite:** continua um por dia, mas a pista mandava falar com outra pessoa no mesmo dia, e a conversa saía sem convite e sem explicação. A pista diz "Amanhã, chama também!", e, se o convite de hoje já foi, ela pensa que fica para amanhã (`invite.wait`). O convite também não depende mais de ser a primeira conversa do dia.
+
+## 373. Chega sempre de ônibus e sino da porta do café (31/12/2026)
+
+- **Chegada:** quem não dorme no café chega de ônibus toda manhã, no ponto, seja como for que o dia anterior acabou (porta do café, ônibus ou hora-limite). Só com a cama no porão ela acorda lá dentro (`session.endDay`, `busArrival`; sai a marca `bus.rode_home`). As cenas da manhã esperam o ônibus ir embora.
+- **Sino:** toca uma vez por cliente, ao passar pela porta (evento novo `customer.entered`; antes repetia quando a pessoa saía da fila e sentava).
+- **Distância:** `heard`, na regra do som em `data/audio.json`: inteiro no café; na rua, 65% na porta e caindo até sumir a 20 células, ainda audível na loja de móveis e no mercado; dentro do mercado, 25%; nos outros mapas, não se ouve (`src/core/hearing.ts`).
+
+## 374. Som de meta cumprida (31/12/2026)
+
+- **Som:** cada passo riscado de uma meta toca o som curto de conquista (`goal.step_done`, `sfx success`). O último passo fecha a meta e toca a musiquinha que já existia, agora só para marcos com meta visível (`goal.completed`). Um passo que se desfaz e refaz não toca de novo, e carregar o jogo também não.
+- **Plantas:** a meta conta só as plantas colocadas no café (`placedTag`); comprar, receber ou pegar a caixa não risca. Teste novo trava essa regra.
+
+## 375. Entregar ao cliente sentado sem "lugar ocupado" (31/12/2026)
+
+- Apertar de novo logo depois de entregar tentava sentar na cadeira do cliente. Agora a cadeira com cliente não entra na escolha do botão de usar (`session.seatNear`); clicando nela, a explicação continua.
+- Clicar no cliente, ou na mesa dele, com o pedido na mão entrega (antes só o botão entregava).

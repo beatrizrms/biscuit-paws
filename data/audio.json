@@ -134,7 +134,7 @@
         "assets/audio/sfx/sfx_door_bell.mp3"
       ],
       "loop": false,
-      "gain": 0.6
+      "gain": 0.85
     },
     "new_order": {
       "file": [
@@ -377,8 +377,9 @@
   },
   "events": [
     {
-      "event": "customer.arrived",
-      "sfx": "door_bell"
+      "event": "customer.entered",
+      "sfx": "door_bell",
+      "heard": { "map.cafe_main": 1, "map.market": 0.25, "map.street": { "at": [17, 8], "gain": 0.65, "silentAt": 20 } }
     },
     {
       "event": "customer.served",
@@ -421,7 +422,11 @@
       "sfx": "success"
     },
     {
-      "event": "story.beat_completed",
+      "event": "goal.step_done",
+      "sfx": "success"
+    },
+    {
+      "event": "goal.completed",
       "jingle": "success"
     },
     {
