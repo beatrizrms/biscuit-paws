@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { interactionsNear, reachableCells, resolveMap, solidRects, validateMap, type Cell, type MapData } from '../../src/core/map';
+import { mapInSeason } from '../../src/core/calendar';
+import { openSpot } from '../../src/core/openSpot';
+import { rawContent } from './content';
+import { interactionsNear, reachableCells, resolveMap, solidGrid, solidRects, validateMap, type Cell, type MapData } from '../../src/core/map';
 import { frameOf, getTile } from '../../src/core/tiles';
 import { variantAt } from '../../src/core/map';
 import { loadContent } from './content';
@@ -113,6 +116,9 @@ describe('resolveMap', () => {
   });
 });
 
+/** Superfícies para pintar: só o café tem. */
+const surfaces: MapData['surfaces'] = [{ id: 'surface.x', kind: 'floor', legend: 'M', name: 'x' } as NonNullable<MapData['surfaces']>[number]];
+
 describe('validateMap', () => {
   it('acusa linha com comprimento errado e letra fora da legenda', () => {
     const map = tinyMap();
@@ -129,15 +135,17 @@ describe('validateMap', () => {
   });
 
   it('acusa objetos sobrepostos e ids repetidos', () => {
-    const errors = validateMap(
-      tinyMap([
-        { id: 'obj.a', tile: 'sofa', at: [0, 2] },
-        { id: 'obj.a', tile: 'table_round', at: [1, 2] },
-      ]),
-      catalog,
-    ).join('\n');
-    expect(errors).toMatch(/repetido/);
-    expect(errors).toMatch(/se sobrepõe/);
+    const map = tinyMap([
+      { id: 'obj.a', tile: 'sofa', at: [0, 2] },
+      { id: 'obj.a', tile: 'table_round', at: [1, 2] },
+    ]);
+    const cafe = validateMap({ ...map, surfaces }, catalog).join('\n');
+    expect(cafe).toMatch(/repetido/);
+    expect(cafe).toMatch(/se sobrepõe/);
+    // Fora do café, uma peça pode ficar por cima da outra; só não a mesma duas vezes no mesmo ponto.
+    expect(validateMap(map, catalog).join()).not.toMatch(/se sobrepõe/);
+    const twice = tinyMap([{ id: 'obj.a', tile: 'sofa', at: [0, 2] }, { id: 'obj.b', tile: 'sofa', at: [0, 2] }]);
+    expect(validateMap(twice, catalog).join()).toMatch(/peça igual no mesmo ponto/);
   });
 
   it('permite tapete (piso) embaixo de móvel (objeto)', () => {
@@ -158,7 +166,10 @@ describe('validateMap', () => {
 
   it('acusa spawn em célula sólida', () => {
     const map = tinyMap([{ id: 'obj.pot', tile: 'plant_pot', at: [0, 3] }]);
-    expect(validateMap(map, catalog).join()).toMatch(/spawn .* sólida/);
+    expect(validateMap({ ...map, surfaces }, catalog).join()).toMatch(/spawn .* sólida/);
+    // Fora do café, ela começa ao lado da peça; na parede, não dá.
+    expect(validateMap(map, catalog)).toEqual([]);
+    expect(validateMap({ ...map, spawn: { player: [1, 0] } }, catalog).join()).toMatch(/spawn .* sólida/);
   });
 
   it('acusa tile de camada errada na grade', () => {
@@ -203,20 +214,20 @@ describe('reachableCells', () => {
 });
 
 describe('rua: a frente do café fica livre', () => {
-  it('em nenhuma estação um objeto cobre o lugar dos pacotes da entrega, o lugar do Tião na fachada nem a chegada na rua', () => {
+  it('em todas as estações há lugar livre para os pacotes da entrega, o Tião na fachada e a chegada na rua', () => {
     const street = JSON.parse(readFileSync('data/maps/street.json', 'utf8')) as MapData;
     const delivery = JSON.parse(readFileSync('data/delivery.json', 'utf8')) as { door: { at: [number, number] } };
     const finishes = JSON.parse(readFileSync('data/finishes.json', 'utf8')) as { construction: { repairs: { outside: { site: { at: [number, number] } } } } };
     const keep = [delivery.door.at, finishes.construction.repairs.outside.site.at, street.spawn.player];
-    // Os objetos da rua são os mesmos o ano todo (a estação só troca a arte e tira os de inverno): basta olhar o mapa.
-    for (const o of street.objects) {
-      const def = getTile(catalog, o.tile);
-      if (def.layer === 'wall') continue; // fachadas
-      for (let dy = 0; dy < def.h; dy++) {
-        for (let dx = 0; dx < def.w; dx++) {
-          const [c, r] = [o.at[0] + dx, o.at[1] + dy];
-          expect(keep.some(([kc, kr]) => kc === c && kr === r), `${o.id} cobre (${c},${r})`).toBe(false);
-        }
+    // A rua é arrumada no editor de cena: com uma peça ali, quem usa o lugar fica no livre mais perto.
+    const raw = rawContent();
+    for (const season of raw.seasons.order) {
+      const map = mapInSeason(raw.seasons, street, season, (n) => !!catalog.tiles[n]);
+      const solid = solidGrid(map, catalog);
+      for (const at of keep) {
+        const [c, r] = openSpot(map, catalog, at);
+        expect(solid[r]![c], `${season}: (${at.join()}) -> (${c},${r})`).toBe(false);
+        expect(Math.max(Math.abs(c - at[0]), Math.abs(r - at[1]))).toBeLessThanOrEqual(2);
       }
     }
   });

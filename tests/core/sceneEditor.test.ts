@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mapInSeason, validateMapSeasons } from '../../src/core/calendar';
 import { validateContent } from '../../src/core/content';
-import { layoutMap, resolveMap, solidBoxes, type MapData } from '../../src/core/map';
+import { openSpot, settle } from '../../src/core/openSpot';
+import { layoutMap, resolveMap, solidBoxes, solidGrid, validateMap, type MapData } from '../../src/core/map';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
 import { signsOnSheets, signSize, validateSigns } from '../../src/core/signs';
@@ -65,8 +66,8 @@ describe('peças por estação', () => {
   it('duas peças na mesma célula valem em estações diferentes, e não na mesma', () => {
     const tile = 'prop_banco';
     const cell = at(base, 'obj.bench')!;
-    const other = addPiece(base, { id: 'obj.street_x_1', tile, at: cell, seasons: ['summer'] });
-    expect(sceneErrors(raw, street, other).join()).toMatch(/sobrepõe.*Verão/);
+    const other = addPiece(base, { id: 'obj.street_x_1', tile, at: cell, nudge: fineOf('obj.bench'), seasons: ['summer'] });
+    expect(sceneErrors(raw, street, other).join()).toMatch(/peça igual no mesmo ponto.*Verão/);
     expect(sceneErrors(raw, street, removePiece(other, 'obj.bench', { season: 'summer' }, S.order))).toEqual([]);
   });
 
@@ -80,17 +81,46 @@ describe('peças por estação', () => {
     expect(validateScenes(cafe).join()).toMatch(/o café não troca/);
   });
 
-  it('peça no lugar de um enfeite de encontro ou de um pedido é erro (o jogo pararia naquele dia)', () => {
+  it('peça no lugar de um pedido pode: o monte de neve vai para o lado', () => {
     const point = raw.jobs.points.find((p) => p.map === 'map.street' && p.marker)!;
     const doc = addPiece(base, { id: 'obj.street_x_2', tile: 'prop_vaso_planta', at: point.at });
     const maps = raw.maps.map((m) => (m.id === 'map.street' ? { ...m, ...doc } : m));
-    expect(validateScenes({ ...raw, maps }).join()).toMatch(/lugar usado por um pedido da vila/);
-    expect(validateScenes(raw)).toEqual([]);
+    expect(validateScenes({ ...raw, maps })).toEqual([]);
+    const map = inSeason(doc, 'winter');
+    const [marker] = settle(map, raw.catalog, [{ id: 'm', tile: point.marker!, at: point.at }]);
+    expect(marker!.at).not.toEqual(point.at);
+    expect(Math.max(Math.abs(marker!.at[0] - point.at[0]), Math.abs(marker!.at[1] - point.at[1]))).toBeLessThanOrEqual(3);
+    expect(validateMap({ ...map, objects: [...map.objects, marker!] }, raw.catalog)).toEqual([]);
   });
 });
 
 describe('avisos do caminho', () => {
-  it('peça na frente da porta, no caminho dos vizinhos ou em volta do ponto', () => {
+  it('floreira e árvore na calçada por onde os vizinhos passam: sem aviso, e quem é posto ali fica ao lado', () => {
+    const empty: SceneDoc = { ...base, objects: base.objects.filter((o) => raw.catalog.tiles[o.tile]!.layer === 'wall'), lights: [], interactions: [] };
+    let doc = addPiece(empty, { id: 'obj.street_x_4', tile: 'prop_planta_canteiro_flores', at: [10, 8], nudge: [16, 0] });
+    doc = addPiece(doc, { id: 'obj.street_x_5', tile: 'prop_arvore_rua_copada', at: [11, 3] });
+    expect(newWarnings(raw, street, doc, empty)).toEqual([]);
+    const map = inSeason(doc, 'winter');
+    const solid = solidGrid(map, raw.catalog);
+    expect(solid[9]![10]).toBe(true);
+    for (const at of [[10, 9], [11, 9], [13, 9]] as [number, number][]) {
+      const [c, r] = openSpot(map, raw.catalog, at);
+      expect(solid[r]![c]).toBe(false);
+    }
+    expect(openSpot(map, raw.catalog, [10, 9])).toEqual([10, 10]);
+    expect(openSpot(map, raw.catalog, [10, 9], [[10, 10]])).not.toEqual([10, 10]);
+    // Lugar livre, porta e parede: como estão.
+    for (const at of [[20, 9], [17, 8], [2, 3]] as [number, number][]) expect(openSpot(map, raw.catalog, at)).toEqual(at);
+  });
+
+  it('calçada fechada de um lado ao outro avisa, com a peça', () => {
+    let doc = base;
+    for (const r of [8, 9, 10, 11]) doc = addPiece(doc, { id: `obj.street_x_w${r}`, tile: 'yard_vaso_arvore_a', at: [10, r + 1 - raw.catalog.tiles.yard_vaso_arvore_a!.h] });
+    const w = newWarnings(raw, street, doc, base).find((x) => x.key === 'walk');
+    expect(w?.piece).toMatch(/^obj\.street_x_w/);
+  });
+
+  it('peça na frente da porta', () => {
     const door = streetMap.doors!.find((d) => d.id === 'door.market')!;
     const doc = addPiece(base, { id: 'obj.street_x_3', tile: 'prop_vaso_planta', at: door.at, seasons: ['autumn'] });
     const warnings = newWarnings(raw, street, doc, base);
@@ -175,14 +205,14 @@ describe('o editor mostra o que o jogo mostra', () => {
 });
 
 describe('o que impede de salvar aparece durante a edição', () => {
-  it('peça no lugar da neve de um pedido da vila', () => {
+  it('peça no lugar da neve de um pedido da vila não impede (a neve vai para o lado)', () => {
     const street = SCENES.find((s) => s.map === 'map.street')!;
     const doc = sceneDoc(raw, street);
     expect(sceneErrors(raw, street, doc)).toEqual([]);
     // Só o poste e o que está na parede: nenhuma outra peça para se sobrepor a ele.
     const wall = (t: string) => raw.catalog.tiles[t]!.layer === 'wall';
     const lamp = { ...doc, lights: [], objects: doc.objects.flatMap((o) => (o.id === 'obj.lamp_1' ? [{ ...o, at: [7, 6] as [number, number] }] : wall(o.tile) || doc.interactions.some((i) => i.of === o.id) ? [o] : [])) };
-    expect(sceneErrors(raw, street, lamp).join()).toContain('pt.snow_1');
+    expect(sceneErrors(raw, street, lamp).join()).not.toContain('pt.snow_1');
   });
 });
 
@@ -322,10 +352,11 @@ describe('salvar no JSON', () => {
     expect(validateContent({ ...raw, maps: raw.maps.map((m) => (m.id === saved.id ? saved : m)) })).toEqual([]);
   });
 
-  it('recusa sobreposição, cena desconhecida, arquivo mudado e campo que não é da peça', () => {
+  it('recusa peça repetida no mesmo ponto, cena desconhecida, arquivo mudado e campo que não é da peça', () => {
     const { files, pack, store } = memory();
     const original = store.get('data/maps/street.json');
-    const over = movePiece(base, 'obj.bench', at(base, 'obj.lamp_1')!, { all: true });
+    const bench = base.objects.find((o) => o.id === 'obj.bench')!;
+    const over = addPiece(base, { ...bench, id: 'obj.street_x_6' });
     expect(save([pack('street', over)], files, raw).ok).toBe(false);
     expect(save([{ ...pack('street', base), id: '../package' }], files, raw).ok).toBe(false);
     expect(save([{ ...pack('street', base), hash: 'velho' }], files, raw)).toMatchObject({ ok: false, conflict: ['Rua'] });
@@ -429,7 +460,7 @@ describe('chão e paredes', () => {
     expect(bad.ok).toBe(false);
     const door = streetMap.doors![0]!.at;
     const wall = { tile: 'wall_brick', name: '' };
-    const around = cellsBetween([door[0] - 1, door[1] + 1], [door[0] + 1, door[1] + 2], true);
+    const around = cellsBetween([door[0] - 1, door[1]], [door[0] + 1, door[1] + 2], true);
     const closed = paintGround(raw, street, base, around, wall, false);
     expect(sceneErrors(raw, street, closed).length + newWarnings(raw, street, closed, base).length).toBeGreaterThan(0);
   });

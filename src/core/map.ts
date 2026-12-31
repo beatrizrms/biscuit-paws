@@ -335,6 +335,10 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
   const ids = new Set<string>();
   const occupied = new Map<string, string>(); // "layer:c,r" -> id
   const wallSolid = baseSolidGrid(map, catalog);
+  // Só no café (o mapa com superfícies para pintar) dois móveis não dividem a célula: lá quem põe e tira é a jogadora.
+  // Nas outras cenas, arrumadas no editor, uma peça pode ficar na frente ou por cima da outra; só não repetida no mesmo ponto.
+  const strict = !!map.surfaces?.length;
+  const placed = new Set<string>();
   for (const obj of map.objects) {
     if (ids.has(obj.id)) err(`objeto "${obj.id}" repetido`);
     ids.add(obj.id);
@@ -349,7 +353,10 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
       continue;
     }
     // Copa larga (base): passa por cima do que estiver embaixo dela; só o pé ocupa o lugar.
-    for (const [c, r] of def.base ? footprintOf(obj.at, def) : cellsOf(obj.at, def)) {
+    const same = `${obj.tile}:${obj.at.join()}:${obj.nudge?.join() ?? '0,0'}:${obj.lift ?? 0}`;
+    if (!strict && placed.has(same)) err(`objeto "${obj.id}": já tem uma peça igual no mesmo ponto`);
+    placed.add(same);
+    for (const [c, r] of !strict ? [] : def.base ? footprintOf(obj.at, def) : cellsOf(obj.at, def)) {
       // Quem está em cima de outro móvel (lift: cafeteira no balcão) divide a célula com ele.
       const key = `${obj.lift ? 'top' : def.layer}:${c},${r}`;
       const other = occupied.get(key);
@@ -411,7 +418,8 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
   // Ponto de partida
   const [sc, sr] = map.spawn?.player ?? [-1, -1];
   if (!inBounds(sc, sr)) err(`spawn (${sc},${sr}) fora do mapa`);
-  else if (errors.length === 0 && solidGrid(map, catalog)[sr]?.[sc]) err(`spawn (${sc},${sr}) está numa célula sólida`);
+  // Fora do café, com uma peça solta ali ela começa ao lado (openSpot.ts).
+  else if (errors.length === 0 && (strict ? solidGrid(map, catalog) : wallSolid)[sr]?.[sc]) err(`spawn (${sc},${sr}) está numa célula sólida`);
 
   return errors;
 }

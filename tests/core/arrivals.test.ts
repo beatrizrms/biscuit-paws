@@ -534,7 +534,7 @@ describe('gato carteiro (etapa f)', () => {
     expect(feedPoint()).toBeUndefined(); // meio-dia: ainda não é a hora dele
     for (let day = 0; day < 3; day++) {
       state.time = 17 * 60;
-      expect(feedPoint()?.at).toEqual(route[day]); // cada dia uma célula mais perto
+      expect(feedPoint()?.at).toEqual(session.openSpot('map.street', route[day]!)); // cada dia uma célula mais perto
       expect(session.doJobPoint('arrival:arr.mail_cat:feed')).toEqual({ ok: false, reason: 'missing_item' }); // sem ração
       state.inventory['item.cat_food_basic'] = 1;
       expect(session.doJobPoint('arrival:arr.mail_cat:feed')).toEqual({ ok: true });

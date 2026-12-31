@@ -112,8 +112,8 @@ describe('acabamento das cenas ao ar livre', () => {
       expect(validateMap(map, catalog), n).toEqual([]);
       const changed = solidGrid(map, catalog).flatMap((line, r) => line.flatMap((v, c) => (v !== before[r]![c] ? [`${c},${r}`] : [])));
       expect(changed, n).toEqual(['7,8']);
-      // Em cima do poste, não.
-      expect(validateMap({ ...map, objects: [...street.objects, { id: 'obj.t', tile: n, at: [13 - foot, 2] }] }, catalog).join()).toContain('obj.t_lamp');
+      // No café, em cima de outra peça, não.
+      expect(validateMap({ ...map, surfaces: content.map.surfaces, objects: [...street.objects, { id: 'obj.t', tile: n, at: [13 - foot, 2] }] }, catalog).join()).toContain('obj.t_lamp');
     }
   });
 

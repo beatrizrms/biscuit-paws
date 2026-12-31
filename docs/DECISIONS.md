@@ -1739,3 +1739,11 @@ Consequência (entrou no main em 30/12/2026, com o contorno da cor da peça nos 
 - As árvores de rua e as altas não passavam pela regra. As de rua também ganharam tronco marrom mais claro e sombra da copa verde: eram quase pretos, e o contorno saía preto junto.
 - As árvores do jardim e da praça ainda tinham contorno marrom em volta da copa verde: a regra só clareava. Nas copas (`SELF_OUTLINE_LEAFY`), o marrom agora vira o tom da folhagem; tronco e vaso seguem como antes.
 - As plantas pequenas (`prop_planta_*`) ficam de fora: já têm contorno na cor delas, e a regra acinzentava os caules finos.
+
+## 354. A peça fica onde ela pôs; quem usa o lugar é que desvia (30/12/2026)
+
+- Pedido dela: o editor de cena não proíbe mais peças na calçada, e se ali houver cena com NPC, o jogo muda o lugar do NPC.
+- **Quem desvia** (`src/core/openSpot.ts`): com uma peça solta e sólida em cima do lugar, vale o quadro livre mais perto, de preferência para baixo. Serve para as pessoas das cenas, os vizinhos parados e os que passeiam, o Tião na fachada, os gatos que aparecem, a entregadora e as caixas do correio, os montes de neve dos pedidos, os enfeites de festa e a chegada da personagem. Sem peça em cima, tudo fica nos lugares de sempre.
+- Fora do café, uma peça pode ficar na frente ou por cima de outra; só não a mesma peça duas vezes no mesmo ponto. No café, onde os móveis são da jogadora, a regra antiga continua.
+- **O que ainda avisa:** peça na frente de uma porta, ponto de interação sem lugar para chegar perto e peças que fecham a rua de um lado ao outro. Dá para salvar mesmo assim. O aviso diz o nome da peça, e o clique a seleciona e leva até ela.
+- **O que ainda impede:** peça que deixa um pedido da vila sem caminho a pé.

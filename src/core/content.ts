@@ -16,6 +16,7 @@ import { validatePhoto, type PhotoData, type PhotoParams } from './photo';
 import { cutsceneTexts, validateCutscenes, type CutsceneDef, type CutscenesData } from './cutscene';
 import { validateScripts, type NpcDef, type NpcsData, type NpcTalkDef, type ScriptsData, type ScriptStep } from './script';
 import { validateSigns } from './signs';
+import { openSpot } from './openSpot';
 import { reachableCells, solidGrid, type Cell, type MapData, type SurfaceDef, type SurfaceKind } from './map';
 import { validateDayNight, type DayNightConfig } from './time';
 import { validateLights } from './lights';
@@ -875,13 +876,16 @@ export function validateContent(raw: RawContent): string[] {
     if (!m) continue;
     // Portas que levam a outro ponto do próprio mapa (salão -> jardim) também contam como caminho.
     const jumps = (m.doors ?? []).filter((d) => d.to === m.id).map((d) => ({ from: d.at, to: d.spawn }));
-    const [c, r] = p.at;
-    // Em todas as estações: as peças fixas podem mudar de lugar (seasonAt).
+    // Em todas as estações: as peças fixas podem mudar de lugar (seasonAt). Fora do café, a personagem e o que o
+    // pedido põe no chão (marker) saem de baixo de uma peça da cena.
     const near = (season: string) => {
-      const reach = reachableCells(solidGrid(mapInSeason(raw.seasons, m, season, (t) => !!raw.catalog.tiles[t]), raw.catalog), m.spawn.player, jumps);
+      const now = mapInSeason(raw.seasons, m, season, (t) => !!raw.catalog.tiles[t]);
+      const spot = (at: Cell) => (m.id === raw.world.homeMap ? at : openSpot(now, raw.catalog, at));
+      const [c, r] = p.marker ? spot(p.at) : p.at;
+      const reach = reachableCells(solidGrid(now, raw.catalog), spot(m.spawn.player), jumps);
       return [[c, r], [c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].some(([x, y]) => reach[y!]?.[x!]);
     };
-    if (!raw.seasons.order.every(near)) err(`jobs: ponto "${p.id}" em (${c},${r}) de "${p.map}" não dá para alcançar a pé`);
+    if (!raw.seasons.order.every(near)) err(`jobs: ponto "${p.id}" em (${p.at.join()}) de "${p.map}" não dá para alcançar a pé`);
   }
   if (raw.world.sleepMap !== null && !mapIds.has(raw.world.sleepMap)) err(`world: sleepMap "${raw.world.sleepMap}" não existe`);
   for (const tile of raw.world.playerBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: playerBlockTiles: tile "${tile}" não existe`);

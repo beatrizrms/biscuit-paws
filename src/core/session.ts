@@ -37,6 +37,7 @@ import { load, loadProblem, stationKind, stationsAtDayEnd, type StationKind } fr
 import { startsCold, warmStep } from './cold';
 import { catWellbeing } from './catMood';
 import { findPath } from './path';
+import { openSpot, settle } from './openSpot';
 
 /** Automático com tantos dias ou menos: avisa que está acabando. */
 const PET_LOW_DAYS = 2;
@@ -89,6 +90,7 @@ import { nowAbs, placedCount, type Delivery, type DeliveryStage, type GameState,
 import { activeBeats, currentGoals, markGoalStepsDone, evaluate, isBeatSatisfied, isCleaned, progressOf, type GoalView, type StoryContext } from './story';
 import {
   cellsOf,
+  footprintOf as mapFootprint,
   solidGrid,
   interactionNear,
   interactionsNear,
@@ -331,6 +333,7 @@ export class GameSession {
         return true;
       },
       catPersonality: (id) => this.catDef(id)?.personality ?? '',
+      openSpot: (mapId, at) => this.openSpot(mapId, at),
       guideCats: () => this.shelteredCats().filter((id) => this.state.cats[id]?.provisionalUntil === undefined),
       now: () => nowAbs(this.state),
       weather: () => this.weather(),
@@ -2064,7 +2067,7 @@ export class GameSession {
     const cfg = this.content.delivery;
     const near = (at: Cell) =>
       (!target || (target[0] === at[0] && target[1] === at[1])) && feet.some((f) => Math.max(Math.abs(f[0] - at[0]), Math.abs(f[1] - at[1])) <= 1);
-    if (this.state.location === cfg.door.map && this.deliveriesAt('door') > 0 && near(cfg.door.at)) return 'door';
+    if (this.state.location === cfg.door.map && this.deliveriesAt('door') > 0 && near(this.deliveryDoor())) return 'door';
     if (this.floorBoxNear(feet, target)) return 'inside';
     return undefined;
   }
@@ -2313,7 +2316,9 @@ export class GameSession {
    * no lugar (o marcador não é desenhado: jobMarkers).
    */
   private markerSpot(p: JobPoint): Cell {
-    if (!p.marker || p.map !== this.content.map.id || this.state.placed.length === 0) return p.at;
+    if (!p.marker) return p.at;
+    if (p.map !== this.content.map.id) return this.fixedMap(p.map).markers.get(p.id) ?? p.at;
+    if (this.state.placed.length === 0) return p.at;
     const { tiles } = this.content.catalog;
     const def = tiles[p.marker];
     if (!def) return p.at;
@@ -5250,17 +5255,23 @@ export class GameSession {
       const inSeason = mapInSeason(this.content.seasons, painted, this.season(), (t) => !!this.content.catalog.tiles[t]);
       const builder = this.builderAt(mapId);
       // NPC do mapa com when (a Camila na praça aos sábados de manhã): só quando vale; no encontro da estação, ninguém extra.
-      const here = (inSeason.npcs ?? []).filter((n) => !n.when || (this.holds(n.when) && !this.gatheringAt(mapId)));
+      const here = (inSeason.npcs ?? []).filter((n) => !n.when || (this.holds(n.when) && !this.gatheringAt(mapId)))
+        .map((n, i, all) => {
+          // Uma peça da cena no lugar dele (ou num dos lugares por onde anda): fica ao lado.
+          const spot = (at: Cell) => this.openSpot(mapId, at, all.filter((_, j) => j !== i).map((x) => x.at));
+          return { ...n, at: spot(n.at), ...(n.roam ? { roam: { ...n.roam, spots: n.roam.spots.map((s) => ({ ...s, at: spot(s.at) })) } } : {}) };
+        });
       const npcs = [...here, ...(builder ? [{ npc: this.content.construction.npc, at: builder.at, facing: builder.facing, anim: 'martelando' }] : [])];
-      // Com ele trabalhando, a peça solta da calçada no lugar dele (a árvore de Natal, a lousa) sai de lá; a fachada fica.
       const { tiles } = this.content.catalog;
-      const onHim = (o: MapData['objects'][number]) => !!builder && tiles[o.tile]?.layer === 'object' && cellsOf(o.at, tiles[o.tile]!).some(([c, r]) => c === builder.at[0] && r === builder.at[1]);
       // No encontro da estação, os enfeites dele (a toalha do piquenique, o carrinho de sorvete).
       const decor = (this.gatheringAt(mapId)?.decor ?? []).map((d, i) => ({ id: `gathering_decor_${i}`, tile: d.tile, at: [...d.at] as Cell }));
-      const kept = [...inSeason.objects.filter((o) => !onHim(o)), ...decor, ...this.posterObjects(mapId)];
+      // O que o jogo acrescenta sai de cima das peças da cena, que ela arruma no editor (openSpot.ts).
+      const own = inSeason.objects;
+      const added = settle({ ...inSeason, objects: own }, this.content.catalog, [...this.jobMarkers(mapId), ...decor, ...this.posterObjects(mapId)]);
+      const kept = [...own, ...added];
       const blocked = new Set([inSeason.spawn.player, ...(inSeason.doors ?? []).map((d) => d.at)].map((c) => cellKey(c)));
-      for (const o of kept) { const def = tiles[o.tile]; if (def) for (const cell of cellsOf(o.at, def)) blocked.add(cellKey(cell)); }
-      return this.withSnowCaps({ ...inSeason, npcs, objects: [...kept, ...this.jobMarkers(mapId), ...this.siteMarkerObjects({ ...inSeason, objects: kept }, blocked)] });
+      for (const o of kept) { const def = tiles[o.tile]; if (def) for (const cell of def.base ? mapFootprint(o.at, def) : cellsOf(o.at, def)) blocked.add(cellKey(cell)); }
+      return this.withSnowCaps({ ...inSeason, npcs, objects: [...kept, ...this.siteMarkerObjects({ ...inSeason, objects: kept }, blocked)] });
     }
     const rooms = this.roomsMapParts();
     // Paredes e acabamentos velhos viram os novos quando o reparo interno termina.
@@ -6059,6 +6070,36 @@ export class GameSession {
     return out;
   }
 
+  /**
+   * Um mapa fora do café com todas as peças fixas da estação (também as que ainda não apareceram) e onde fica o marcador
+   * de cada ponto de pedido dele. Guardado: só muda com a estação.
+   */
+  private fixedMap(mapId: string): { map: MapData; markers: ReadonlyMap<string, Cell> } {
+    const id = `${mapId}|${this.season()}`;
+    let got = this.fixedMaps.get(id);
+    if (!got) {
+      const map = mapInSeason(this.content.seasons, this.content.maps[mapId]!, this.season(), (t) => !!this.content.catalog.tiles[t]);
+      const points = Object.values(this.content.jobPoints).filter((p) => p.map === mapId && p.marker);
+      const spots = settle(map, this.content.catalog, points.map((p) => ({ id: p.id, tile: p.marker!, at: p.at })));
+      got = { map, markers: new Map(spots.map((o) => [o.id, o.at])) };
+      this.fixedMaps.set(id, got);
+    }
+    return got;
+  }
+  private readonly fixedMaps = new Map<string, { map: MapData; markers: ReadonlyMap<string, Cell> }>();
+
+  /** Onde as caixas do correio ficam na calçada. */
+  deliveryDoor(): Cell {
+    const { map, at } = this.content.delivery.door;
+    return this.openSpot(map, [at[0], at[1]]);
+  }
+
+  /** O lugar, ou o livre mais perto se uma peça da cena está ali. No café (os móveis são dela), o próprio lugar. */
+  openSpot(mapId: string, at: Cell, busy: readonly Cell[] = []): Cell {
+    if (mapId === this.content.map.id || !this.content.maps[mapId]) return at;
+    return openSpot(this.fixedMap(mapId).map, this.content.catalog, at, busy);
+  }
+
   private jobMarkers(mapId: string): MapData['objects'] {
     // Um móvel dela em cima (sem lugar livre por perto): o ponto continua valendo, só sem desenhar o marcador.
     const { tiles } = this.content.catalog;
@@ -6429,7 +6470,7 @@ export class GameSession {
     if (!spot || (spot.map ?? this.content.map.id) !== mapId) return null;
     // Só no expediente dele (chega às 08:00 e vai embora depois de 8 horas).
     if (!builderOnShift(this.content.construction, this.state.time)) return null;
-    return { at: spot.at, facing: spot.facing };
+    return { at: this.openSpot(mapId, spot.at), facing: spot.facing };
   }
 
   /**

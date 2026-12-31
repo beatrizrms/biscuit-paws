@@ -1,11 +1,14 @@
-// Conferência das cenas: o que as peças fixas de um mapa podem atrapalhar no resto do jogo, em cada estação.
+// Conferência das cenas: o que as peças fixas de um mapa podem atrapalhar no resto do jogo, em cada estação. Quem
+// anda pela cena, aparece nela ou é posto ali desvia da peça (openSpot.ts, path.ts), então não entra aqui.
 // Usado pelo npm run check (o que faria o jogo quebrar) e pelo editor de cena (também o que fica no caminho).
 // Puro: sem Phaser, DOM ou window.
 import { mapInSeason } from './calendar';
 import type { RawContent } from './content';
+import { openSpot, settle } from './openSpot';
+import { findPath } from './path';
 import { footprintOf, reachableCells, solidGrid, validateMap, type Cell, type MapData, type MapObject } from './map';
 
-/** Célula que o jogo usa e que precisa ficar livre: porta, chegada, passeio de vizinho, roteiro... */
+/** Célula que o jogo usa e que precisa ficar livre: a porta, o mini game. */
 export interface UsedCell {
   map: string;
   at: Cell;
@@ -21,6 +24,8 @@ export interface SceneWarning {
   key: string;
   text: string;
   at: Cell;
+  /** A peça que está ali. */
+  piece?: string;
 }
 
 const exists = (raw: RawContent) => (t: string) => !!raw.catalog.tiles[t];
@@ -51,8 +56,8 @@ function extraObjects(raw: RawContent): { map: string; why: string; season?: str
 }
 
 /**
- * Peça fixa onde o jogo põe outra coisa em algum momento: o mapa ficaria inválido naquele dia e o jogo pararia ao
- * entrar nele. Também recusa seasons/seasonAt no mapa do café, que não troca de peças com a estação.
+ * O que o jogo põe por cima do mapa em algum momento (já fora do caminho das peças fixas: settle) deixaria o mapa
+ * inválido naquele dia, e o jogo pararia ao entrar nele. Também recusa seasons/seasonAt no mapa do café, que não troca de peças com a estação.
  */
 export function validateScenes(raw: RawContent): string[] {
   const errors: string[] = [];
@@ -66,7 +71,7 @@ export function validateScenes(raw: RawContent): string[] {
     for (const s of seasons) {
       const m = mapInSeason(raw.seasons, map, s, exists(raw));
       const before = new Set(validateMap(m, raw.catalog));
-      for (const e of validateMap({ ...m, objects: [...m.objects, ...x.objects] }, raw.catalog)) {
+      for (const e of validateMap({ ...m, objects: [...m.objects, ...settle(m, raw.catalog, x.objects)] }, raw.catalog)) {
         if (before.has(e) || found.has(e)) continue;
         found.add(e);
         errors.push(`${e}: lugar usado por ${x.why} (${raw.seasons.names[s] ?? s})`);
@@ -76,37 +81,14 @@ export function validateScenes(raw: RawContent): string[] {
   return errors;
 }
 
-/** Tudo o que precisa de célula livre nos mapas: portas, chegadas, passeios, gatos que aparecem, roteiros, mini games. */
+/** O que precisa daquela célula livre: portas e mini games. */
 export function usedCells(raw: RawContent): UsedCell[] {
   const out: UsedCell[] = [];
   const add = (map: string | undefined, at: readonly number[] | undefined, why: string) => {
     if (map && at && at.length === 2) out.push({ map, at: [at[0]!, at[1]!], why });
   };
-  const nameOf = (id: string) => raw.npcs.npcs.find((n) => n.id === id)?.name ?? id;
   for (const m of raw.maps) {
-    add(m.id, m.spawn.player, 'o ponto de partida');
-    for (const d of m.doors ?? []) {
-      add(m.id, d.at, `a porta ${d.hours?.name ?? d.id}`);
-      add(d.to, d.spawn, `a chegada pela porta ${d.id}`);
-    }
-    for (const n of m.npcs ?? []) for (const at of [n.at, ...(n.roam?.spots ?? []).map((s) => s.at)]) add(m.id, at, `o lugar de ${nameOf(n.npc)}`);
-  }
-  add(raw.world.morning.map, raw.world.morning.spawn, 'a chegada de manhã');
-  add(raw.world.morning.map, raw.world.bus?.arriveAt, 'a chegada de ônibus');
-  add(raw.delivery.door?.map, raw.delivery.door?.at, 'as caixas do correio');
-  for (const w of raw.npcs.walks ?? []) for (const c of walkLine(w.path as Cell[])) add(w.map, c, `o passeio de ${nameOf(w.npc)}`);
-  for (const a of raw.arrivals.arrivals) {
-    const p = a.place as { map?: string; at?: Cell; trail?: Cell[]; route?: Cell[] } | undefined;
-    for (const c of [p?.at, ...(p?.trail ?? []), ...(p?.route ?? [])]) add(p?.map, c, 'um gato que aparece');
-  }
-  const party = new Map((raw.festive.gatherings ?? []).map((g) => [g.partyScript, (g.partyWhen as { location?: string }).location]));
-  for (const [id, script] of Object.entries(raw.scripts.scripts)) {
-    let map = party.get(id);
-    for (const step of script.steps as unknown as Record<string, unknown>[]) {
-      if (typeof step.enter === 'string') map = step.enter;
-      if (typeof step.map === 'string') map = step.map;
-      for (const c of [step.spawn, step.at, step.to, step.playerWalk]) if (Array.isArray(c)) add(map, c as number[], `uma cena da história (${id})`);
-    }
+    for (const d of m.doors ?? []) add(m.id, d.at, `a porta ${d.hours?.name ?? d.id}`);
   }
   for (const g of Object.values(raw.minigames.games) as unknown as { map?: string; start?: Cell; goal?: Cell; catSpawn?: Cell; catAt?: Cell; obstacles?: { path: Cell[] }[] }[]) {
     for (const c of [g.start, g.goal, g.catSpawn, g.catAt, ...(g.obstacles ?? []).flatMap((o) => walkLine(o.path))]) add(g.map, c, 'um mini game');
@@ -150,6 +132,7 @@ export function blockedGrid(map: MapData, catalog: RawContent['catalog']): boole
  */
 export function sceneWarnings(raw: RawContent, map: MapData, cells: readonly UsedCell[] = usedCells(raw)): SceneWarning[] {
   const out: SceneWarning[] = [];
+  const nameOf = (id: string) => raw.npcs.npcs.find((n) => n.id === id)?.name ?? id;
   const jumps = (map.doors ?? []).filter((d) => d.to === map.id).map((d) => ({ from: d.at, to: d.spawn }));
   for (const season of raw.seasons.order) {
     const m = mapInSeason(raw.seasons, map, season, exists(raw));
@@ -158,10 +141,17 @@ export function sceneWarnings(raw: RawContent, map: MapData, cells: readonly Use
     const warn = (key: string, text: string, at: Cell) => {
       if (seen.has(key)) return;
       seen.add(key);
-      out.push({ map: map.id, season, key, text, at });
+      const piece = m.objects.find((o) => raw.catalog.tiles[o.tile]?.solid && footprintOf(o.at, raw.catalog.tiles[o.tile]!).some(([c, r]) => r === at[1] && Math.abs((o.nudge?.[0] ?? 0) / m.tileSize + c - at[0]) < 1))?.id;
+      out.push({ map: map.id, season, key, text, at, ...(piece ? { piece } : {}) });
     };
-    for (const u of cells) if (u.map === map.id && solid[u.at[1]]?.[u.at[0]]) warn(`used:${u.at.join()}:${u.why}`, `Tem uma peça em cima do lugar usado por: ${u.why}`, u.at);
-    const reach = reachableCells(solid, m.spawn.player, jumps);
+    for (const u of cells) if (u.map === map.id && solid[u.at[1]]?.[u.at[0]]) warn(`used:${u.at.join()}:${u.why}`, `tapa ${u.why}`, u.at);
+    // O passeio desvia das peças: só não dá se elas fecharem a passagem de um lado ao outro.
+    for (const w of raw.npcs.walks ?? []) {
+      if (w.map !== map.id) continue;
+      const [from, to] = [openSpot(m, raw.catalog, w.path[0]), openSpot(m, raw.catalog, w.path[1])];
+      if (!findPath(solid, from, to)) warn('walk', `As peças fecham a passagem de um lado ao outro: ${nameOf(w.npc)} não tem por onde passar`, walkLine(w.path as Cell[]).find(([c, r]) => solid[r]?.[c]) ?? from);
+    }
+    const reach = reachableCells(solid, openSpot(m, raw.catalog, m.spawn.player), jumps);
     for (const d of m.doors ?? []) if (!solid[d.at[1]]?.[d.at[0]] && !reach[d.at[1]]?.[d.at[0]]) warn(`door:${d.id}`, `Não dá para chegar a pé na porta ${d.hours?.name ?? d.id}`, d.at);
     for (const i of m.interactions ?? []) {
       const n = i.reach ?? 1;

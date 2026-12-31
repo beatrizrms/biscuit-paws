@@ -35,6 +35,8 @@ export interface ArrivalHost {
   evaluate(condition: unknown): boolean;
   /** Gatos do café que podem guiar (gato_leva): abrigados de vez. */
   guideCats(): string[];
+  /** O lugar, ou o livre mais perto se uma peça da cena está ali. */
+  openSpot?(mapId: string, at: [number, number]): [number, number];
   /** Minuto absoluto agora (dia * 1440 + hora). */
   now(): number;
   /** O clima de hoje como o jogo mostra (sem chuva em dia de evento no quintal); sem isso, o sorteio do dia. */
@@ -92,8 +94,18 @@ export class ArrivalSystem {
   /** A chegada em andamento, com a definição. */
   active(): { def: ArrivalDef; catId: string; condition: string; step: number; leaderId?: string; startedAt: number } | null {
     const a = this.st.active;
-    const def = a ? this.def(a.id) : undefined;
+    const found = a ? this.def(a.id) : undefined;
+    const def = found && this.settled(found);
     return a && def ? { def, catId: a.catId, condition: a.condition, step: a.step, startedAt: a.startedAt ?? this.h.now(), ...(a.leaderId ? { leaderId: a.leaderId } : {}) } : null;
+  }
+
+  /** A chegada com os lugares livres: uma peça da cena em cima de um deles manda o gato para o lado (não no que é em cima do banco: lift). */
+  private settled(def: ArrivalDef): ArrivalDef {
+    const { map, at, trail, route, lift } = def.place;
+    const open = this.h.openSpot;
+    if (!map || lift || !open) return def;
+    const spot = (c: [number, number]) => open(map, c);
+    return { ...def, place: { ...def.place, ...(at ? { at: spot(at) } : {}), ...(trail ? { trail: trail.map(spot) } : {}), ...(route ? { route: route.map(spot) } : {}) } };
   }
 
   /** Pegadas visíveis agora (a neve cobre com o tempo: seguir cedo é mais fácil). */

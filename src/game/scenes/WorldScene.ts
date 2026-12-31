@@ -924,7 +924,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(this.map.background ?? '#2b1d1a');
-    const [col, row] = spawn ?? this.map.spawn;
+    const [col, row] = this.session.openSpot(mapId, spawn ?? this.map.spawn);
     this.placePlayer(col, row);
     this.player.face(facing);
     this.applyCamera();
@@ -2232,7 +2232,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     }
     // As caixas da entrega na porta do café (na rua).
     if (s.parcelsNear(feet) === 'door') {
-      const door = s.content.delivery.door.at;
+      const door = s.deliveryDoor();
       people.push({ cells: [door], tier: E_TIER.parcels, value: plan(this.hintCell(door, 'parcels_door'), () => this.parcelInteract()) });
     }
     // O resto (sujeira, equipamento, gato, pote, janela, ponto de pedido...): uma regra só, em src/core/eTarget.ts. O que
@@ -4687,7 +4687,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       }
     };
     const loc = this.session.location();
-    if (loc === cfg.door.map) stack(cfg.door.at, this.session.boxesAt('door') - this.arriving);
+    if (loc === cfg.door.map) stack(this.session.deliveryDoor(), this.session.boxesAt('door') - this.arriving);
     if (this.session.atHome()) for (const b of this.session.floorBoxes()) stack(b.at, 1);
   }
 
@@ -4727,7 +4727,13 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.vanBusy = true;
     const cfg = this.session.content.delivery;
     const ts = this.map.tileSize;
-    const [dc, dr] = cfg.door.at;
+    const [dc, dr] = this.session.deliveryDoor();
+    const [from, stop] = [this.openSpot([dc + 4, dr + 1]), this.openSpot([dc, dr + 1])];
+    // Pela calçada, desviando das peças.
+    const walk = async (npc: NpcSprite, a: Cell, b: Cell) => {
+      const path = findPath(this.map.solid, a, b);
+      for (const corner of path ? smoothPath(this.map.solid, path) : [b]) if (npc.active) await npc.walkStraight(corner);
+    };
     while (this.vanQueue.length > 0 && this.session.location() === cfg.door.map) {
       this.vanQueue.shift();
       const roadY = this.map.rows * ts - 4;
@@ -4737,11 +4743,11 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.vanObjects.push(van);
       await this.tweenTo(van, stopX, 1600);
       const def = this.session.content.npcs[cfg.carrier]!;
-      const carrier = new NpcSprite(this, def, (dc + 4) * ts + ts / 2, (dr + 2) * ts - 4, ts);
+      const carrier = new NpcSprite(this, def, from[0] * ts + ts / 2, (from[1] + 1) * ts - 4, ts);
       this.vanObjects.push(carrier);
       carrier.setAlpha(0);
       this.tweens.add({ targets: carrier, alpha: 1, duration: 250 });
-      await carrier.walkTo([dc, dr + 1]);
+      await walk(carrier, from, stop);
       carrier.face('up');
       // Deixa todas as caixas que chegaram até agora, uma em cima da outra (uma viagem só).
       while (this.arriving > 0 && carrier.active) {
@@ -4753,7 +4759,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.vanQueue = [];
       carrier.face('down');
       await this.wait(250);
-      await carrier.walkTo([dc + 4, dr + 1]);
+      await walk(carrier, stop, from);
       // Ela entrou no café no meio: o furgão e a entregadora já sumiram (stopVan).
       if (!carrier.active) break;
       await carrier.leave();
@@ -5130,9 +5136,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
 
   // ---------- Roteiros (ScriptStage) ----------
 
-  spawnNpc(npcId: string, [c, r]: Cell, facing: Facing = 'down'): void {
+  spawnNpc(npcId: string, at: Cell, facing: Facing = 'down'): void {
     const def = this.session.content.npcs[npcId];
     if (!def) return;
+    const [c, r] = this.openSpot(at, npcId);
     this.npcs.get(npcId)?.destroy();
     // Num roteiro, a mesma pessoa parada na rua por uma chegada de gato (ex.: a Neusa dando a dica) sai de cena, para não
     // ficar em dobro (no fim do roteiro, a chegada é desenhada de novo).
@@ -5153,9 +5160,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    * NPC andando numa cena: pelas células livres, desviando dos móveis, da personagem e dos outros NPCs (dá a volta
    * em quem estiver no caminho). Sem caminho livre (alguém tapando a porta), anda direto como antes.
    */
-  async npcWalk(npcId: string, to: Cell): Promise<void> {
+  async npcWalk(npcId: string, goal: Cell): Promise<void> {
     const npc = this.npcs.get(npcId);
     if (!npc) return;
+    const to = this.openSpot(goal, npcId);
     const ts = this.map.tileSize;
     const from: Cell = [Math.floor(npc.x / ts), Math.floor(npc.y / ts)];
     const others = [...this.npcs].filter(([id]) => id !== npcId).map(([, n]): Cell => [Math.floor(n.x / ts), Math.floor(n.y / ts)]);
@@ -5179,6 +5187,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       if (!npc.active) return;
       await npc.walkStraight(corner);
     }
+  }
+
+  /** O lugar marcado na cena, ou o livre mais perto se uma peça do mapa está ali (e sem outra pessoa nele). */
+  private openSpot(at: Cell, npcId?: string): Cell {
+    const ts = this.map.tileSize;
+    return this.session.openSpot(this.map.id, at, [...this.npcs].filter(([id]) => id !== npcId).map(([, n]): Cell => [Math.floor(n.x / ts), Math.floor(n.y / ts)]));
   }
 
   /** Uma célula livre perto dela que não está no caminho do NPC (para ela sair da frente), ou null. */
@@ -5247,7 +5261,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     await npc?.leave();
   }
 
-  playerWalk([c, r]: Cell): Promise<void> {
+  playerWalk(to: Cell): Promise<void> {
+    const [c, r] = this.openSpot(to);
     const ts = this.map.tileSize;
     return new Promise((resolve) => (this.autoWalk = { x: c * ts + ts / 2, y: (r + 1) * ts - 8, resolve }));
   }

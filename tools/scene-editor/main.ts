@@ -313,8 +313,6 @@ async function save(force = false): Promise<void> {
 
 /** Troca os IDs das mensagens pelo nome da peça. */
 const readable = (text: string) => text.replace(/^map\.[a-z_]+: /, '')
-  // Lugar reservado para algo que o jogo põe depois: a peça que o jogo põe não está na cena, então quem importa é a outra.
-  .replace(/^.*?("obj\.(?!opening_decor)[^"]+").*? em (\(\d+,\d+\)): lugar usado por (.+?)(?: \(pt\.\w+\))? (\([^()]+\))$/, 'O jogo usa este lugar $4 para $3: tire $1 de $2')
   .replace(/"((?:obj|place)\.[^"]+)"/g, (_, id: string) => {
   const o = [...scenes.values()].flatMap((h) => h.doc.objects).find((x) => x.id === id);
   return o ? `"${nameOf(o)}"` : `"${id}"`;
@@ -430,6 +428,22 @@ function paintOver(map = mapNow()): void {
   }
 }
 
+/** O nome da peça do aviso, na frente do texto. */
+const warnName = (w: SceneWarning) => { const o = w.piece ? piece(w.piece) : undefined; return o ? `${nameOf(o)}: ` : ''; };
+
+/** Escolhe a peça do aviso e rola a cena até ela (ou até a célula `at`). */
+function reveal(id: string | null, at?: Cell): void {
+  selected = (id && piece(id) ? id : null) ?? (at ? null : selected);
+  refresh();
+  const o = piece(selected);
+  const def = o && defOf(o);
+  const [x, y] = o && def ? pixelsNow(o).map((n, i) => n / TS + (i ? def.h : def.w) / 2) as [number, number] : at ?? [0, 0];
+  if (!o && !at) return;
+  const [box, room, f] = [over.getBoundingClientRect(), $('scroll').getBoundingClientRect(), frame()];
+  const k = box.width / f.w;
+  $('scroll').scrollBy({ left: box.left - room.left + (x * TS - f.x) * k - room.width / 2, top: box.top - room.top + (y * TS - f.y) * k - room.height / 2, behavior: 'smooth' });
+}
+
 /** Os problemas em português, um por par de peças: a regra acusa célula por célula. */
 function problems(): { e: string; text: string }[] {
   const out = new Map<string, { e: string; text: string }>();
@@ -520,8 +534,7 @@ function drawSide(): void {
     side.append(el('ul', { className: 'bad-list' }, ...problems().map(({ e, text }) => el('li', {}, el('button', { className: 'link', textContent: text, onclick: () => {
       const s = raw.seasons.order.find((x) => e.endsWith(`(${seasonName(x)})`));
       if (s) season = s;
-      selected = /"((?:obj|place)\.[^"]+)"/.exec(e)?.[1] ?? selected;
-      refresh();
+      reveal(/"((?:obj|place)\.[^"]+)"/.exec(e)?.[1] ?? null);
     } })))));
   }
   if (warnings.length) {
@@ -530,8 +543,12 @@ function drawSide(): void {
     side.append(el('h2', { textContent: 'Avisos' }));
     side.append(el('ul', { className: 'bad-list' }, ...[...groups.values()].map((list) => el('li', {}, el('button', {
       className: 'link',
-      textContent: `${list[0]!.text}${scene.seasonal && list.length < raw.seasons.order.length ? ` (${list.map((w) => seasonName(w.season)).join(', ')})` : ''}`,
-      onclick: () => { if (!list.some((w) => w.season === season)) season = list[0]!.season; refresh(); },
+      textContent: `${warnName(list[0]!)}${list[0]!.text}${scene.seasonal && list.length < raw.seasons.order.length ? ` (${list.map((w) => seasonName(w.season)).join(', ')})` : ''}`,
+      onclick: () => {
+        const w = list.find((x) => x.season === season) ?? list[0]!;
+        season = w.season;
+        reveal(w.piece ?? null, w.at);
+      },
     })))));
     if (askWarnings) side.append(el('button', { className: 'main', textContent: 'Salvar mesmo assim', onclick: () => void save(true) }));
   }
