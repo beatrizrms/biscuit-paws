@@ -74,18 +74,22 @@
     { "id": "obj.vet_cages", "tile": "vet_gaiola_vazia", "at": [7, 1] },
     { "id": "obj.vet_bench_1", "tile": "vet_banco_espera", "at": [16, 2] },
     { "id": "obj.vet_plant_1", "tile": "vet_planta_vaso", "at": [1, 8] },
-    { "id": "obj.vet_plant_2", "tile": "vet_planta_vaso", "at": [18, 3] },
+    { "id": "obj.vet_plant_2", "tile": "vet_planta_vaso", "at": [18, 1] },
     { "id": "obj.vet_reception_desk", "tile": "vet_balcao_recepcao", "at": [12, 4] },
-    { "id": "obj.vet_scale", "tile": "vet_balanca", "at": [16, 4] },
+    { "id": "obj.vet_scale", "tile": "vet_balanca", "at": [15, 5] },
     { "id": "obj.vet_exam_table", "tile": "vet_mesa_exame", "at": [4, 4] },
     { "id": "obj.vet_bath", "tile": "vet_banho", "at": [1, 5] },
     { "id": "obj.vet_cart", "tile": "vet_carrinho_instrumentos", "at": [6, 5] },
     { "id": "obj.vet_bench_side_r", "tile": "vet_banco_lado_dir", "at": [15, 7] },
     { "id": "obj.vet_bench_side_l", "tile": "vet_banco_lado_esq", "at": [18, 7] },
-    { "id": "obj.vet_carrier", "tile": "vet_caixa_transporte", "at": [16, 9] },
+    { "id": "obj.vet_carrier", "tile": "vet_caixa_transporte", "at": [11, 2], "nudge": [0, -16] },
     { "id": "obj.vet_mat", "tile": "vet_tapete_entrada", "at": [4, 10] },
     { "id": "obj.vet_cages_2", "tile": "vet_gaiola_vazia", "at": [9, 1], "flipX": true },
-    { "id": "obj.vet_plant_waiting", "tile": "decor_vaso_folhagem", "at": [17, 9] }
+    { "id": "obj.vet_plant_waiting", "tile": "decor_vaso_folhagem", "at": [18, 9] },
+    { "id": "obj.vet_clinic_cat_condo_myaru55u", "tile": "cat_condo", "at": [14, 1] },
+    { "id": "obj.vet_clinic_vet_banho_myat988x", "tile": "vet_banho", "at": [1, 6], "seasons": ["winter"] },
+    { "id": "obj.vet_clinic_vet_mesa_exame_myatb272", "tile": "vet_mesa_exame", "at": [8, 4] },
+    { "id": "obj.vet_clinic_vet_carrinho_instrumentos_myatb5gb", "tile": "vet_carrinho_instrumentos", "at": [10, 5] }
   ],
   "npcs": [
     {

@@ -88,22 +88,25 @@
     { "id": "obj.lamp_3", "tile": "prop_poste", "at": [25, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
     { "id": "obj.lamp_4", "tile": "prop_poste", "at": [35, 4], "overlay": "snow_prop_poste", "nudge": [0, 16] },
     { "id": "obj.bench", "tile": "prop_banco", "at": [5, 7], "overlay": "snow_prop_banco", "nudge": [16, 0] },
-    { "id": "obj.mailbox", "tile": "prop_caixa_correio", "at": [0, 7], "overlay": "snow_prop_caixa_correio", "nudge": [0, 16] },
-    { "id": "obj.chalkboard", "tile": "prop_lousa_cafe", "at": [16, 7], "overlay": "snow_prop_lousa_cafe", "when": { "all": [{ "business": "inaugurated" }, { "received": "item.cafe_sign" }] } },
-    { "id": "obj.christmas_tree", "tile": "prop_abeto_natal", "at": [22, 7], "overlay": "snow_prop_abeto_natal" },
-    { "id": "obj.bin", "tile": "prop_lixeira", "at": [19, 7], "overlay": "snow_prop_lixeira", "nudge": [0, 16] },
+    { "id": "obj.mailbox", "tile": "prop_caixa_correio", "at": [0, 8], "overlay": "snow_prop_caixa_correio", "nudge": [0, 16] },
+    { "id": "obj.chalkboard", "tile": "prop_lousa_cafe", "at": [15, 6], "overlay": "snow_prop_lousa_cafe", "when": { "all": [{ "business": "inaugurated" }, { "received": "item.cafe_sign" }] }, "nudge": [-16, 16] },
+    { "id": "obj.christmas_tree", "tile": "prop_abeto_natal", "at": [23, 6], "overlay": "snow_prop_abeto_natal", "nudge": [0, 16] },
+    { "id": "obj.bin", "tile": "prop_lixeira", "at": [20, 7], "overlay": "snow_prop_lixeira", "nudge": [0, 16] },
     { "id": "obj.snow_pile_1", "tile": "snow_monte_neve", "at": [2, 9] },
-    { "id": "obj.snow_pile_2", "tile": "snow_monte_neve", "at": [12, 9] },
+    { "id": "obj.snow_pile_2", "tile": "snow_monte_neve", "at": [8, 9], "nudge": [16, 0] },
     { "id": "obj.snow_pile_3", "tile": "snow_monte_neve", "at": [35, 9] },
     { "id": "obj.facade_vet", "tile": "facade_veterinaria", "at": [30, 0], "overlay": "snow_facade_veterinaria" },
     { "id": "obj.facade_alley", "tile": "facade_beco", "at": [36, 0], "overlay": "snow_facade_beco" },
     { "id": "obj.facade_praca", "tile": "facade_praca", "at": [40, 0], "overlay": "snow_facade_praca" },
-    { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [40, 7], "nudge": [0, 16] },
-    { "id": "obj.street_market_caixote_melancias_myangj75", "tile": "market_caixote_melancias", "at": [19, 8], "seasons": ["winter"] },
-    { "id": "obj.street_yard_arvore_myapd9o1", "tile": "yard_arvore", "at": [8, 5], "nudge": [0, 16] },
-    { "id": "obj.street_prop_vaso_planta_myapdsqo", "tile": "prop_vaso_planta", "at": [11, 7], "overlay": "snow_prop_vaso_planta", "seasons": ["winter", "autumn"], "nudge": [16, 16] },
-    { "id": "obj.street_prop_arvore_fina_myapfeli", "tile": "prop_arvore_fina", "at": [29, 5], "nudge": [16, 16] },
-    { "id": "obj.street_prop_arvore_fina_myapfhsj", "tile": "prop_arvore_fina", "at": [20, 5], "nudge": [-16, 16] }
+    { "id": "obj.bus_stop", "tile": "ph_bus_stop", "at": [40, 8] },
+    { "id": "obj.street_prop_arvore_rua_copada_myard5nj", "tile": "prop_arvore_rua_copada", "at": [10, 2] },
+    { "id": "obj.street_prop_arvore_rua_aberta_myarf040", "tile": "prop_arvore_rua_aberta", "at": [37, 1], "nudge": [0, 16] },
+    { "id": "obj.street_prop_enfeite_b_myari44o", "tile": "prop_enfeite_b", "at": [26, 8], "overlay": "snow_prop_enfeite_b", "nudge": [16, -16] },
+    { "id": "obj.street_prop_enfeite_b_myaria95", "tile": "prop_enfeite_b", "at": [27, 8], "overlay": "snow_prop_enfeite_b", "nudge": [0, -16] },
+    { "id": "obj.street_prop_planta_capim_pluma_myaril03", "tile": "prop_planta_capim_pluma", "at": [18, 6], "nudge": [16, 16] },
+    { "id": "obj.street_prop_enfeite_a_myarj7uh", "tile": "prop_enfeite_a", "at": [1, 7], "overlay": "snow_prop_enfeite_a" },
+    { "id": "obj.street_prop_pegadas_myarjf4x", "tile": "prop_pegadas", "at": [3, 11] },
+    { "id": "obj.street_decor_planta_alta_b_myarm2dh", "tile": "decor_planta_alta_b", "at": [32, 6], "nudge": [0, 16] }
   ],
   "signs": [
     { "id": "sign.furniture", "text": "MÓVEIS", "tiles": ["facade_loja_moveis"], "at": [158, 269], "size": 2, "ink": [252, 238, 212], "shadow": [70, 36, 24] },
@@ -119,7 +122,7 @@
     { "id": "int.hours_cafe", "of": "obj.facade_cafe", "at": [18, 6], "reach": 2, "action": { "hours": "door.cafe" } },
     { "id": "int.hours_market", "of": "obj.facade_market", "at": [25, 6], "reach": 2, "action": { "hours": "door.market" } },
     { "id": "int.hours_vet", "of": "obj.facade_vet", "at": [35, 7], "reach": 1, "action": { "hours": "door.vet" } },
-    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [40, 8], "reach": 1, "action": { "bus": true } }
+    { "id": "int.bus_stop", "of": "obj.bus_stop", "at": [40, 9], "reach": 1, "action": { "bus": true } }
   ],
   "doors": [
     {
