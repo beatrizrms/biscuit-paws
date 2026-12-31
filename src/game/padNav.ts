@@ -8,7 +8,7 @@ import { isTextField, openPadKeyboard } from './ui/menu/PadKeyboard';
 const LAYERS = '.panel.catalog, .phone-ui, .hud-goals.open, .confirm-layer';
 /** Os menus (Home, pausa, criar personagem, saves): o destaque é o próprio foco, para o teclado seguir dali. */
 export const MENU_LAYERS = '.menu-home, .menu-layer';
-const BASE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+const BASE = '[data-pad-qty], button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 /** Fechar e voltar: nunca o destaque de quando a janela abre. */
 const CLOSE = '.close, .p-close, .p-back';
 /** Onde o destaque já começa, se der para clicar: o Comprar do caixa do mercado (ShopPanel), o item da mochila (BackpackPanel). */
@@ -40,6 +40,10 @@ function targets(layer: HTMLElement): HTMLElement[] {
   if (only) return [...layer.querySelectorAll<HTMLElement>(only)].filter(visible);
   const out: HTMLElement[] = [];
   for (const el of layer.querySelectorAll<HTMLElement>('*')) {
+    // O − e o + de um item: o destaque fica no item inteiro (data-pad-qty) e os lados mudam a quantidade.
+    if (el.matches('[data-pad-skip]')) continue;
+    const item = el.closest('[data-pad-qty]');
+    if (item && item !== el) continue;
     if (el.matches('[tabindex="-1"]')) continue; // as setinhas do criador: o valor entre elas já troca para os lados
     if (el.matches(BASE)) {
       if (!(el as HTMLButtonElement).disabled && visible(el)) out.push(el);
@@ -85,6 +89,8 @@ class PadNav {
   private current: HTMLElement | null = null;
   /** Onde o destaque estava (a janela redesenha depois de um clique: o novo fica no mesmo lugar). */
   private lastAt: { x: number; y: number } | null = null;
+  /** O item destacado (data-pad-qty): redesenhado com outra quantidade, o destaque volta para ele. */
+  private lastItem: string | null = null;
   private layer: HTMLElement | null = null;
   /** As metas embaixo da explicação de uma palavra-chave: ao fechar, o destaque volta para a palavra. */
   private under: { layer: HTMLElement; at: { x: number; y: number } } | null = null;
@@ -96,6 +102,7 @@ class PadNav {
       this.under = layer?.matches('.g-term') && this.layer && this.lastAt ? { layer: this.layer, at: this.lastAt } : null;
       this.layer = layer;
       this.lastAt = back;
+      this.lastItem = null;
       this.set(null);
     }
     if (!layer) return;
@@ -105,7 +112,8 @@ class PadNav {
     if (this.current && this.current.isConnected && layer.contains(this.current) && visible(this.current)) return;
     const list = targets(layer);
     if (list.length === 0) return this.set(null);
-    this.set(this.lastAt ? this.nearest(list, this.lastAt) : list.find((el) => el.matches(FIRST)) ?? list.find((el) => !el.matches(CLOSE)) ?? list[0]!);
+    const same = this.lastItem !== null ? list.find((el) => el.dataset.padQty === this.lastItem) : undefined;
+    this.set(same ?? (this.lastAt ? this.nearest(list, this.lastAt) : list.find((el) => el.matches(FIRST)) ?? list.find((el) => !el.matches(CLOSE)) ?? list[0]!));
   }
 
   /** Leva o destaque para este elemento (a janela escolheu: o item clicado na mochila põe o destaque nas ações dele). */
@@ -117,6 +125,7 @@ class PadNav {
   move(dir: Dir): void {
     if (!this.layer || !this.current) return;
     if ((dir === 'left' || dir === 'right') && this.sideways(this.current, dir === 'right' ? 1 : -1)) return;
+    if (this.inFlow(this.current) && this.flowMove(dir)) return;
     const at = this.current.getBoundingClientRect();
     const from = center(at);
     const sideways = dir === 'left' || dir === 'right';
@@ -150,15 +159,65 @@ class PadNav {
         if (sc.scrollTop !== before || !best) return;
       }
     }
-    if (best) this.set(best);
+    if (best) this.set(this.inFlow(best) ? this.rowStart(best) : best);
   }
 
-  /** Para os lados, o próprio elemento muda: o volume (controle deslizante) e as opções que giram (data-cycle). */
+  private inFlow(el: HTMLElement): boolean {
+    return el.closest('[data-pad-flow]') !== null;
+  }
+
+  /** Os pontos dos cartões em duas colunas (data-pad-flow), na ordem de leitura; as cores de um item contam como um só. */
+  private flowStops(): HTMLElement[] {
+    return targets(this.layer!).filter((el) => {
+      if (!this.inFlow(el)) return false;
+      const group = el.closest('.swatches');
+      return !group || el === (group.querySelector('.swatch.on') ?? group.querySelector('button'));
+    });
+  }
+
+  /**
+   * Nos cartões do Market os lados mudam a quantidade, então para cima e para baixo passam por todos, na ordem de
+   * leitura. Nas cores (e no Devolver), os lados ficam dentro do mesmo item. false: saiu dos cartões (vale a regra geral).
+   */
+  private flowMove(dir: Dir): boolean {
+    const cur = this.current!;
+    if (dir === 'left' || dir === 'right') {
+      const row = cur.closest('.swatches');
+      const all = row ? [...row.querySelectorAll<HTMLElement>('button')] : [];
+      const next = all[all.indexOf(cur) + (dir === 'right' ? 1 : -1)];
+      if (next) this.set(next);
+      return true;
+    }
+    const stops = this.flowStops();
+    const group = cur.closest('.swatches');
+    const i = stops.findIndex((el) => el === cur || (group !== null && el.closest('.swatches') === group));
+    const next = stops[i + (dir === 'down' ? 1 : -1)];
+    if (i < 0 || !next) return false;
+    this.set(next);
+    return true;
+  }
+
+  /** Entrou nos cartões vindo de fora: começa pelo primeiro da linha. */
+  private rowStart(el: HTMLElement): HTMLElement {
+    const top = el.getBoundingClientRect().top;
+    return this.flowStops().find((x) => Math.abs(x.getBoundingClientRect().top - top) < 4) ?? el;
+  }
+
+  /** Pede à janela mais um (ou menos um) deste item. */
+  private quantity(el: HTMLElement, step: 1 | -1): void {
+    el.dispatchEvent(new CustomEvent<{ step: 1 | -1 }>('padqty', { bubbles: true, detail: { step } }));
+  }
+
+  /** Para os lados, o próprio elemento muda: a quantidade do item, o volume (controle deslizante) e as opções que giram (data-cycle). */
   private sideways(el: HTMLElement, step: 1 | -1): boolean {
     if (el instanceof HTMLInputElement && el.type === 'range') {
       if (step > 0) el.stepUp();
       else el.stepDown();
       el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    }
+    if (el.dataset.padQty !== undefined) {
+      this.quantity(el, step);
       return true;
     }
     if (el.dataset.cycle === undefined) return false;
@@ -178,6 +237,8 @@ class PadNav {
     const el = this.current;
     // Campo de texto: não há teclado no controle, então abre o da tela.
     if (isTextField(el)) openPadKeyboard(el);
+    // A linha de um item (não é botão): o A põe mais um.
+    else if (el.dataset.padQty !== undefined && !(el instanceof HTMLButtonElement)) this.quantity(el, 1);
     else el.click();
     return true;
   }
@@ -235,6 +296,7 @@ class PadNav {
     if (this.layer?.matches(MENU_LAYERS) && el !== document.activeElement) el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.lastAt = center(el.getBoundingClientRect());
+    this.lastItem = el.dataset.padQty ?? null;
   }
 }
 

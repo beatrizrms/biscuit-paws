@@ -98,6 +98,20 @@ export class MarketApp {
       }),
     );
     body.querySelectorAll<HTMLButtonElement>('.m-card[data-item]').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.item!, body)));
+    // Controle: os lados põem ou tiram um do pedido (padNav), na cor à mostra.
+    body.querySelectorAll<HTMLButtonElement>('.m-card[data-pad-qty]').forEach((b) =>
+      b.addEventListener('padqty', (e) => {
+        const id = b.dataset.item!;
+        if ((e as CustomEvent<{ step: number }>).detail.step < 0) {
+          if (this.session.orderCart.qty(id) === 0) return;
+          this.session.removeFromOrder(id);
+        } else {
+          const r = this.session.addToOrder(id);
+          if (!r.ok) return this.host.problem(r.reason);
+        }
+        this.render(body);
+      }),
+    );
     body.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) =>
       b.addEventListener('click', () => {
         this.colorOf.set(b.closest<HTMLElement>('[data-colors]')!.dataset.colors!, b.dataset.color!);
@@ -169,7 +183,7 @@ export class MarketApp {
     const blocks = tab.groups.map((g) => {
       const ids = items.filter((i) => groupOf(i.tags) === g).map((i) => i.id);
       const cards = groupByColor(content.variants, ids).map((c) => this.cardHtml(c)).join('');
-      return cards ? `<h3>${esc(g.title)}</h3><div class="m-grid">${cards}</div>` : '';
+      return cards ? `<h3>${esc(g.title)}</h3><div class="m-grid" data-pad-flow>${cards}</div>` : '';
     });
     if ('rooms' in tab && tab.rooms) blocks.push(this.roomsHtml());
     if ('renovation' in tab && tab.renovation) blocks.push(this.renovationHtml());
@@ -206,13 +220,13 @@ export class MarketApp {
       .filter((x) => cart.qty(x) > 0)
       .map((x) => {
         const color = group.options.find((o) => o.id === x);
-        return `<div class="m-qty"><button class="menu-btn small m-less" data-less="${x}">−</button>${color ? swatchHtml(color) : ''}<span>${esc(uiText.market.orderCount.replace('{n}', String(cart.qty(x))))}</span></div>`;
+        return `<div class="m-qty"><button class="menu-btn small m-less" data-less="${x}" data-pad-skip>−</button>${color ? swatchHtml(color) : ''}<span>${esc(uiText.market.orderCount.replace('{n}', String(cart.qty(x))))}</span></div>`;
       })
       .join('');
     const colors = group.options.length ? swatchesHtml(group.options, id) : '';
     // Para que serve: no balão de hover (data-tip), não embaixo do nome.
     const tip = itemTip(i);
-    return `<div class="m-cell"${colors ? ` data-colors="${group.id}"` : ''}${tip ? ` data-tip="${esc(tip)}"` : ''}><button class="m-card${owned > 0 ? ' has' : ''}${inOrder ? ' in-order' : ''}" data-item="${id}" ${disabled ? 'disabled' : ''}>
+    return `<div class="m-cell"${colors ? ` data-colors="${group.id}"` : ''}${tip ? ` data-tip="${esc(tip)}"` : ''}><button class="m-card${owned > 0 ? ' has' : ''}${inOrder ? ' in-order' : ''}" data-item="${id}" data-pad-qty="${group.id}" ${disabled ? 'disabled' : ''}>
         <span class="m-thumb">${itemThumbHtml(i, THUMB)}</span>${all.some((x) => this.session.marketNew(x)) ? `<span class="m-new">${esc(uiText.market.isNew)}</span>` : ''}
         <span class="m-name">${esc(i.name)}</span>${yieldHtml(i)}
         <span class="m-price">${COIN}${i.price}</span>${status}

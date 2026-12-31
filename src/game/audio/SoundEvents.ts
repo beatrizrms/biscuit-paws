@@ -16,6 +16,8 @@ export class SoundEvents {
   private hands = 0;
   /** Quando cada efeito tocou (ms): dois avisos juntos com o mesmo som (o trabalho pago que completa a meta) tocam um. */
   private readonly lastAt: Record<string, number> = {};
+  /** Quando o gato na caixa de transporte mia de novo (0: não está na caixa). */
+  private nextMeow = 0;
 
   constructor(
     private session: GameSession,
@@ -42,6 +44,20 @@ export class SoundEvents {
     });
   }
 
+  /** Miados de susto na caixa de transporte: o primeiro logo que ele entra nela, depois um a cada tanto. */
+  private carrierMeow(catId: string | undefined): void {
+    if (!catId) {
+      this.nextMeow = 0;
+      return;
+    }
+    const now = performance.now();
+    if (now < this.nextMeow || this.audio.isPaused()) return;
+    const { sfx, kitten, everySeconds, rate } = audioData.carrierMeow;
+    this.nextMeow = now + everySeconds * 1000;
+    const id = this.session.catIsKitten(catId) ? kitten : sfx[Math.floor(Math.random() * sfx.length)]!;
+    this.audio.sfx(id, { rate });
+  }
+
   /** A cada quadro: música do lugar (dia/noite, movimento) e efeitos em repetição. */
   update(): void {
     const { session, audio } = this;
@@ -58,6 +74,10 @@ export class SoundEvents {
     audio.setLoop('stove_sizzle', equipment.some((e) => SIZZLE.has(e)));
     // A água da pia só corre com ela lavando ali (fora, a lavagem pausa); a lava-louças lava sozinha.
     audio.setLoop('sink_water', home && ((st.sink.washing !== null && !session.service.sinkPaused()) || Object.values(st.washers).some((w) => w.washing !== null)));
-    audio.setLoop('purr', session.service.carriedCat() !== undefined);
+    // No colo dentro do café, ronrona; na caixa de transporte (na rua, na clínica, ou esperando o cercadinho), mia de susto.
+    const cat = session.service.carriedCat();
+    const boxed = cat !== undefined && (!home || session.catBoxed(cat));
+    audio.setLoop('purr', cat !== undefined && !boxed);
+    this.carrierMeow(boxed ? cat : undefined);
   }
 }

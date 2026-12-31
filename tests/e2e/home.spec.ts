@@ -1,6 +1,6 @@
 // Home e menu: toque para começar, Continuar desabilitado sem save, novo jogo, pausa (salvar e voltar),
 // save corrompido com restaurar backup, importar arquivo, opções de som.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fast';
 
 async function openHome(page: Page): Promise<string[]> {
   const errors: string[] = [];

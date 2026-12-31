@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, tapSpace, test, type Page } from './fast';
 
 // Teste de fumaça: abre o jogo, tira print, anda contra a parede e confere que não atravessou.
 // Usa o gancho de depuração window.__biscuitPaws (só existe em `npm run dev`).
@@ -48,7 +48,7 @@ async function skipDialogue(page: Page): Promise<void> {
   for (let i = 0, quiet = 0; i < 400 && quiet < 5; i++) {
     if (await overlay()) {
       quiet = 0;
-      await page.keyboard.press('Space');
+      await tapSpace(page);
     } else quiet = (await scripting()) ? 0 : quiet + 1;
     await page.waitForTimeout(40);
   }
@@ -59,6 +59,11 @@ async function skipDialogue(page: Page): Promise<void> {
 /** O jogo começa na rua: entra direto no café (como se tivesse passado pela porta) e passa a fala. */
 async function enterCafe(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { __biscuitPaws: DebugHook }).__biscuitPaws.cafe.goTo('map.cafe_main'));
+  // Chegou mesmo: um teleporte antes disso era desfeito pela troca de mapa.
+  await page.waitForFunction(() => {
+    const c = (window as unknown as { __biscuitPaws: { cafe: { map: { id: string }; changingMap: boolean } } }).__biscuitPaws.cafe;
+    return c.map.id === 'map.cafe_main' && !c.changingMap;
+  });
   await skipDialogue(page);
 }
 
@@ -123,10 +128,11 @@ const player = (page: Page) =>
   page.evaluate(() => (window as unknown as { __biscuitPaws: DebugHook }).__biscuitPaws.cafe.playerState());
 
 const teleport = (page: Page, col: number, row: number) =>
-  page.evaluate(([c, r]) => (window as unknown as { __biscuitPaws: DebugHook }).__biscuitPaws.cafe.teleportPlayer(c!, r!), [
-    col,
-    row,
-  ]);
+  page.evaluate(async ([c, r]) => {
+    (window as unknown as { __biscuitPaws: DebugHook }).__biscuitPaws.cafe.teleportPlayer(c!, r!);
+    // O corpo dela só chega à célula nova no próximo passo da física: um clique antes disso valia do meio do caminho.
+    await new Promise((ok) => setTimeout(ok, 60));
+  }, [col, row]);
 
 /** F5: o jogo salvo volta pausado (menu de pausa aberto); Continuar devolve o jogo. */
 async function reloadAndResume(page: Page): Promise<void> {
@@ -134,6 +140,8 @@ async function reloadAndResume(page: Page): Promise<void> {
   await page.waitForFunction(() => (window as unknown as { __biscuitPaws?: DebugHook }).__biscuitPaws?.cafe?.map);
   await page.locator('.menu-panel.pause [data-act="resume"]').click();
   await expect(page.locator('.menu-panel.pause')).toHaveCount(0);
+  // O mundo volta a andar no quadro seguinte: antes disso, uma tecla se perde.
+  await page.waitForFunction(() => (window as unknown as { __biscuitPaws: { cafe: { scene: { isActive(): boolean } } } }).__biscuitPaws.cafe.scene.isActive());
 }
 
 async function hold(page: Page, key: string, ms: number): Promise<void> {
