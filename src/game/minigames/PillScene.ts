@@ -10,7 +10,7 @@ import { coverage, FULL_SUSPICION, newPill, offer, pillOutcome, spread, startOff
 import { content, uiText } from '../content';
 import { keyless, touch } from '../touch';
 import { CatSprite, catCloseupIn, catScale, catTexture, loadCatCloseup } from '../entities/Cat';
-import { addGroundShadow } from '../groundShadow';
+import { addContactShadow } from '../groundShadow';
 import { services } from '../services';
 import { loadSheets, PILL as PILL_ART } from './assets';
 import { fillBarPart } from './bar';
@@ -30,8 +30,8 @@ export const PILL_KEYS = { bowl: 'pill_bowl', pill: 'pill_capsule', paste: 'pill
  * Onde fica o comprimido (px lógicos): a pasta conta só aqui. A tigela vem no tamanho da tela
  * (assets.ts: PILL); ART: a escala da pasta; dy: o meio da comida na tigela.
  */
-// O assoalho em 3x e o tapete em 2x (minigames.json pill.backdrop); o pote é ~1 tile do assoalho; a bisnaga, um
-// terço. O gato é o destaque: do tamanho da escovação (closeZoom), sentado em cima do tapete.
+// O fundo é uma imagem só (minigames.json pill.backdrop.scene), com o tapete desenhado nela: o piso começa em y 227 e
+// o pote fica todo nele. O gato é o destaque: 80% do tamanho da escovação (closeZoom), sentado em cima do tapete.
 const ART = 0.6;
 /** Ao oferecer, a tigela vai para mais longe. */
 const OFFER_SCALE = 0.75;
@@ -40,9 +40,9 @@ const TUBE_ART = 0.5;
 const TUBE_TIP = { x: 6 / 148, y: 142 / 148 };
 /** No toque, o dedo segura a outra ponta (a de cima, à direita): a ponta aberta e a pasta ficam à vista. */
 const TUBE_END = { x: 134 / 148, y: 12 / 148 };
-const PILL = { x: 200, y: 215, w: 26, h: 13, dy: -7, tubeArt: 148 };
+const PILL = { x: 200, y: 285, w: 26, h: 20, dy: -7, tubeArt: 148 };
 /** y: a linha dos pés; mark: onde fica o "!", ao lado da cabeça; textY: as falas, acima dela. */
-const CAT = { x: 470, y: 302, mark: { dx: 84, y: 92 }, textY: 66 };
+const CAT = { x: 482, y: 302, mark: { dx: 68, y: 134 }, textY: 112, zoom: 0.8 };
 const BAR_W = 160;
 
 export class PillScene extends MiniGameScene {
@@ -68,6 +68,7 @@ export class PillScene extends MiniGameScene {
   }
 
   preload(): void {
+    this.loadBackdrop();
     loadSheets(this, Object.values(PILL_ART));
     loadCatCloseup(this, this.launch.catVariant);
     // Bolinha de patê (PixelLab, 64 px como o resto: meia escala); sem ela, a desenhada por código.
@@ -97,8 +98,8 @@ export class PillScene extends MiniGameScene {
     CatSprite.createAnimations(this, variant);
     const anim = (name: string) => content.catSprites.animations.find((a) => a.name === name)?.row ?? 0;
     this.catRows = { front: anim('sit'), back: anim('walk_up') };
-    this.cat = this.add.sprite(CAT.x, CAT.y, catTexture(variant), this.catRows.front * content.catSprites.columns).setOrigin(0.5, 28 / 32).setScale(closeZoom(this.launch.catVariant, variant) * catScale(variant));
-    addGroundShadow(this, this.cat);
+    this.cat = this.add.sprite(CAT.x, CAT.y, catTexture(variant), this.catRows.front * content.catSprites.columns).setOrigin(0.5, 28 / 32).setScale(CAT.zoom * closeZoom(this.launch.catVariant, variant) * catScale(variant));
+    addContactShadow(this, this.cat);
     this.mark = this.add
       .text(CAT.x + CAT.mark.dx, CAT.mark.y, '', { fontFamily: FONT, fontSize: '40px', color: '#d9475d', stroke: '#fff4e0', strokeThickness: 4, resolution: 4 })
       .setOrigin(0.5);
@@ -152,7 +153,7 @@ export class PillScene extends MiniGameScene {
       startOffering(this.s, this.p, this.rng);
       this.sfx(this.def.sounds?.ready);
       if (this.btn) this.setHudLabel(this.btn, t.offer);
-      this.tweens.add({ targets: this.bowl, x: PILL.x + 90, y: PILL.y + 80, scale: OFFER_SCALE, duration: 300 });
+      this.tweens.add({ targets: this.bowl, x: PILL.x + 90, y: PILL.y + 10, scale: OFFER_SCALE, duration: 300 });
       this.showBowl(true);
       return;
     }

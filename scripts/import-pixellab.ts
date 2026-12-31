@@ -8,7 +8,7 @@
 // `rows` remonta a peça com linhas escolhidas da origem; `wear` faz a versão velha (piso e parede antes da reforma).
 // Só algumas folhas: npm run pixellab -- <trecho do JSON de peças> (ex.: praca). Útil porque public/assets é
 // compartilhado entre os worktrees: gerar tudo regrava as folhas que outra conversa está mexendo.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
 import { pillBowl } from './art/pill-bowl';
@@ -2944,13 +2944,15 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   console.log(`${dir}: 3 carros, para a direita e para a esquerda`);
 }
 
-// ---------- Remédio escondido: tigela com comida (192 x 128) e comprimido (48 x 24) ----------
+// ---------- Remédio escondido: tigela com comida (192 x 128) e comprimido (26 x 20, já no tamanho da tela) ----------
 // Desenhados em meia escala na cena (src/game/minigames/assets.ts: PILL); fontes em assets/_pixellab/minigames/pill.
 {
   const dir = 'public/assets/minigames/pill';
   mkdirSync(dir, { recursive: true });
   for (const f of ['bowl', 'capsule']) writeFileSync(`${dir}/${f}.png`, PNG.sync.write(f === 'bowl' ? selfOutlined(readPng(`${SRC}/minigames/pill/${f}.png`)) : readPng(`${SRC}/minigames/pill/${f}.png`)));
   // No tamanho da tela: a de cobrir o comprimido e a de oferecer (3/4 dela).
+  // O fundo da tela inteira (1280 x 720), já montado.
+  if (existsSync(`${SRC}/minigames/pill/backdrop.png`)) copyFileSync(`${SRC}/minigames/pill/backdrop.png`, `${dir}/backdrop.png`);
   const bowl = selfOutlined(readPng(`${SRC}/minigames/pill/bowl.png`));
   writeFileSync(`${dir}/bowl_large.png`, PNG.sync.write(pillBowl(bowl, 162, 108, 0.84, 'large')));
   writeFileSync(`${dir}/bowl_small.png`, PNG.sync.write(pillBowl(bowl, 122, 82, 0.63, 'small')));
@@ -2971,6 +2973,7 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   const dir = 'public/assets/minigames/wand';
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/toy.png`, PNG.sync.write(readPng(`${SRC}/minigames/wand/toy.png`)));
+  if (existsSync(`${SRC}/minigames/wand/backdrop.png`)) copyFileSync(`${SRC}/minigames/wand/backdrop.png`, `${dir}/backdrop.png`);
   console.log(`${dir}/toy.png: pompom da varinha`);
 }
 

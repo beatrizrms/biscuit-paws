@@ -95,7 +95,8 @@ export interface MiniGameDef {
    * (inteiro: a arena da varinha é o tapete em 4x).
    */
   /** floorScale: o assoalho ampliado (close, no tamanho dos gatos grandes); rugScale: o tapete. */
-  backdrop?: { floor: string[]; floorScale?: number; rug?: string; rugAt?: [number, number]; rugScale?: number };
+  /** scene: a imagem que preenche a tela toda (1280 x 720); sem o arquivo, valem o assoalho e o tapete. */
+  backdrop?: { scene?: string; floor: string[]; floorScale?: number; rug?: string; rugAt?: [number, number]; rugScale?: number };
   rewards: Record<Difficulty, { ok: number; great: number }>;
   /** Parâmetros do jogo por dificuldade (cada jogo define os seus). */
   difficulties: Record<Difficulty, Record<string, unknown>>;

@@ -89,6 +89,87 @@ export function personShadow(sprite: Phaser.GameObjects.Sprite): GroundShadow {
   return { x: sprite.x, y: sprite.y - (act.personLift ?? 1), w: act.person, h: act.height ?? cfg.shadowHeight, alpha: (act.alpha ?? cfg.shadowAlpha) * sprite.alpha, visible: sprite.visible, sprite };
 }
 
+/**
+ * Sombra de contato, em frações do quadro: a linha dos pés, a faixa acima dela que conta como encostada no chão e a
+ * grossura da sombra que aparece por baixo.
+ */
+const CONTACT = { feet: 0.875, band: 0.11, edge: 0.016, alpha: 0.45 };
+
+/** A textura da sombra de contato do quadro de agora (gerada uma vez por quadro), do tamanho do quadro. */
+function contactTexture(sprite: Phaser.GameObjects.Sprite): string | null {
+  const { texture, frame } = sprite;
+  const key = `contact-shadow:${texture.key}:${frame.name}`;
+  if (sprite.scene.textures.exists(key)) return key;
+  const size = frame.cutWidth;
+  const src = document.createElement('canvas');
+  src.width = src.height = size;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  if (!sctx) return null;
+  sctx.drawImage(texture.getSourceImage() as HTMLImageElement, frame.cutX, frame.cutY, size, size, 0, 0, size, size);
+  const { data } = sctx.getImageData(0, 0, size, size);
+  const solid = (x: number, y: number) => data[(y * size + x) * 4 + 3]! > 100;
+  // O ponto mais baixo do gato em cada coluna, se ele encosta no chão ali.
+  const top = Math.round((CONTACT.feet - CONTACT.band) * size);
+  const low: number[] = [];
+  for (let x = 0; x < size; x++) {
+    let y = size - 1;
+    while (y >= top && !solid(x, y)) y--;
+    low.push(y >= top ? y : -1);
+  }
+  const left = low.findIndex((y) => y >= 0);
+  if (left < 0) return null;
+  const right = low.length - 1 - [...low].reverse().findIndex((y) => y >= 0);
+  const edge = Math.max(1, Math.round(CONTACT.edge * size));
+  // Cercado dos lados e com o corpo por cima (o vão atrás de um rabo erguido não é sombra).
+  const walled = (x: number, y: number) => {
+    let u = y;
+    while (u >= 0 && !solid(x, u)) u--;
+    if (u < 0) return false;
+    let l = x;
+    let r = x;
+    while (l >= 0 && !solid(l, y)) l--;
+    while (r < size && !solid(r, y)) r++;
+    return l >= 0 && r < size;
+  };
+  const out = sprite.scene.textures.createCanvas(key, size, size);
+  if (!out) return null;
+  const ctx = out.getContext();
+  ctx.fillStyle = 'rgb(40,24,30)';
+  for (let x = left; x <= right; x++) {
+    // Um filete logo abaixo do contorno, mais fino nas pontas; nunca passa para os lados do gato.
+    const thick = Math.min(edge, 1 + Math.floor(Math.min(x - left, right - x) / 3));
+    const y = low[x]!;
+    if (y >= 0) ctx.fillRect(x, y + 1, 1, thick);
+    // Os vãos: o chão cercado pelas patas e pelo rabo.
+    for (let g = top; g < y; g++) if (!solid(x, g) && walled(x, g)) ctx.fillRect(x, g, 1, 1);
+  }
+  out.refresh();
+  return key;
+}
+
+/**
+ * Close do gato: a sombra de contato, em pixels do tamanho dos dele, só um filete colado nas patas e no rabo. Qualquer
+ * mancha que passe do contorno dele, ampliada, faz parecer que ele flutua.
+ */
+export function addContactShadow(scene: Phaser.Scene, sprite: Phaser.GameObjects.Sprite): void {
+  const img = scene.add.image(sprite.x, sprite.y, '__DEFAULT').setDepth(sprite.depth);
+  scene.children.moveBelow(img, sprite);
+  const follow = () => {
+    if (img.depth !== sprite.depth) img.setDepth(sprite.depth);
+    const key = contactTexture(sprite);
+    img.setVisible(key !== null && sprite.visible);
+    if (key) img.setTexture(key).setOrigin(sprite.originX, sprite.originY).setPosition(sprite.x, sprite.y).setScale(sprite.scaleX, sprite.scaleY).setFlipX(sprite.flipX).setAlpha(CONTACT.alpha * sprite.alpha);
+  };
+  const event = Phaser.Scenes.Events.POST_UPDATE;
+  follow();
+  scene.events.on(event, follow);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(event, follow));
+  sprite.once(Phaser.GameObjects.Events.DESTROY, () => {
+    scene.events.off(event, follow);
+    img.destroy();
+  });
+}
+
 /** Põe a imagem da sombra no lugar. */
 export function placeShadow(img: Phaser.GameObjects.Image, s: GroundShadow): void {
   img.setVisible(s.visible);

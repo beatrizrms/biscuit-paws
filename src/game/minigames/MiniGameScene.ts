@@ -92,10 +92,25 @@ export abstract class MiniGameScene extends Phaser.Scene {
   /** A cada quadro, só enquanto joga. */
   protected abstract updateGame(deltaMs: number): void;
 
-  /** Fundo com os tiles do mundo (data/minigames.json: backdrop), atrás de tudo. Sem backdrop, fica a cor da câmera. */
+  private backdropKey(): string {
+    return `backdrop_${this.gameId}`;
+  }
+
+  /** Carrega a imagem de fundo do jogo, se ele tem uma (chamar no preload). */
+  protected loadBackdrop(): void {
+    const file = this.def.backdrop?.scene;
+    if (file && !this.textures.exists(this.backdropKey())) this.load.image(this.backdropKey(), file);
+  }
+
+  /** Fundo com a imagem do jogo (backdrop.scene) ou com os tiles do mundo (data/minigames.json: backdrop), atrás de tudo. Sem backdrop, fica a cor da câmera. */
   protected drawBackdrop(): void {
     const b = this.def.backdrop;
     if (!b) return;
+    const scene = this.backdropKey();
+    if (this.textures.exists(scene)) {
+      this.add.image(0, 0, scene).setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-1000);
+      return;
+    }
     const cat = content.catalog;
     const ts = cat.tileSize;
     // Close (floorScale): os tiles ampliados, do mesmo tamanho do gato grande e do tapete.

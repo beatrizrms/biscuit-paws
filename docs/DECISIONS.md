@@ -1898,3 +1898,13 @@ Decisão:
 
 - Apertar de novo logo depois de entregar tentava sentar na cadeira do cliente. Agora a cadeira com cliente não entra na escolha do botão de usar (`session.seatNear`); clicando nela, a explicação continua.
 - Clicar no cliente, ou na mesa dele, com o pedido na mão entrega (antes só o botão entregava).
+
+## 380. Remédio com cenário e gato maior na varinha (31/12/2026)
+
+- **Remédio:** o piso repetido deu lugar a uma imagem só (`backdrop.scene` em `data/minigames.json`, 1280 x 720; sem o arquivo, voltam o assoalho e o tapete). Parede creme lisa, rodapé, piso e tapete na proporção do gato: o rodapé tem 68 px e o tapete sai pela borda da tela. Nada de lambri, cortina ou prateleira: ao lado do gato ampliado, tudo teria de ser enorme. O pote desceu para o piso.
+- **Tapete e rodapé em alta:** gerados no PixelLab (458 x 256 e 320 x 136) a partir das peças do café. O PixelLab copiou as patinhas e o rosto em blocos, sem ganho de detalhe: eles, a trama e as bordas foram redesenhados por código na resolução cheia, nas cores do tapete do jogo, e do gerado ficaram as franjas. O contorno é marrom, não preto (decisão 325).
+- **Comprimido:** novo no PixelLab, coral e verde como o do rótulo do frasco (`remedio`), na diagonal (redesenhado por código nas mesmas cores) e com sombra na comida, com o pixel do tamanho do da tigela; a grade da cobertura ganhou linhas para a dificuldade não mudar; o antigo tinha metade disso e era esticado.
+- **Gato do remédio:** 20% menor que na escovação (uns 184 px).
+- **Sombra nos closes (remédio e varinha):** só um filete colado no contorno das patas e do rabo (`addContactShadow`). Qualquer mancha que passe do contorno, ampliada, faz parecer que ele flutua.
+- **Varinha:** o gato passou de 48 para uns 115 px de altura, e o pompom dobrou. Ele não fica do tamanho do remédio porque não sobraria espaço para correr. A área de jogo, a velocidade dele e a distância do bote acompanham o tamanho. O fundo é o mesmo piso, visto de cima, com o tapete inteiro.
+- **Fantasia:** fica como está.
