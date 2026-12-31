@@ -140,14 +140,14 @@ class PadInput {
       return this.releaseAll();
     }
     const ctx = this.context();
-    // Janela aberta: o destaque verde anda por ela. Nos menus (Home, pausa, criador), na caixa de nome do gato e na
-    // abertura, pausa e resultado dos mini games também.
+    // Janela aberta: o destaque verde anda por ela. Nos menus (Home, pausa, criador), na caixa de nome do gato, na
+    // tela de novidades (a lista rola) e na abertura, pausa e resultado dos mini games também.
     this.navLayer = menuOpen()
       ? topLayer(MENU_LAYERS)
       : ctx === 'panel'
         ? topLayer()
         : ctx === 'ui'
-          ? topLayer('.confirm-layer, .naming-layer.open')
+          ? topLayer('.confirm-layer, .naming-layer.open, .item-reveal.unlocks')
           : ctx === 'minigame'
             ? topLayer('.mg-overlay.open')
             : null;

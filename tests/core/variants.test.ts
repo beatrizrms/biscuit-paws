@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
 import { PLACED_PREFIX } from '../../src/core/placement';
-import { autotilePiece, hiddenVariant, mainVariant, nextRotation } from '../../src/core/variants';
+import { autotilePiece, groupByColor, hiddenVariant, mainVariant, nextRotation, NO_VARIANTS, validateVariants } from '../../src/core/variants';
 import { loadContent } from './content';
 
 const content = loadContent();
@@ -79,5 +79,26 @@ describe('famílias de móveis', () => {
     expect(tileOf(session, 'old1')).toBe(content.items['item.counter_single']!.tile);
     expect(session.pickUp('old1')).toEqual({ ok: true });
     expect(state.inventory['item.counter_single']).toBe(2);
+  });
+});
+
+describe('cores do mesmo item', () => {
+  it('junta as cores num cartão só, no lugar da primeira; o resto fica sozinho', () => {
+    const g = groupByColor(v, ['item.cushion_pink', 'item.counter_a_single', 'item.cushion_sky', 'item.counter_b_single']);
+    expect(g.map((x) => [x.name, x.id, x.options.map((o) => o.id)])).toEqual([
+      ['Almofada', 'item.cushion_pink', ['item.cushion_pink', 'item.cushion_sky']],
+      [undefined, 'item.counter_a_single', []], // os balcões têm desenhos diferentes: um cartão para cada
+      [undefined, 'item.counter_b_single', []],
+    ]);
+  });
+
+  it('uma cor só à venda é um item comum', () => {
+    expect(groupByColor(v, ['item.cat_bed'])).toEqual([{ id: 'item.cat_bed', options: [] }]);
+  });
+
+  it('valida: cor escrita errada, item em duas famílias e preços diferentes', () => {
+    const prices = new Map([['a', 1], ['b', 2]]);
+    const errors = validateVariants({ ...NO_VARIANTS, colors: [{ name: 'X', items: { a: '#ffffff', b: 'rosa' } }, { name: 'Y', items: { a: '#ffffff', c: '#000000' } }] }, prices).join('\n');
+    for (const part of ['cor inválida em "b"', 'mesmo preço', '"a" já está', 'inexistente "c"']) expect(errors).toContain(part);
   });
 });

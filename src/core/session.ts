@@ -87,7 +87,7 @@ import { upgradeCost, upgradeGroupOf } from './upgrades';
 import { closeDay, reviewAverage, statsView, type StatsView } from './stats';
 import { milestoneMet, newlyMet, trackViews, type MilestoneValues, type SeasonNow, type TrackView } from './milestones';
 import { nowAbs, placedCount, type Delivery, type DeliveryStage, type GameState, type PlacedItem } from './state';
-import { activeBeats, currentGoals, markGoalStepsDone, evaluate, isBeatSatisfied, isCleaned, progressOf, type GoalView, type StoryContext } from './story';
+import { activeBeats, currentGoals, savingForGoal, markGoalStepsDone, evaluate, isBeatSatisfied, isCleaned, progressOf, type GoalView, type StoryContext } from './story';
 import {
   cellsOf,
   footprintOf as mapFootprint,
@@ -1161,7 +1161,7 @@ export class GameSession {
     this.state.hands = this.state.hands.filter((h) => !special(h));
     this.state.surfaces.filter((x) => special(x.item)).forEach((x) => giveBack(x.item));
     this.state.surfaces = this.state.surfaces.filter((x) => !special(x.item));
-    const summary = { day, reason, earned: this.state.today.earned, jobs: this.state.today.jobs };
+    const summary = { day, reason, earned: this.state.today.earned, jobs: this.state.today.jobs, served: this.state.stats.today.served };
     this.statsAtDayEnd(day);
     // Pedidos pela metade não passam para o dia seguinte (e a caixa da entrega volta para o mercado).
     this.state.jobs.active = [];
@@ -1361,6 +1361,16 @@ export class GameSession {
     });
     this.benchCache = { key, list };
     return list;
+  }
+
+  /** A história ligou esta lição (`lesson.<id>`, efeito setFlag) e ela ainda não fez o que a lição ensina. */
+  lessonOn(id: string): boolean {
+    return this.state.flags[`lesson.${id}`] === true;
+  }
+
+  /** Fez: a lição não volta. */
+  lessonDone(id: string): void {
+    delete this.state.flags[`lesson.${id}`];
   }
 
   /** O lugar de sentar com este uid: móvel dela no café, ou banco do mapa em que ela está. */
@@ -2283,7 +2293,15 @@ export class GameSession {
     if (!count) return true;
     // O sorteio é entre os que valem hoje (a condição de cada um), feitos ou não: a lista do dia não muda ao concluir um.
     const daily = Object.values(this.content.jobs).filter((j) => j.repeat === 'daily' && (!j.available || evaluate(j.available as Condition, this.state, this.storyContext())));
-    return dailyOffers(daily, this.state.day, count).has(jobId);
+    const today = dailyOffers(daily, this.state.day, count);
+    if (today.has(jobId)) return true;
+    // Reserva: com uma meta de juntar moedas aberta e os trabalhos do dia todos feitos, a vila oferece os que sobraram.
+    return [...today].every((id) => this.state.jobs.doneOn[id] === this.state.day) && savingForGoal(this.content.story, this.state, this.storyContext());
+  }
+
+  /** Falta dinheiro para a meta e não há mais trabalho hoje, nem aceito: só amanhã. */
+  noMoreJobsForGoal(): boolean {
+    return this.state.jobs.active.length === 0 && this.availableJobs().length === 0 && savingForGoal(this.content.story, this.state, this.storyContext());
   }
 
   acceptJob(jobId: string): ActionResult {
@@ -2448,12 +2466,15 @@ export class GameSession {
     (this.state.jobs.progress[job.id] ??= []).push(pointId);
     this.bus.emit('job.progress', { jobId: job.id, pointId });
     if (this.jobStep(job.id) >= job.steps.length) {
+      const before = new Set(this.availableJobs().map((j) => j.id));
       this.state.jobs.active = this.state.jobs.active.filter((id) => id !== job.id);
       delete this.state.jobs.progress[job.id];
       this.state.jobs.doneOn[job.id] = this.state.day;
       this.state.today.jobs++;
       this.addMoney(job.reward, `job:${job.id}`);
       this.bus.emit('job.completed', { jobId: job.id, reward: job.reward });
+      // O último do dia abriu a reserva: avisa.
+      if (this.availableJobs().some((j) => j.id !== job.id && !before.has(j.id))) this.bus.emit('job.extra', {});
     }
     this.advanceStory();
     return { ok: true };
@@ -6281,6 +6302,7 @@ export class GameSession {
       santaGuest: (npc) => this.santaGuests().includes(npc),
       eventDay: () => this.isEventDay(),
       christmasDay: () => isChristmas(this.content.seasons, this.content.festive.secretSanta, this.state.day),
+      menuStocked: () => this.service.menuStocked(),
       afterHours: () => this.state.time >= parseClock(this.service.todaySchedule().close),
       christmasTreat: (id) => {
         const t = this.santaTreat();

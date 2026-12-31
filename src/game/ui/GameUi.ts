@@ -4,7 +4,7 @@ import { plural } from '../../core/plural';
 import { itemThumbHtml } from './thumbs';
 import { keyHintHtml } from './keyHint';
 import { byInput, keyless, touch } from '../touch';
-import { QuickMenu, type QuickOpens } from './QuickMenu';
+import { QUICK_ART, QuickMenu, type QuickOpens } from './QuickMenu';
 import { fillControls } from '../../core/controls';
 import type { GameSession } from '../../core/session';
 import { sexText } from '../../core/repro';
@@ -26,6 +26,8 @@ import { catSexText, vetLine } from './vetText';
 import { diseaseContagious } from '../../core/health';
 import { Hotbar } from './Hotbar';
 import { marketGroupOf } from './MarketApp';
+import { groupByColor, type ColorGroup } from '../../core/variants';
+import { swatchesHtml } from './colorSwatches';
 import { fillNames } from './text';
 import { services } from '../services';
 import { daysText, workName } from './constructionText';
@@ -87,6 +89,12 @@ function seasonFall(season: string): HTMLElement {
   return box;
 }
 
+/** O ícone do subconsciente no canto: a mesma arte do menu de atalhos. */
+const GOALS_ICON = `<span class="g-icon" aria-hidden="true"><img src="${QUICK_ART.goals}" alt="" /></span>`;
+
+/** Até quantos pedidos atendidos o jogo lembra, na chegada ao café, de guardar as compras na despensa. */
+const PANTRY_LESSON_UNTIL = 5;
+
 export class GameUi {
   private money: HTMLElement;
   private goals: HTMLElement;
@@ -136,6 +144,7 @@ export class GameUi {
   ) {
     root.innerHTML = `
       <div class="panel hud-goals"></div>
+      <div class="goals-lesson" hidden></div>
       <div class="panel hud-stack"><div class="hud-money"><span class="hud-weather-icon" hidden></span><span class="day"></span><span class="clock"></span><span class="coin"></span><span class="amount"></span></div>
       <div class="hud-rep"><span class="label">${uiText.reputation.ratingLabel}</span><span class="stars" style="--star:url(${new URL(serviceArt.review.star, document.baseURI).href})"><span class="fill"></span></span><span class="value"></span></div>
       <div class="hud-energy"><span class="label">${uiText.energy.label}</span><span class="bar"><span class="fill"></span></span><span class="value"></span></div></div>
@@ -508,6 +517,8 @@ export class GameUi {
     const inCafe = (text: string) => (session.atHome() ? fernanda(text) : atCafe.push(text));
     bus.on('map.entered', () => {
       if (session.atHome()) atCafe.splice(0).forEach(fernanda);
+      // Nos primeiros pedidos, chegando com compras na mochila: lembra que só a despensa vale para o cardápio.
+      if (session.atHome() && session.state.service.served < PANTRY_LESSON_UNTIL && session.service.ingredientsInBag() > 0) this.toast(uiText.chores.pantryLesson, 5000);
     });
     bus.on('clinic.released', ({ catId }) => inCafe(vetLine(session, 'neuter.released', {}, catId)));
     bus.on('clinic.complication', ({ catId, missedFeed }) => {
@@ -527,6 +538,8 @@ export class GameUi {
     bus.on('debt.paid', ({ amount, left }) => this.toast((left > 0 ? uiText.health.debtPaid : uiText.health.debtDone).replace('{amount}', String(amount)).replace('{left}', String(left)), 3000));
     // A caixa aberta: o que veio nela (uma linha só, mesmo com vários itens).
     bus.on('delivery.box_opened', ({ itemIds }) => this.toast(uiText.delivery.unpacked.replace('{item}', listNames(itemIds.map((id) => content.items[id]?.name ?? id))), 3500));
+    bus.on('job.completed', () => this.session.noMoreJobsForGoal() && this.toast(uiText.goals.jobsTomorrow, 5000));
+    bus.on('job.extra', () => this.toast(uiText.goals.jobsExtra, 4000));
     bus.on('job.completed', ({ jobId, reward }) => this.toast(`${uiText.news.done}: ${content.jobs[jobId]?.title ?? ''} (+${reward})`));
     bus.on('money.changed', () => this.refresh(true));
     bus.onAny(() => this.refresh());
@@ -540,7 +553,7 @@ export class GameUi {
 
   /** O losango de atalhos: escolhida a ponta, quem chamou abre (o celular, a mochila...). */
   openQuickMenu(onPick: (opens: QuickOpens) => void): void {
-    this.quick.open(onPick);
+    this.quick.open(onPick, this.session.lessonOn('goals') ? 'goals' : undefined);
   }
 
   closeQuickMenu(): void {
@@ -605,6 +618,19 @@ export class GameUi {
     const open = this.goals.classList.contains('open');
     if (open) for (const t of texts) this.readGoals.add(t);
     this.goals.classList.toggle('unread', !open && texts.some((t) => !this.readGoals.has(t)));
+    this.updateGoalsLesson(open);
+  }
+
+  /** A primeira meta: um cartão embaixo do ícone ensina o que ele é e como abrir. Fica até ela abrir uma vez; não trava nada. */
+  private updateGoalsLesson(open: boolean): void {
+    if (open) this.session.lessonDone('goals');
+    const el = this.root.querySelector<HTMLElement>('.goals-lesson')!;
+    const on = this.session.lessonOn('goals') && !this.goals.classList.contains('empty');
+    el.hidden = !on;
+    if (!on) return;
+    const t = uiText.goalsLesson;
+    const how = fillControls(controls, byInput(t.how, t.howTouch, t.howPad), touch.mode);
+    el.innerHTML = `<strong>${t.title}</strong><p>${t.text}</p><p class="how">${how}</p>`;
   }
 
   /** Menu de pausa aberto (o mundo para e o relógio também). */
@@ -1090,8 +1116,8 @@ export class GameUi {
     const t = uiText.unlocks;
     const kinds = uiText.statsApp.rewardKinds;
     const ms = batch.milestones.map((id) => content.milestones.milestones.find((m) => m.id === id)).filter((m): m is NonNullable<typeof m> => !!m);
-    const card = (icon: string, name: string, kind: string) => `<div class="u-card"><span class="u-icon">${icon}</span><strong>${esc(name)}</strong><span class="u-kind">${esc(kind)}</span></div>`;
-    const reward = (kind: string, id: string): string => {
+    const card = (icon: string, name: string, kind: string, colors = '') => `<div class="u-card"><span class="u-icon">${icon}</span><strong>${esc(name)}</strong><span class="u-kind">${esc(kind)}</span>${colors}</div>`;
+    const reward = (kind: string, id: string, group?: ColorGroup): string => {
       if (kind === 'recipe') {
         const r = content.recipes[id];
         return card(iconHtml(r?.icon, 32), r?.name ?? id, kinds.recipe);
@@ -1104,8 +1130,11 @@ export class GameUi {
       const img = item?.icon ? iconHtml(item.icon, 32) : item ? itemThumbHtml(item, 32) : '';
       // O que não se encomenda pelo celular (ração, areia) diz a loja em que se compra: "Novo no Mercado da Vila".
       const shop = item && !marketGroupOf(item.tags) ? Object.values(content.shops).find((s) => s.items.includes(id)) : undefined;
-      return card(img, item?.name ?? id, kind === 'gift' ? kinds.gift : shop ? kinds.itemShop.replace('{shop}', shop.name) : kinds.item);
+      return card(img, group?.name ?? item?.name ?? id, kind === 'gift' ? kinds.gift : shop ? kinds.itemShop.replace('{shop}', shop.name) : kinds.item, group?.options.length ? swatchesHtml(group.options) : '');
     };
+    // O mesmo item em várias cores é um cartão só, com os quadradinhos.
+    const rewards = (kind: string, ids: string[]): string =>
+      kind === 'item' || kind === 'gift' ? groupByColor(content.variants, ids).map((g) => reward(kind, g.id, g)).join('') : ids.map((id) => reward(kind, id)).join('');
     // O motivo: a trilha e o marco ("Clientes atendidos: 50"; sequência: "7 dias seguidos").
     const reason = (m: (typeof ms)[number]) => {
       const track = content.milestones.tracks.find((x) => x.id === m.track);
@@ -1118,7 +1147,7 @@ export class GameUi {
       // conquista sem estar na lista dela.
       const ids = m.reward.kind === 'recipe' ? [...new Set([...all.filter(known), ...batch.recipes.filter((r) => unlockedBy(r) === m.id)])] : all;
       const later = m.reward.kind === 'recipe' && all.some((r) => !known(r)) ? `<p class="u-reason">${esc(t.laterSeasons)}</p>` : '';
-      return `<section class="u-group"><h3>${esc(m.name)}</h3><p class="u-reason">${esc(reason(m))}</p><div class="u-cards">${ids.map((id) => reward(m.reward.kind === 'recipe' ? 'recipe' : m.reward.kind, id)).join('')}</div>${later}</section>`;
+      return `<section class="u-group"><h3>${esc(m.name)}</h3><p class="u-reason">${esc(reason(m))}</p><div class="u-cards">${rewards(m.reward.kind, ids)}</div>${later}</section>`;
     });
     // Receitas destrancadas sem selo nesta tela (o selo veio antes): um grupo próprio.
     const special = batch.recipes.filter((r) => content.recipes[r]?.special);
@@ -1128,7 +1157,7 @@ export class GameUi {
     if (special.length) groups.push(group(t.special, t.specialReason, special.map((r) => card(iconHtml(content.recipes[r]?.icon, 32), content.recipes[r]?.name ?? r, t.special)).join('')));
     const inSeal = new Set(ms.filter((m) => m.reward.kind === 'item' || m.reward.kind === 'gift').flatMap((m) => m.reward.ids));
     const items = batch.items.filter((i) => !inSeal.has(i));
-    if (items.length) groups.push(group(t.newItems, t.itemsReason, items.map((i) => reward('item', i)).join('')));
+    if (items.length) groups.push(group(t.newItems, t.itemsReason, rewards('item', items)));
     const hasRecipe = ms.some((m) => m.reward.kind === 'recipe') || loose.length > 0;
     const el = document.createElement('div');
     el.className = 'item-reveal unlocks';
@@ -1148,6 +1177,12 @@ export class GameUi {
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
           e.preventDefault();
           done();
+        }
+        // Lista maior que a tela: as setas rolam (no controle, quem rola é o src/game/padNav.ts).
+        if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+          e.preventDefault();
+          const list = el.querySelector<HTMLElement>('.u-groups')!;
+          list.scrollBy({ top: (e.code === 'ArrowDown' ? 1 : -1) * Math.round(list.clientHeight * 0.4) });
         }
       };
       window.setTimeout(() => window.addEventListener('keydown', onKey), 250);
@@ -1351,7 +1386,7 @@ ${rep}`;
   }
 
   /** Fim do dia: "Você foi para casa." e o dia seguinte. Resolve sozinho ou com clique/tecla. */
-  showDayTransition(day: number, summary?: { reason: DayEndReason; earned: number; jobs: number }): Promise<void> {
+  showDayTransition(day: number, summary?: { reason: DayEndReason; earned: number; jobs: number; served: number }): Promise<void> {
     const el = document.createElement('div');
     el.className = 'day-transition';
     const t = uiText.dayTransition;
@@ -1359,8 +1394,10 @@ ${rep}`;
       .shelteredCats()
       .map((id) => `<li>${esc(this.session.catName(id))} <span class="hearts">${'♥'.repeat(this.session.catHearts(id)) || '♡'}</span></li>`)
       .join('');
+    // Pedidos do café: só depois que ele começa a atender. Os trabalhos do mural têm a linha deles.
+    const cafeLine = summary && (summary.served > 0 || this.session.service.enabled()) ? `<li>${t.served}: <b>${summary.served}</b></li>` : '';
     const report = summary && summary.reason !== 'story'
-      ? `<ul class="summary"><li>${t.earned}: <b>${summary.earned}</b></li><li>${t.jobs}: <b>${summary.jobs}</b></li>${hearts}</ul>`
+      ? `<ul class="summary"><li>${t.earned}: <b>${summary.earned}</b></li>${cafeLine}${summary.jobs > 0 ? `<li>${t.jobs}: <b>${summary.jobs}</b></li>` : ''}${hearts}</ul>`
       : '';
     // Primeiro dia de uma estação: o cartão dela (o nome, uma frase, o que chega) e a estação caindo pela tela.
     const card = this.session.seasonCard();
@@ -1674,9 +1711,9 @@ ${rep}`;
     const metas = rows ? `<ul class="chores">${rows}</ul>` : '';
     this.goals.classList.toggle('empty', !goal && !extra && !metas);
     this.goals.innerHTML = (goal
-      ? `<span class="g-icon" aria-hidden="true"></span><h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${storyGoals.map((g) => this.storyHtml(g, fill)).join('')}${metas}`
-      : metas ? `<span class="g-icon" aria-hidden="true"></span><h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${metas}`
-      : extra ? `<span class="g-icon" aria-hidden="true"></span><h2>${uiText.goalsTitle}<span class="toggle"></span></h2><p class="peek">${byInput(uiText.goalsPeek, uiText.touchText.goalsPeek, uiText.padText.goalsPeek)}</p>` : '') + extra;
+      ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${storyGoals.map((g) => this.storyHtml(g, fill)).join('')}${this.session.noMoreJobsForGoal() ? `<p class="g-alert">${esc(uiText.goals.jobsTomorrow)}</p>` : ''}${metas}`
+      : metas ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${metas}`
+      : extra ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2><p class="peek">${byInput(uiText.goalsPeek, uiText.touchText.goalsPeek, uiText.padText.goalsPeek)}</p>` : '') + extra;
     this.goals.title = this.goals.classList.contains('open') ? byInput(uiText.goalsHide, uiText.touchText.goalsHide, uiText.padText.goalsHide) : byInput(uiText.goalsShow, uiText.touchText.goalsShow, uiText.padText.goalsShow);
 
     this.updateUnread();

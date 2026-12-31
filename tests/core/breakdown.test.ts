@@ -135,8 +135,12 @@ describe('tarefa dos ingredientes do cardápio (decisão 294)', () => {
     state.inventory = {};
     expect(sv.menuNeedsIngredients()).toBe(true);
     expect(session.chores().some((c) => c.kind === 'ingredients')).toBe(true);
-    // Compras ainda na mochila: a tarefa da despensa vem no lugar.
+    expect(sv.menuStocked()).toBe(false);
+    // Compras ainda na mochila: a tarefa da despensa vem no lugar, e a receita separa o que é só guardar.
     state.inventory['item.coffee_ground'] = 1;
+    expect(sv.missingFor(state.menu[0]!)).toContainEqual({ itemId: 'item.coffee_ground', bag: true });
+    expect(sv.missingFor(state.menu[0]!)).toContainEqual({ itemId: 'item.paper_filter', bag: false });
+    expect(sv.menuStocked()).toBe(false);
     expect(session.chores().some((c) => c.kind === 'ingredients')).toBe(false);
     expect(session.chores().some((c) => c.kind === 'pantry')).toBe(true);
     // Na despensa, a receita sai: nenhuma das duas.
@@ -144,6 +148,8 @@ describe('tarefa dos ingredientes do cardápio (decisão 294)', () => {
     state.pantry['item.coffee_ground'] = 5;
     state.pantry['item.paper_filter'] = 5;
     expect(sv.menuNeedsIngredients()).toBe(false);
+    expect(sv.menuStocked()).toBe(true);
+    expect(sv.missingFor(state.menu[0]!)).toEqual([]);
     expect(session.chores().some((c) => c.kind === 'ingredients' || c.kind === 'pantry')).toBe(false);
   });
 });

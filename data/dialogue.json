@@ -187,32 +187,50 @@
         {
           "speaker": "Dona Neusa",
           "npc": "npc.neusa",
+          "text": "Ô de casa! Com licença. Eu sou a Neusa, moro aqui pertinho. Todo mundo me chama de Dona Neusa."
+        },
+        {
+          "speaker": "Dona Neusa",
+          "npc": "npc.neusa",
           "text": "Vi a moça do correio trazendo caixas para cá... E isso aí no balcão é uma cafeteira?"
         },
         {
-          "speaker": "Dona Neusa",
-          "text": "Então é verdade! Alguém abriu a padaria do seu Antônio.",
-          "npc": "npc.neusa"
+          "speaker": "{player}",
+          "text": "É sim! Vai ser um café... com gatos."
         },
         {
           "speaker": "Dona Neusa",
-          "text": "Eu comprava pão aqui todo dia, sabia? Faz tanto tempo...",
-          "npc": "npc.neusa"
+          "npc": "npc.neusa",
+          "text": "Então é verdade! Alguém abriu a padaria do seu Antônio."
         },
         {
           "speaker": "Dona Neusa",
-          "text": "Gatos, é? Hmm. Os de rua vivem revirando o meu lixo.",
-          "npc": "npc.neusa"
+          "npc": "npc.neusa",
+          "text": "Eu comprava pão aqui todo dia, sabia? Faz tanto tempo..."
         },
         {
           "speaker": "Dona Neusa",
-          "text": "Mas tome, para o seu começo, {player}. Este lugar merece voltar a ter vida.",
-          "npc": "npc.neusa"
+          "npc": "npc.neusa",
+          "text": "E você, meu bem, como se chama?"
+        },
+        {
+          "speaker": "{player}",
+          "text": "{player}. Prazer, Dona Neusa!"
         },
         {
           "speaker": "Dona Neusa",
-          "text": "Ah, e essas paredes... Meu sobrinho Tião é pintor e pedreiro, faz qualquer obra. Diga que fui eu que mandei.",
-          "npc": "npc.neusa"
+          "npc": "npc.neusa",
+          "text": "Prazer, {player}! Mas gatos, é? Hmm. Os de rua vivem revirando o meu lixo."
+        },
+        {
+          "speaker": "Dona Neusa",
+          "npc": "npc.neusa",
+          "text": "Bom, tome, para o seu começo. Este lugar merece voltar a ter vida."
+        },
+        {
+          "speaker": "Dona Neusa",
+          "npc": "npc.neusa",
+          "text": "Ah, e essas paredes... Meu sobrinho Tião é pintor e pedreiro, faz qualquer obra. Diga que fui eu que mandei."
         }
       ]
     },
@@ -229,6 +247,10 @@
         {
           "speaker": "{player}",
           "text": "Dia 26, logo depois do Natal... são umas três semanas. Será que dá tempo de inaugurar essa loja até lá?"
+        },
+        {
+          "speaker": "{player}",
+          "text": "É muita coisa para lembrar. O que falta fazer vai ficar aqui, no meu subconsciente."
         }
       ]
     },
@@ -484,6 +506,10 @@
         {
           "speaker": "{player}",
           "text": "Mesas e cadeiras. Já parece um café de verdade."
+        },
+        {
+          "speaker": "{player}",
+          "text": "Agora o cardápio: ponho uma receita no quadro, vejo o que ela pede e guardo os ingredientes na despensa. Na mochila, eles não contam."
         }
       ]
     },

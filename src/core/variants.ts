@@ -3,6 +3,8 @@
 //   troca para a próxima da lista; o item posicionado passa a ser a peça girada (os IDs não mudam).
 // - autotile: os módulos do balcão de uma cor (único, ponta esquerda, meio, ponta direita). O desenho de cada um sai dos
 //   vizinhos da mesma família na mesma linha; o save continua guardando só o item.
+// - colors: o mesmo desenho em cores diferentes (a almofada). Cada cor é um item à venda; as telas mostram um cartão só,
+//   com um quadradinho por cor.
 // O primeiro de cada família (rotate) e o "single" (autotile) são a peça principal: a que está à venda e a que volta
 // para a mochila. Puro: sem Phaser, DOM ou window.
 import type { Cell } from './map';
@@ -14,12 +16,48 @@ export interface AutotileFamily {
   right: string;
 }
 
+/** O mesmo item em várias cores: o nome sem a cor e a cor (#rrggbb, tirada do desenho) de cada um. */
+export interface ColorFamily {
+  name: string;
+  items: Record<string, string>;
+}
+
+export interface ColorOption {
+  id: string;
+  color: string;
+}
+
+/** Um cartão: um item sozinho ou, com mais de uma cor na lista, o nome comum e as cores. */
+export interface ColorGroup {
+  id: string;
+  name?: string;
+  options: ColorOption[];
+}
+
 export interface VariantsData {
   rotate: string[][];
   autotile: AutotileFamily[];
+  colors: ColorFamily[];
 }
 
-export const NO_VARIANTS: VariantsData = { rotate: [], autotile: [] };
+export const NO_VARIANTS: VariantsData = { rotate: [], autotile: [], colors: [] };
+
+/**
+ * Junta os itens que são o mesmo em outra cor, na ordem da lista (o cartão fica no lugar da primeira cor). Só entram as
+ * cores que estão na lista; com uma só, ele é um item comum (sem name nem options).
+ */
+export function groupByColor(v: VariantsData, ids: readonly string[]): ColorGroup[] {
+  const out: ColorGroup[] = [];
+  const done = new Set<ColorFamily>();
+  for (const id of ids) {
+    const f = v.colors.find((x) => id in x.items);
+    if (f && done.has(f)) continue;
+    const options = f ? Object.entries(f.items).filter(([i]) => ids.includes(i)).map(([i, color]) => ({ id: i, color })) : [];
+    if (f) done.add(f);
+    out.push(f && options.length > 1 ? { id: options[0]!.id, name: f.name, options } : { id, options: [] });
+  }
+  return out;
+}
 
 const pieces = (f: AutotileFamily) => [f.single, f.left, f.mid, f.right];
 
@@ -64,7 +102,8 @@ export function autotilePiece(v: VariantsData, placed: readonly { item: string; 
   return left && right ? f.mid : left ? f.right : right ? f.left : f.single;
 }
 
-export function validateVariants(v: VariantsData, items: ReadonlySet<string>): string[] {
+export function validateVariants(v: VariantsData, prices: ReadonlyMap<string, number>): string[] {
+  const items = prices;
   const errors: string[] = [];
   const seen = new Set<string>();
   const all = [...v.rotate.map((f, i) => ({ where: `rotate[${i}]`, ids: f })), ...v.autotile.map((f, i) => ({ where: `autotile[${i}]`, ids: pieces(f) }))];
@@ -76,5 +115,18 @@ export function validateVariants(v: VariantsData, items: ReadonlySet<string>): s
       seen.add(id);
     }
   }
+  const colored = new Set<string>();
+  v.colors.forEach((f, i) => {
+    const where = `items.variants.colors[${i}] (${f.name})`;
+    const ids = Object.keys(f.items);
+    if (ids.length < 2) errors.push(`${where}: precisa de pelo menos 2 cores`);
+    for (const id of ids) {
+      if (!items.has(id)) errors.push(`${where}: item inexistente "${id}"`);
+      if (colored.has(id)) errors.push(`${where}: "${id}" já está em outra família de cores`);
+      if (!/^#[0-9a-f]{6}$/.test(f.items[id]!)) errors.push(`${where}: cor inválida em "${id}"`);
+      colored.add(id);
+    }
+    if (new Set(ids.map((id) => prices.get(id))).size > 1) errors.push(`${where}: as cores precisam ter o mesmo preço`);
+  });
   return errors;
 }

@@ -161,6 +161,7 @@
   },
   "inBag": "na bolsa",
   "goalsTitle": "subconsciente",
+  "goalsLesson": { "title": "Seu subconsciente", "text": "É aqui que você vê o que fazer. Quando ele pula com um \"!\", tem coisa nova.", "how": "Clique nele, ou aperte {quickMenu} e escolha Subconsciente.", "howTouch": "Toque nele para abrir.", "howPad": "Aperte {quickMenu} e escolha Subconsciente." },
   "goalsPeek": "clique para ver",
   "hoursSign": {
     "cafe": "Café",
@@ -185,6 +186,8 @@
     "reputation": "reputação"
   },
   "goals": {
+    "jobsTomorrow": "Os trabalhos de hoje acabaram. Amanhã a vila tem mais.",
+    "jobsExtra": "A vila tem mais trabalhos para você hoje.",
     "untilDay": { "many": "faltam {n} dias", "one": "falta 1 dia", "today": "é hoje!", "past": "a data já passou" },
     "story": "história",
     "cafe": "café",
@@ -203,6 +206,9 @@
   "goalsHide": "Clique para recolher",
   "hintWalk": "{move}: Andar · {run}: Correr · {interact}: Usar · {eat}: Comer · {hotbar}: Barra · {quickMenu}: Atalhos · {market}: Market · {moveFurniture}: Mover",
   "recipeUnlocked": "Receita nova: {name}! Ponha no quadro (M); o que ela precisa já está à venda.",
+  "colors": {
+    "available": "Disponível nas cores:"
+  },
   "unlocks": {
     "title": "Nova conquista!",
     "titleMany": "Novas conquistas!",
@@ -516,7 +522,8 @@
     "passOut": "Você desmaiou de cansaço... e acordou tarde.",
     "story": "Você foi para casa.",
     "earned": "Moedas ganhas",
-    "jobs": "Pedidos feitos",
+    "served": "Pedidos do café",
+    "jobs": "Trabalhos para a vila",
     "sleep": "Você dormiu no porão do café.",
     "season": {
       "lines": {
@@ -716,6 +723,7 @@
     "pantry": "Guarde as compras na despensa",
     "ingredients": "Compre os ingredientes do cardápio",
     "pantryItems": "Guarde na despensa: {items}",
+    "pantryLesson": "Guarde as compras na despensa: só o que está lá vale no cardápio.",
     "sick": "Gatos doentes sem tratamento: clientes não entram",
     "care": {
       "dirty": { "do": "Escove {cat}: o pelo está sujo", "buy": "Escove {cat}: compre uma escova" },
@@ -812,8 +820,11 @@
     "money": "Custo {cost} · Venda {price} · Lucro {profit}",
     "legend": { "ok": "Disponível", "ingredients": "Falta ingrediente", "equipment": "Falta equipamento" },
     "noneHere": "Nenhuma receita desta louça na estação.",
-    "inBag": "Tem ingrediente na mochila: guarde na despensa para valer nas receitas.",
-    "shoppingAdd": "Anotar o que falta",
+    "inBag": "Guarde na despensa: {items}. Na mochila, não vale.",
+    "startHint": "O quadro está vazio. Escolha uma receita da lista e ponha no quadro.",
+    "missingInBag": "Já na mochila, falta guardar na despensa: {items}",
+    "missingInPantry": "Falta na despensa: {items}",
+    "shoppingAdd": "Anotar ingredientes em falta",
     "shoppingAdded": "Anotado nas Notas: {items}",
     "shoppingNothing": "Nada faltando: o cardápio está abastecido.",
     "capacity": {
@@ -1149,7 +1160,7 @@
   "notesApp": {
     "app": "Notas",
     "title": "Lista de compras",
-    "empty": "Nada anotado. No quadro do cardápio, use \"anotar o que falta\".",
+    "empty": "Nada anotado. No quadro do cardápio, use \"anotar ingredientes em falta\".",
     "hint": "Some da lista quando você compra.",
     "remove": "riscar"
   },

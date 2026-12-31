@@ -54,6 +54,9 @@
           "setFlag": "bought.old_bakery"
         },
         {
+          "setFlag": "lesson.goals"
+        },
+        {
           "dialogue": "dlg.inside"
         }
       ],
@@ -411,14 +414,7 @@
                   }
                 },
                 {
-                  "all": [
-                    {
-                      "owned": "item.coffee_machine"
-                    },
-                    {
-                      "ownedTag": "bar"
-                    }
-                  ]
+                  "owned": "item.coffee_machine"
                 }
               ]
             }
@@ -666,11 +662,26 @@
         "title": "O primeiro cliente",
         "steps": [
           {
-            "text": "Monte o cardápio",
+            "text": "Ponha uma receita no quadro do cardápio",
             "when": {
               "menu": {
                 "gte": 1
               }
+            }
+          },
+          {
+            "text": "Guarde os ingredientes dela na despensa",
+            "when": {
+              "any": [
+                {
+                  "menuStocked": true
+                },
+                {
+                  "served": {
+                    "gte": 1
+                  }
+                }
+              ]
             }
           },
           {

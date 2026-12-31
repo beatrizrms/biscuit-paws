@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { assignBenchSpots, type BenchSpot } from '../../core/benchSpots';
 import { nextRotation } from '../../core/variants';
 import { pad } from '../gamepad';
 import { touch, touchKey, type TouchAction } from '../touch';
@@ -79,6 +80,24 @@ import { FONT, monoSize } from '../fonts';
 const PARCEL_PILE_SCALE = 0.5;
 /** Quanto tempo o balão com o nome do gato fica (Meus gatos). */
 const CAT_LABEL_MS = 5000;
+/** Quem anda e dá de cara com ela para e espera até este tempo (ms); depois passa por ela, para nada travar. */
+const NPC_WAIT_MS = 2500;
+/** Quanto antes de encostar ele para (px do jogo). */
+const NPC_STOP_PX = 6;
+/** Empurrando quem espera na fila por este tempo (ms), ela passa: a fila não fecha a porta. */
+const QUEUE_PUSH_MS = 600;
+
+/** O corpo de uma pessoa do mapa e a vez de cada um passar (syncNpcBlockers). */
+interface NpcBlocker {
+  zone: Phaser.GameObjects.Zone;
+  /** Há quanto tempo ele espera ela sair da frente (ou ela empurra alguém da fila), em ms. */
+  waited: number;
+  /** Parado por causa dela. */
+  held: boolean;
+  /** Os dois se atravessam até se separarem (esperou demais, ou já estavam um em cima do outro). */
+  passing: boolean;
+}
+
 /** Cercadinho (3x2): as 4 vagas dos gatos (x dos pés, px do mundo a partir do canto) e a linha dos pés. */
 const PEN_SLOTS_X = [26, 42, 58, 74];
 const PEN_FEET_Y = 43;
@@ -86,10 +105,12 @@ const PEN_FEET_Y = 43;
 const PEN_FENCE_FROM = 14 / 64;
 
 /** A caixinha de transporte (tile do catálogo): o gato no colo fora do café e quem espera sem cercadinho. */
-function clinicBoxTile(): { sheet: string; frame: number } | null {
-  const def = content.catalog.tiles['vet_caixinha_gato'];
+function clinicBoxTile(view: '' | '_lado' | '_costas' = ''): { sheet: string; frame: number } | null {
+  const def = content.catalog.tiles[`vet_caixinha_gato${view}`];
   return def ? { sheet: def.sheet, frame: frameOf(content.catalog, def) } : null;
 }
+/** A caixinha nas mãos fica sempre nesta altura (px do jogo acima dos pés dela), em toda direção e em todo passo. */
+const BOX_CARRY_HEIGHT = 22;
 const PARCEL_PILE_STEP = 12;
 const PARCEL_HAND_SCALE = 0.36;
 const PARCEL_HAND_STEP = 9;
@@ -208,7 +229,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   /** NPCs (Gabi, Dona Neusa, o Tião...): um corpo nos pés de cada um, que acompanha o NPC; só bloqueia com ele parado. */
   private npcBlockers?: Phaser.Physics.Arcade.Group;
   private npcBlockerCollider?: Phaser.Physics.Arcade.Collider;
-  private npcBlockerOf = new Map<NpcSprite, Phaser.GameObjects.Zone>();
+  private npcBlockerOf = new Map<NpcSprite, NpcBlocker>();
   /**
    * Posicionando: um item da mochila, ou (moveUid) um móvel do café mudando de lugar, com o que está em cima dele
    * (riders: fantasmas que acompanham, já na altura do tampo).
@@ -349,7 +370,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private arrivalFeedKey = '';
   /** gato_leva: o gato do café que guia e a próxima célula do caminho. */
   private arrivalGuide: { sprite: Phaser.GameObjects.Sprite; next: number; variant: string } | null = null;
-  private lastDay: { reason: DayEndReason; earned: number; jobs: number } | null = null;
+  private lastDay: { reason: DayEndReason; earned: number; jobs: number; served: number } | null = null;
   /** Onde ela estava quando sentou no sofá (para levantar no mesmo lugar). */
   private restFrom: { x: number; y: number } | null = null;
   private recoverIcon!: Phaser.GameObjects.Image;
@@ -2810,23 +2831,23 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
    */
   private swapAmbient(layout: NonNullable<ReturnType<GameSession['ambientPeople']>>): void {
     const ts = this.map.tileSize;
-    const targets = new Map<string, { at: Cell; facing: Facing; sit: boolean; path?: Cell[] }>();
-    for (const sp of layout.spots) targets.set(sp.npc, { at: sp.at, facing: sp.facing, sit: sp.pose === 'sit' });
-    for (const m of layout.groups.flat()) targets.set(m.npc, { at: m.at, facing: m.facing, sit: false });
-    for (const w of layout.walkers) targets.set(w.npc, { at: w.path[0]!, facing: 'down', sit: false, path: w.path });
+    const targets = new Map<string, { at: Cell; facing: Facing; seat?: BenchSpot; path?: Cell[] }>();
+    const seats = this.benchSeats(layout);
+    for (const sp of layout.spots) {
+      if (sp.pose !== 'sit') targets.set(sp.npc, { at: sp.at, facing: sp.facing });
+      const seat = sp.pose === 'sit' ? seats.get(sp.npc) : undefined;
+      // Anda até a frente do lugar dele e senta. Sem lugar no banco, não aparece.
+      if (seat) targets.set(sp.npc, { at: [Math.floor(seat.x / ts), Math.floor((seat.y - 1) / ts)], facing: sp.facing, seat });
+    }
+    for (const m of layout.groups.flat()) targets.set(m.npc, { at: m.at, facing: m.facing });
+    for (const w of layout.walkers) targets.set(w.npc, { at: w.path[0]!, facing: 'down', path: w.path });
     // Quem vai embora: sai da turma e anda até a saída.
     for (const [id, npc] of [...this.ambient]) {
       if (targets.has(id) || this.npcs.get(id) !== npc) continue;
-      this.ambient.delete(id);
-      this.npcs.delete(id);
-      const exit = this.ambientExit([Math.floor(npc.x / ts), Math.floor(npc.y / ts)]);
-      void this.ambientWalk(npc, exit).then(() => {
-        if (npc.active) void npc.leave();
-      });
+      this.ambientLeave(id, npc);
     }
     this.ambientGroups = layout.groups.map((g) => g.map((m) => m.npc));
     for (const [id, t] of targets) {
-      if (t.sit && this.playerSitsAt(t.at)) continue;
       let npc = this.ambient.get(id);
       if (!npc || this.npcs.get(id) !== npc) {
         // Quem chega: aparece na saída mais perto do lugar dele.
@@ -2839,17 +2860,31 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         if (!who.active || this.ambient.get(id) !== who) return;
         if (t.path) return void this.ambientWander(id, t.path);
         who.face(t.facing);
-        if (t.sit && this.sitNpc(who, t.facing)) who.setDepth(ySortDepth((t.at[1] + 1) * ts) + 1);
+        if (!t.seat) return;
+        // Ela sentou ali enquanto a pessoa vinha: a pessoa vai embora.
+        if (this.playerSitsAt(t.seat)) this.ambientLeave(id, who);
+        else this.sitNpc(who, t.facing, t.seat);
       });
     }
   }
 
-  private spawnAmbient(layout: NonNullable<ReturnType<GameSession['ambientPeople']>>, fade: boolean): void {
+  /** Sai da turma e anda até a saída, onde some. */
+  private ambientLeave(id: string, npc: NpcSprite): void {
     const ts = this.map.tileSize;
+    this.ambient.delete(id);
+    this.npcs.delete(id);
+    void this.ambientWalk(npc, this.ambientExit([Math.floor(npc.x / ts), Math.floor(npc.y / ts)])).then(() => {
+      if (npc.active) void npc.leave();
+    });
+  }
+
+  private spawnAmbient(layout: NonNullable<ReturnType<GameSession['ambientPeople']>>, fade: boolean): void {
+    const seats = this.benchSeats(layout);
     for (const s of layout.spots) {
+      const seat = seats.get(s.npc);
+      if (s.pose === 'sit' && !seat) continue;
       const npc = this.placeAmbient(s.npc, s.at, s.facing, fade, s.pose === 'sit');
-      // Sentado no banco: na frente dele (o banco é desenhado pela base, na mesma linha).
-      if (npc && s.pose === 'sit' && this.sitNpc(npc, s.facing)) npc.setDepth(ySortDepth((s.at[1] + 1) * ts) + 1);
+      if (npc && seat) this.sitNpc(npc, s.facing, seat);
     }
     this.ambientGroups = layout.groups.map((g) => g.map((m) => m.npc));
     for (const m of layout.groups.flat()) this.placeAmbient(m.npc, m.at, m.facing, fade);
@@ -3074,10 +3109,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if (!text) return;
     const tweens = this.tweens.getTweensOf(npc);
     tweens.forEach((t) => t.pause());
+    npc.setData('barking', true);
     const dx = this.player.x - npc.x;
     npc.face(dx < 0 ? 'left' : 'right');
     this.speechBubble(npc, fillNames(this.session, text), NEIGHBOR_BARK_MS);
     await npc.act('acenar', 1100);
+    if (npc.active) npc.setData('barking', false);
     // Parada para uma conversa ou um presente no meio do aceno: quem segue o passeio é a conversa, depois.
     if (!npc.active || npc.getData('held')) return;
     tweens.forEach((t) => t.isPaused() && t.resume());
@@ -4170,15 +4207,22 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     return this.nearestSpot(spots.filter((s) => !others.some((o) => Math.abs(o.x - s.x) < 14 && Math.abs(o.y - s.y) < 24)));
   }
 
-  /** Senta um figurante, no meio de um lugar livre do banco (que pode estar fora da grade, pelo ajuste fino). */
-  private sitNpc(npc: NpcSprite, facing: Facing): boolean {
-    if (!npc.sit(facing)) return false;
+  /** O lugar de cada figurante sentado, para a turma inteira de uma vez (o lugar em que ela está fica de fora). */
+  private benchSeats(layout: NonNullable<ReturnType<GameSession['ambientPeople']>>): Map<string, BenchSpot> {
     const ts = this.map.tileSize;
-    const spots = this.session.benches().flatMap((b) => (b.def.spots ?? []).map(([x, y]) => ({ x: b.at[0] * ts + b.nudge[0] + x, y: b.at[1] * ts + b.nudge[1] + y })));
-    const taken = (s: { x: number; y: number }) => [...this.npcs.values()].some((o) => o !== npc && o.active && Math.abs(o.x - s.x) < 4 && Math.abs(o.y - s.y) < 24);
-    const spot = spots.filter((s) => Math.abs(s.x - npc.x) < ts && Math.abs(s.y - npc.y) < ts && !taken(s)).sort((a, b) => Math.abs(a.x - npc.x) - Math.abs(b.x - npc.x))[0];
-    if (spot) npc.setPosition(spot.x, spot.y - NPC_KNEE);
-    return true;
+    const benches = this.session.benches().filter((b) => b.def.facing === 'down').map((b) => {
+      const [x0, y0] = [b.at[0] * ts + b.nudge[0], b.at[1] * ts + b.nudge[1]];
+      return (b.def.spots ?? []).map(([x, y]) => ({ x: x0 + x, y: y0 + y, base: y0 + b.h * ts })).filter((s) => !this.playerSitsAt(s));
+    });
+    const sitters = layout.spots.filter((s) => s.pose === 'sit').map((s) => ({ id: s.npc, at: s.at }));
+    return assignBenchSpots(sitters, benches, ts);
+  }
+
+  /** Senta um figurante no lugar dele: a dobra do joelho na beirada da madeira, desenhado na frente do banco. */
+  private sitNpc(npc: NpcSprite, facing: Facing, seat: BenchSpot): void {
+    if (!npc.sit(facing)) return;
+    npc.setPosition(seat.x, seat.y - NPC_KNEE);
+    npc.setDepth(ySortDepth(seat.base) + 1);
   }
 
   private nearestSpot(spots: { x: number; y: number }[]): { x: number; y: number } | null {
@@ -4186,10 +4230,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     return [...spots].sort((a, b) => far(a) - far(b))[0] ?? null;
   }
 
-  /** Ela está sentada neste lugar do banco? (o figurante que sentaria ali não aparece) */
-  private playerSitsAt(at: Cell): boolean {
-    const ts = this.map.tileSize;
-    return this.session.resting() !== null && Math.abs(this.player.x - (at[0] + 0.5) * ts) < 20 && Math.abs(this.player.y - (at[1] + 1) * ts) < 24;
+  /** Ela está sentada (ou sentando) neste lugar do banco? */
+  private playerSitsAt(spot: { x: number; y: number }): boolean {
+    return this.session.resting() !== null && Math.abs(this.player.x - spot.x) < 14 && Math.abs(this.player.y - spot.y) < 24;
   }
 
   /** T com um café pronto na mão: ela toma (a xícara fica suja na mão). Um por hora do jogo. */
@@ -4346,7 +4389,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         // Fora do café (indo ou voltando da clínica), ele vai na caixinha de transporte.
         // No café também, se ele está na caixinha (castrado sem vaga): só sai dela no cercadinho.
         const box = !this.session.atHome() || this.session.catBoxed(catId) ? clinicBoxTile() : null;
-        if (box) this.carriedCatSprite = this.add.sprite(0, 0, box.sheet, box.frame).setOrigin(0.5, 0.95).setScale(tileScale(box.sheet));
+        if (box) this.carriedCatSprite = this.add.sprite(0, 0, box.sheet, box.frame).setOrigin(0.5, 0.95).setScale(tileScale(box.sheet)).setData('box', true);
         // Na pose de dormir o corpo fica na parte de baixo do quadro: origem 1,05 põe o gato na altura das mãos.
         else this.carriedCatSprite = this.add.sprite(0, 0, catTexture(variant), 0).setOrigin(0.5, 0.8).setScale(catScale(variant)).play(`${catTexture(variant)}-sleep`);
       }
@@ -4433,7 +4476,14 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     });
     // De lado as mãos ficam mais altas (no peito): o gato desce um pouco para não cobrir o rosto.
     const side = dir === 'left' || dir === 'right';
-    this.carriedCatSprite?.setPosition(hx, hy + (side && hand ? CAT_SIDE_DROP : 0)).setDepth(front).setFlipX(dir === 'left');
+    // A caixinha gira com ela: de lado (espelhada para a esquerda) e de costas.
+    const boxed = !!this.carriedCatSprite?.getData('box');
+    if (this.carriedCatSprite && boxed) {
+      const view = clinicBoxTile(side ? '_lado' : dir === 'up' ? '_costas' : '');
+      if (view) this.carriedCatSprite.setFrame(view.frame);
+    }
+    const y = boxed ? this.player.y - BOX_CARRY_HEIGHT : hy + (side && hand ? CAT_SIDE_DROP : 0);
+    this.carriedCatSprite?.setPosition(hx, y).setDepth(front).setFlipX(dir === 'left');
   }
 
   /** Moedinhas que pulam de um ponto e somem (pagamento). Só visual. */
@@ -4653,7 +4703,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         view.lean(Math.sign(dx) * lean, Math.sign(dy) * lean);
       }
       // No lugar (sentado ou em pé no balcão): ela não atravessa. Na fila, não (para não fechar a passagem da porta).
-      if (c.stage !== 'queue' && view.arrived && view.target[0] === c.spot[0] && view.target[1] === c.spot[1]) inPlace.push(c.spot);
+      const placed = c.stage !== 'queue' && view.arrived && view.target[0] === c.spot[0] && view.target[1] === c.spot[1];
+      if (placed) inPlace.push(c.spot);
+      view.sprite.setData('inPlace', placed).setData('queue', c.stage === 'queue');
       view.update();
     }
     this.customersFresh = false;
@@ -4664,6 +4716,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         continue;
       }
       view.leaving = true;
+      view.sprite.setData('inPlace', false).setData('queue', false);
       view.showOrder(undefined);
       view.showConsuming(undefined);
       view.setQueuePatience(undefined);
@@ -4712,34 +4765,84 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   }
 
   /**
-   * A cada quadro: um corpo centrado nos pés de cada NPC do mapa, que acompanha ele (vindo de baixo, ela para um pouco
-   * antes, sem cobrir o NPC todo). Só bloqueia com ele parado e fora de
-   * roteiro: andando (ou numa cena), passa por ela, para não empurrá-la nem travar o roteiro.
+   * A cada quadro: um corpo centrado nos pés de cada pessoa do mapa (e dos clientes andando ou na fila), que acompanha
+   * ela (vindo de baixo, a personagem para um pouco antes, sem cobrir a pessoa toda). Quem anda e a encontra na frente
+   * para e espera; se ela não sai, passa por ela. Num roteiro ninguém bloqueia, para não travar a cena.
    */
   private syncNpcBlockers(): void {
     this.npcBlockers ??= this.physics.add.group();
-    this.npcBlockerCollider ??= this.physics.add.collider(this.player, this.npcBlockers, undefined, (_p, z) => !this.scripts.isRunning() && (z as Phaser.GameObjects.Zone).getData('still') === true);
-    for (const [npc, zone] of this.npcBlockerOf) {
-      if (npc.active && [...this.npcs.values()].includes(npc)) continue;
-      zone.destroy();
+    this.npcBlockerCollider ??= this.physics.add.collider(this.player, this.npcBlockers, undefined, (_p, z) => !this.scripts.isRunning() && (z as Phaser.GameObjects.Zone).getData('blocks') === true);
+    // Cliente no lugar dele já tem a célula bloqueada (syncCustomerSolids).
+    const walkingIn = [...this.customerViews.values()].filter((v) => !v.sprite.getData('inPlace')).map((v) => v.sprite);
+    const people = new Set([...this.npcs.values(), ...walkingIn].filter((n) => n.active));
+    for (const [npc, b] of this.npcBlockerOf) {
+      if (people.has(npc)) continue;
+      if (npc.active) this.holdNpc(npc, b, false);
+      b.zone.destroy();
       this.npcBlockerOf.delete(npc);
     }
     const h = this.baseHeight();
-    for (const npc of this.npcs.values()) {
-      if (!npc.active) continue;
-      let zone = this.npcBlockerOf.get(npc);
-      if (!zone) {
-        zone = this.add.zone(npc.x, npc.y, Math.round(this.map.tileSize * 0.6), h);
+    const dt = this.game.loop.delta;
+    const script = this.scripts.isRunning();
+    const me = this.player.body as Phaser.Physics.Arcade.Body;
+    for (const npc of people) {
+      let b = this.npcBlockerOf.get(npc);
+      if (!b) {
+        const zone = this.add.zone(npc.x, npc.y, Math.round(this.map.tileSize * 0.6), h);
         this.npcBlockers.add(zone);
         const body = zone.body as Phaser.Physics.Arcade.Body;
         body.setImmovable(true).setAllowGravity(false);
         body.pushable = false;
         body.moves = false;
-        this.npcBlockerOf.set(npc, zone);
+        b = { zone, waited: 0, held: false, passing: false };
+        this.npcBlockerOf.set(npc, b);
       }
-      const still = zone.x === npc.x && zone.y === npc.y;
-      zone.setData('still', still && npc.visible && npc.alpha > 0.5);
+      const { zone } = b;
+      // Ela encosta no corpo dele, deslocado (dx, dy) e com uma folga?
+      const meets = (dx: number, dy: number, pad: number) =>
+        me.right > npc.x + dx - zone.width / 2 - pad && me.x < npc.x + dx + zone.width / 2 + pad && me.bottom > npc.y + dy - h / 2 - pad && me.y < npc.y + dy + h / 2 + pad;
+      const there = !script && npc.visible && npc.alpha > 0.5;
+      if (!there) {
+        this.holdNpc(npc, b, false);
+        b.waited = 0;
+      } else if (b.passing) {
+        if (!meets(0, 0, 2)) b.passing = false;
+      } else if (meets(0, 0, -3)) {
+        b.passing = true; // já estavam um em cima do outro: ninguém empurra ninguém
+        this.holdNpc(npc, b, false);
+      } else {
+        const go = npc.heading;
+        const ahead = !!go && meets(go.x * NPC_STOP_PX, go.y * NPC_STOP_PX, 0);
+        const v = me.velocity;
+        const pushing = !go && !!npc.getData('queue') && v.length() > 0 && meets(-Math.sign(v.x) * 3, -Math.sign(v.y) * 3, 0);
+        this.holdNpc(npc, b, ahead);
+        b.waited = ahead || pushing ? b.waited + dt : 0;
+        if (b.waited > (ahead ? NPC_WAIT_MS : QUEUE_PUSH_MS)) {
+          b.passing = true;
+          b.waited = 0;
+          this.holdNpc(npc, b, false);
+        }
+      }
+      zone.setData('blocks', there && !b.passing);
       zone.setPosition(npc.x, npc.y);
+    }
+  }
+
+  /** Para quem está andando (ela na frente) ou solta. Quem parou para conversar ou acenar é solto pela conversa. */
+  private holdNpc(npc: NpcSprite, b: NpcBlocker, hold: boolean): void {
+    if (npc.getData('held') || npc.getData('barking')) {
+      b.held = false;
+      return;
+    }
+    if (hold === b.held) return;
+    b.held = hold;
+    const tweens = this.tweens.getTweensOf(npc);
+    if (hold) {
+      tweens.forEach((t) => t.pause());
+      npc.pauseWalk();
+    } else {
+      tweens.forEach((t) => t.isPaused() && t.resume());
+      npc.resumeWalk();
     }
   }
 
@@ -4834,6 +4937,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       const van = this.add.image(this.map.cols * ts + 120, roadY, 'van_left').setOrigin(0.5, 1).setScale(cfg.van.scale ?? 1).setDepth(ySortDepth(roadY));
       this.vanObjects.push(van);
       await this.tweenTo(van, stopX, 1600);
+      // Ela saiu da rua com o furgão ainda chegando: sem isto, a entregadora nascia no mapa novo, no lugar dela da rua.
+      if (!van.active) break;
       const def = this.session.content.npcs[cfg.carrier]!;
       const carrier = new NpcSprite(this, def, from[0] * ts + ts / 2, (from[1] + 1) * ts - 4, ts);
       this.vanObjects.push(carrier);

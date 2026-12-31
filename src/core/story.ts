@@ -35,6 +35,8 @@ export interface StoryContext {
   eventDay?: () => boolean;
   christmasDay?: () => boolean;
   afterHours?: () => boolean;
+  /** Uma receita do quadro tem os ingredientes na despensa (condição menuStocked). */
+  menuStocked?: () => boolean;
   /** O quitute da ceia: na mesa + tomados (made) e tomados (served); christmasTreat: hoje é a ceia e o id é o quitute do ano. */
   santaTreat?: () => { made: number; served: number };
   christmasTreat?: (id: string) => boolean;
@@ -74,6 +76,7 @@ export function evaluate(c: Condition, state: GameState, ctx: StoryContext): boo
   if ('clock' in c) return state.time >= parseClock(c.clock.gte);
   if ('location' in c) return state.location === c.location;
   if ('menu' in c) return state.menu.length >= c.menu.gte;
+  if ('menuStocked' in c) return !!ctx.menuStocked?.();
   if ('eventDay' in c) return !!ctx.eventDay?.();
   if ('christmasDay' in c) return !!ctx.christmasDay?.();
   if ('afterHours' in c) return !!ctx.afterHours?.();
@@ -212,6 +215,23 @@ export function markGoalStepsDone(story: StoryData, state: GameState, ctx: Story
 }
 
 /** Metas para mostrar no diário. */
+/** As moedas que uma condição pede ("money": gte), ou 0. */
+function moneyAsked(c: Condition): number {
+  if ('money' in c) return c.money.gte ?? 0;
+  if ('any' in c) return Math.max(0, ...c.any.map(moneyAsked));
+  if ('all' in c) return Math.max(0, ...c.all.map(moneyAsked));
+  return 0;
+}
+
+/** Uma meta aberta pede para juntar moedas, ela não tem tudo e ainda falta comprar algo? (data/story.json: passo com "money") */
+export function savingForGoal(story: StoryData, state: GameState, ctx: StoryContext): boolean {
+  return activeBeats(story, state, ctx).some((b) => {
+    const steps = b.goal?.steps ?? [];
+    const toBuy = steps.some((s) => ('owned' in s.when || 'ownedTag' in s.when || moneyAsked(s.when) > 0) && !evaluate(s.when, state, ctx));
+    return toBuy && steps.some((s) => moneyAsked(s.when) > state.money);
+  });
+}
+
 export function currentGoals(story: StoryData, state: GameState, ctx: StoryContext): GoalView[] {
   return activeBeats(story, state, ctx)
     .filter((b) => b.goal)

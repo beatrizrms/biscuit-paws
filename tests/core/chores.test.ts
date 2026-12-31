@@ -145,6 +145,62 @@ describe('começo mais leve', () => {
     }
     expect(lists.size).toBeGreaterThan(3);
   });
+
+  it('juntando moedas para uma meta: feitos os pedidos do dia, a vila oferece os que sobraram; depois, só amanhã', () => {
+    const offers = loadContent({ jobOffers: true });
+    const start = (money: number) => {
+      const state = newGameState(money, 'map.cafe_main', 9 * 60);
+      state.flags['has.cat'] = true;
+      state.flags['prologue.done'] = true;
+      state.day = 2;
+      for (const b of offers.story.beats) {
+        if (b.id === 'story.coffee_machine') break;
+        state.story.completed.push(b.id);
+      }
+      const session = new GameSession(offers, state);
+      session.receiveItem('item.broom');
+      const extra: number[] = [];
+      session.bus.on('job.extra', () => extra.push(1));
+      const work = (id: string) => {
+        expect(session.acceptJob(id)).toEqual({ ok: true });
+        for (const step of offers.jobs[id]!.steps) for (const p of step.points) {
+          session.selectHotbarItem('item.broom');
+          expect(session.doJobPoint(p)).toEqual({ ok: true });
+        }
+      };
+      const daily = () => session.availableJobs().filter((j) => j.repeat === 'daily').map((j) => j.id);
+      return { state, session, extra, work, daily };
+    };
+    const g = start(0);
+    const first = g.daily();
+    expect(first).toHaveLength(offers.jobOffersPerDay!);
+    for (const id of first) {
+      expect(g.extra).toHaveLength(0);
+      g.work(id);
+    }
+    // Gastou a mais (ração): ainda falta para a cafeteira, e a reserva abre com um aviso só.
+    expect(g.state.money).toBeLessThan(205);
+    expect(g.extra).toHaveLength(1);
+    const more = g.daily();
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.some((id) => first.includes(id))).toBe(false);
+    expect(g.session.noMoreJobsForGoal()).toBe(false);
+    for (const id of more) {
+      g.work(id);
+      g.state.money = 0;
+    }
+    expect(g.extra).toHaveLength(1);
+    expect(g.daily()).toEqual([]);
+    expect(g.session.noMoreJobsForGoal()).toBe(true);
+    g.state.day = 3;
+    expect(g.daily()).toHaveLength(offers.jobOffersPerDay!);
+    // Quem já tem o dinheiro não ganha pedidos a mais.
+    const rich = start(500);
+    for (const id of rich.daily()) rich.work(id);
+    expect(rich.daily()).toEqual([]);
+    expect(rich.extra).toHaveLength(0);
+    expect(rich.session.noMoreJobsForGoal()).toBe(false);
+  });
 });
 
 describe('o que ainda não existe para ela não vira tarefa nem aviso', () => {

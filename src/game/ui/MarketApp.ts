@@ -2,7 +2,8 @@
 // Pet, Móveis, Eletro, Natal (só quando tem itens da estação), Decor e Construção (data/ui_text.json: market.tabs). Cada item é um cartão com a miniatura do móvel.
 // Construção também tem as obras dos cômodos e o pintor. Quem decide (preço, limites, entrega) é a sessão.
 // Como no mercado, nada é comprado no toque: o item vai para o pedido (session.orderCart) e só sai ao confirmar.
-import { hiddenVariant } from '../../core/variants';
+import { groupByColor, hiddenVariant, type ColorGroup } from '../../core/variants';
+import { swatchesHtml, swatchHtml } from './colorSwatches';
 import { daysText, workName } from './constructionText';
 import type { GameSession, RoomWork } from '../../core/session';
 import { content, uiText } from '../content';
@@ -53,6 +54,8 @@ export class MarketApp {
   private tab: string = uiText.market.tabs[0]!.id;
   /** Assistência: o móvel escolhido no café (uid), cujas trocas a aba mostra. */
   private upgradeTarget: string | null = null;
+  /** A cor escolhida em cada cartão com cores (a chave é a primeira cor dele). */
+  private colorOf = new Map<string, string>();
 
   constructor(
     private session: GameSession,
@@ -95,6 +98,12 @@ export class MarketApp {
       }),
     );
     body.querySelectorAll<HTMLButtonElement>('.m-card[data-item]').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.item!, body)));
+    body.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.colorOf.set(b.closest<HTMLElement>('[data-colors]')!.dataset.colors!, b.dataset.color!);
+        this.render(body);
+      }),
+    );
     body.querySelectorAll<HTMLButtonElement>('[data-less]').forEach((b) =>
       b.addEventListener('click', () => {
         this.session.removeFromOrder(b.dataset.less!);
@@ -158,10 +167,8 @@ export class MarketApp {
     // Famílias (cadeira que gira, balcão que se completa): só a peça principal está à venda.
     const items = Object.values(content.items).filter((i) => !i.deprecated && !i.tags.includes('fixture') && this.session.itemUnlocked(i.id) && !hiddenVariant(content.variants, i.id));
     const blocks = tab.groups.map((g) => {
-      const cards = items
-        .filter((i) => groupOf(i.tags) === g)
-        .map((i) => this.cardHtml(i.id))
-        .join('');
+      const ids = items.filter((i) => groupOf(i.tags) === g).map((i) => i.id);
+      const cards = groupByColor(content.variants, ids).map((c) => this.cardHtml(c)).join('');
       return cards ? `<h3>${esc(g.title)}</h3><div class="m-grid">${cards}</div>` : '';
     });
     if ('rooms' in tab && tab.rooms) blocks.push(this.roomsHtml());
@@ -170,8 +177,17 @@ export class MarketApp {
     return blocks.join('');
   }
 
-  private cardHtml(id: string): string {
+  /** A cor à mostra no cartão: a que ela escolheu, ou a primeira. */
+  private shownColor(group: ColorGroup): string {
+    const picked = this.colorOf.get(group.id);
+    return group.options.some((o) => o.id === picked) ? picked! : group.id;
+  }
+
+  /** O cartão de um item, ou de um item em várias cores (mostra a escolhida e, embaixo, os quadradinhos). */
+  private cardHtml(group: ColorGroup): string {
     const { state } = this.session;
+    const id = this.shownColor(group);
+    const all = group.options.length ? group.options.map((o) => o.id) : [id];
     const i = content.items[id]!;
     const owned = state.inventory[id] ?? 0;
     const fixture = i.kind === 'fixture';
@@ -181,19 +197,26 @@ export class MarketApp {
       owned > 0 ? `<span class="m-owned">${fixture ? uiText.installed : `${owned} ${uiText.inBag} · ${uiText.market.tapToPlace}`}</span>` : '',
       coming > 0 ? `<span class="m-owned coming">${coming} ${uiText.delivery.onTheWay}</span>` : '',
     ].join('');
-    const inOrder = this.session.orderCart.qty(id);
+    const cart = this.session.orderCart;
+    const inOrder = all.some((x) => cart.qty(x) > 0);
     const refund =
       owned > 0 && !fixture && this.session.refundable(id) ? `<button class="menu-btn small m-refund" data-refund="${id}" title="${uiText.refund}">${uiText.refund} +${this.session.refundValue(id)}</button>` : '';
-    // No pedido: quantos e o "−" (tocar no cartão de novo põe mais um).
-    const order =
-      inOrder > 0 ? `<div class="m-qty"><button class="menu-btn small m-less" data-less="${id}">−</button><span>${esc(uiText.market.orderCount.replace('{n}', String(inOrder)))}</span></div>` : '';
+    // No pedido: quantos e o "−" (tocar no cartão de novo põe mais um). Com cores, uma linha para cada cor pedida.
+    const order = all
+      .filter((x) => cart.qty(x) > 0)
+      .map((x) => {
+        const color = group.options.find((o) => o.id === x);
+        return `<div class="m-qty"><button class="menu-btn small m-less" data-less="${x}">−</button>${color ? swatchHtml(color) : ''}<span>${esc(uiText.market.orderCount.replace('{n}', String(cart.qty(x))))}</span></div>`;
+      })
+      .join('');
+    const colors = group.options.length ? swatchesHtml(group.options, id) : '';
     // Para que serve: no balão de hover (data-tip), não embaixo do nome.
     const tip = itemTip(i);
-    return `<div class="m-cell"${tip ? ` data-tip="${esc(tip)}"` : ''}><button class="m-card${owned > 0 ? ' has' : ''}${inOrder > 0 ? ' in-order' : ''}" data-item="${id}" ${disabled ? 'disabled' : ''}>
-        <span class="m-thumb">${itemThumbHtml(i, THUMB)}</span>${this.session.marketNew(id) ? `<span class="m-new">${esc(uiText.market.isNew)}</span>` : ''}
+    return `<div class="m-cell"${colors ? ` data-colors="${group.id}"` : ''}${tip ? ` data-tip="${esc(tip)}"` : ''}><button class="m-card${owned > 0 ? ' has' : ''}${inOrder ? ' in-order' : ''}" data-item="${id}" ${disabled ? 'disabled' : ''}>
+        <span class="m-thumb">${itemThumbHtml(i, THUMB)}</span>${all.some((x) => this.session.marketNew(x)) ? `<span class="m-new">${esc(uiText.market.isNew)}</span>` : ''}
         <span class="m-name">${esc(i.name)}</span>${yieldHtml(i)}
         <span class="m-price">${COIN}${i.price}</span>${status}
-      </button>${order}${refund}</div>`;
+      </button>${colors}${order}${refund}</div>`;
   }
 
   /** Barra do pedido, embaixo da tela: quantos itens, o total e o botão de confirmar (só com itens no pedido). */
@@ -332,10 +355,13 @@ export class MarketApp {
     const current = content.items[target.item]!;
     const now = `<h4>${esc(t.current)}: ${esc(current.name)}</h4>`;
     if (options.length === 0) return `${head}${now}<p class="m-hint">${esc(t.none)}</p>`;
-    const cards = options
-      .map(({ itemId, cost }) => {
+    const cards = groupByColor(content.variants, options.map((o) => o.itemId))
+      .map((group) => {
+        const itemId = this.shownColor(group);
+        const cost = options.find((o) => o.itemId === itemId)!.cost;
         const i = content.items[itemId]!;
-        return `<div class="m-cell"><button class="m-card" data-upgrade-to="${itemId}" ${this.session.state.money < cost ? 'disabled' : ''}><span class="m-thumb">${itemThumbHtml(i, THUMB)}</span><span class="m-name">${esc(i.name)}</span><span class="m-price">${COIN}${cost}</span></button></div>`;
+        const colors = group.options.length ? swatchesHtml(group.options, itemId) : '';
+        return `<div class="m-cell"${colors ? ` data-colors="${group.id}"` : ''}><button class="m-card" data-upgrade-to="${itemId}" ${this.session.state.money < cost ? 'disabled' : ''}><span class="m-thumb">${itemThumbHtml(i, THUMB)}</span><span class="m-name">${esc(i.name)}</span><span class="m-price">${COIN}${cost}</span></button>${colors}</div>`;
       })
       .join('');
     return `${head}${now}<div class="m-grid">${cards}</div>`;

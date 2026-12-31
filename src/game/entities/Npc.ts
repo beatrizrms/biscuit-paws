@@ -100,11 +100,20 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
     if (this.active && this.legDir) this.play(`${npcTexture(this.def.id)}-walk_${this.legDir}`, true);
   }
 
+  /** Para onde ele está andando agora (direção de tamanho 1), ou null parado. */
+  heading: { x: number; y: number } | null = null;
+
+  /** Para no meio do trecho, virado para onde ia (espera ela sair da frente); resumeWalk volta a andar. */
+  pauseWalk(): void {
+    if (this.legDir) this.face(this.legDir);
+  }
+
   private leg(x: number, y: number, dir: Facing): Promise<void> {
     // Saiu da cena no meio do caminho (o mapa trocou, o cliente foi embora): não anda mais.
     if (!this.active || !this.anims) return Promise.resolve();
     const dist = Math.hypot(x - this.x, y - this.y);
     this.legDir = dir;
+    this.heading = dist > 0 ? { x: (x - this.x) / dist, y: (y - this.y) / dist } : null;
     this.play(`${npcTexture(this.def.id)}-walk_${dir}`, true);
     return new Promise((resolve) => {
       // Sumiu no meio do trecho (o mapa trocou): a espera acaba também, senão quem esperava fica preso.
@@ -117,6 +126,7 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
         onUpdate: () => this.updateDepth(),
         onComplete: () => {
           this.legDir = null;
+          this.heading = null;
           this.face(dir);
           resolve();
         },

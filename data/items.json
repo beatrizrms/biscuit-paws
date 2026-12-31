@@ -3797,7 +3797,7 @@
     { "id": "market.inauguration", "when": {"business":"inaugurated"}, "items": ["item.menu_board","item.wall_clock","item.picture_paw","item.picture_paws_pink","item.picture_paw_heart","item.picture_cat","item.menu_board_cream","item.menu_board_ears","item.wall_shelf","item.paw_rug","item.doormat_cat","item.rug_b","item.bookshelf","item.decor_books","item.decor_lantern","item.decor_watering_can","item.decor_picnic_basket","item.sofa","item.sofa_rosa","item.sofa_ceu","item.armchair_mint","item.armchair_pink","item.armchair_lilac","item.armchair_cream","item.drinks_fridge","item.cake_stand_a","item.cake_stand_b","item.cake_stand_c","item.cookie_jar","item.auto_feeder","item.auto_litter_box"] },
     { "id": "market.bedroom", "when": {"any":[{"flag":"seen.firstvisit.room.back_room"},{"room":"room.back_room","atLeast":"restored"}]}, "items": ["item.bed","item.bedroom_wardrobe","item.bedroom_dresser","item.bedroom_desk","item.bedroom_nightstand_wood","item.bedroom_nightstand_cream","item.bedroom_trunk","item.bedroom_pouf_pink","item.bedroom_pouf_sage","item.bedroom_laundry_basket","item.bedroom_side_table","item.bedroom_armchair","item.bedroom_floor_lamp","item.bedroom_coat_rack","item.bedroom_round_rug","item.bedroom_mirror","item.bedroom_picture_mountain","item.bedroom_picture_flowers","item.bedroom_picture_moon","item.bedroom_fairy_lights","item.bedroom_wall_clock","item.bedroom_small_shelf","item.bedroom_paw_frame"] }
   ],
-  "_variants": "Famílias (src/core/variants.ts). rotate: a mesma peça em direções diferentes; girar (G ou o botão Girar) troca para a próxima; o primeiro é o que está à venda e o que volta para a mochila. autotile: os módulos do balcão de uma cor; à venda só o single; o desenho de cada um sai dos vizinhos da mesma cor na mesma linha (cores diferentes não se juntam). O balcão com caixa registradora fica de fora.",
+  "_variants": "Famílias (src/core/variants.ts). rotate: a mesma peça em direções diferentes; girar (G ou o botão Girar) troca para a próxima; o primeiro é o que está à venda e o que volta para a mochila. autotile: os módulos do balcão de uma cor; à venda só o single; o desenho de cada um sai dos vizinhos da mesma cor na mesma linha (cores diferentes não se juntam). O balcão com caixa registradora fica de fora. colors: o mesmo desenho em cores diferentes (um cartão só no Market e na tela de novidades, com os quadradinhos); a cor é a do próprio desenho; todos com o mesmo preço. Balcões, poltronas e quadros ficam de fora: cada um tem o seu desenho.",
   "variants": {
     "rotate": [
       ["item.chair_front", "item.chair_right", "item.chair_back", "item.chair_left"],
@@ -3809,6 +3809,14 @@
       { "single": "item.counter_single", "left": "item.counter_left", "mid": "item.counter_mid", "right": "item.counter_right" },
       { "single": "item.counter_a_single", "left": "item.counter_a_left", "mid": "item.counter_a_mid", "right": "item.counter_a_right" },
       { "single": "item.counter_b_single", "left": "item.counter_b_left", "mid": "item.counter_b_mid", "right": "item.counter_b_right" }
+    ],
+    "colors": [
+      { "name": "Caminha de gato", "items": { "item.cat_bed": "#a1ad86", "item.cat_bed_rosa": "#c37f8a", "item.cat_bed_lilas": "#9f82c0" } },
+      { "name": "Almofada", "items": { "item.cushion_pink": "#f4b5ac", "item.cushion_mint": "#b7e9d0", "item.cushion_sky": "#b3d5ed", "item.cushion_lav": "#ccb7e9", "item.cushion_butter": "#ffda82" } },
+      { "name": "Novelo", "items": { "item.yarn_pink": "#de9d9a", "item.yarn_green": "#748a63", "item.yarn_cream": "#f9e8c9", "item.yarn_lilac": "#bd9ed1" } },
+      { "name": "Sofá", "items": { "item.sofa": "#98cbb2", "item.sofa_rosa": "#d6948d", "item.sofa_ceu": "#94b6cf" } },
+      { "name": "Criado-mudo", "items": { "item.bedroom_nightstand_wood": "#c68242", "item.bedroom_nightstand_cream": "#e9d7bb" } },
+      { "name": "Pufe", "items": { "item.bedroom_pouf_pink": "#e39492", "item.bedroom_pouf_sage": "#94a57c" } }
     ]
   },
   "upgrades": {

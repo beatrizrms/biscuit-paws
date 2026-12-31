@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
 import { catCloseup, catResolution, catWalkAnim, isKittenLook, nextCatGoal, type CatGoal, type CatSpot } from '../../core/cats';
 import type { Cell } from '../../core/map';
+import { findPath, smoothPath } from '../../core/path';
 import type { Rng } from '../../core/rng';
 import { ySortDepth } from '../../core/map';
 import { content } from '../content';
 
 const SPEED = 40;
 const ARRIVE_PX = 2;
-const STUCK_MS = 1500;
+/** Parado contra alguma coisa (ela no caminho) por este tempo: escolhe outra coisa para fazer. */
+const STUCK_MS = 700;
 /** Comendo de lado: quanto ele chega mais perto do pote e sobe (px do jogo), para a boca cair na abertura do pote. */
 const EAT_NUDGE = 21;
 /** O filhote é mais curto: chega mais perto. */
@@ -95,6 +97,8 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
   private goalUntil = 0;
   private lastProgressAt = 0;
   private lastDistance = Infinity;
+  /** O caminho até o destino, pelas células livres (contorna móveis e paredes); null = ainda não calculado. */
+  private route: Cell[] | null = null;
   private eatAfterWalk = false;
   /** Lado do pote ao chegar para comer (come de lado, com a cabeça no pote); sem lado, senta. */
   private eatFacing: 'left' | 'right' | null = null;
@@ -166,6 +170,7 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
   goEat(cell: Cell, now: number, facing: 'left' | 'right' | null = null): void {
     this.leaveSpot();
     this.goal = { kind: 'walk', to: cell };
+    this.route = null;
     this.eatAfterWalk = true;
     this.eatFacing = facing;
     this.lastDistance = Infinity;
@@ -186,7 +191,11 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
   tick(now: number): void {
     if (!this.goal || (this.goal.kind !== 'walk' && !this.walkingToSpot() && now >= this.goalUntil)) this.pickGoal(now);
     const goal = this.goal!;
-    const target = goal.kind === 'walk' ? goal.to : this.walkingToSpot() ? this.using!.cell : null;
+    const end = goal.kind === 'walk' ? goal.to : this.walkingToSpot() ? this.using!.cell : null;
+    if (end && !this.route) this.route = this.routeTo(end);
+    // Sem caminho até lá (um lugar fechado por móveis): fica onde está e escolhe outra coisa.
+    if (end && !this.route) return this.pickGoal(now);
+    const target = end ? this.route![0]! : null;
     if (target) {
       const ts = this.tileSize;
       const tx = target[0] * ts + ts / 2;
@@ -194,7 +203,12 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
       const dx = tx - this.x;
       const dy = ty - this.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= ARRIVE_PX) {
+      if (dist <= ARRIVE_PX && this.route!.length > 1) {
+        // Uma esquina do caminho: segue para a próxima.
+        this.route!.shift();
+        this.lastDistance = Infinity;
+        this.lastProgressAt = now;
+      } else if (dist <= ARRIVE_PX) {
         this.setVelocity(0, 0);
         if (goal.kind === 'use') this.arriveAtSpot(goal, now);
         else if (this.eatAfterWalk) {
@@ -268,8 +282,21 @@ export class CatSprite extends Phaser.Physics.Arcade.Sprite {
     this.using = null;
   }
 
+  /**
+   * As esquinas do caminho até a célula. Para comer, sem caminho, vai em linha reta (o pote pode estar num canto que a
+   * grade diz fechado); para o resto, null.
+   */
+  private routeTo(end: Cell): Cell[] | null {
+    const solid = this.solid();
+    const path = findPath(solid, this.cell(), end);
+    if (!path) return this.eatAfterWalk ? [end] : null;
+    const corners = smoothPath(solid, path);
+    return corners.length > 0 ? corners : [end];
+  }
+
   private pickGoal(now: number): void {
     this.leaveSpot();
+    this.route = null;
     this.setVelocity(0, 0);
     // Desistiu do caminho (empacou): não come nem senta onde parar.
     this.eatAfterWalk = false;

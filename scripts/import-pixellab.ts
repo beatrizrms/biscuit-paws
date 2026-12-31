@@ -444,6 +444,10 @@ const SHEETS: Sheet[] = [
       caixinha_gato: { file: 'clinica/caixinha_transporte.png', w: 1, h: 1, dy: 4 },
       // Piso novo (polimento, fase 6): vinil sálvia sem rejunte; a segunda variação sem os riscos de brilho.
       piso_vinil: { file: '', w: 1, h: 1, variants: 2, build: (v) => (v ? remapColors(readPng(`${SRC}/pisos_mercado_clinica/tile_13.png`), { d3dcc9: 'c9d5bf' }) : readPng(`${SRC}/pisos_mercado_clinica/tile_12.png`)) },
+      // A caixinha nas mãos dela, de lado (a porta para a direita; para a esquerda, o jogo espelha) e de costas
+      // (31/12/2026, giro da mesma arte).
+      caixinha_gato_lado: { file: 'clinica/caixinha_transporte_lado.png', w: 1, h: 1, dy: 4 },
+      caixinha_gato_costas: { file: 'clinica/caixinha_transporte_costas.png', w: 1, h: 1, dy: 4 },
     },
   },
   {

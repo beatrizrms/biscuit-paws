@@ -223,7 +223,7 @@
         {
           "npcAnim": "npc.gabi",
           "anim": "acenar",
-          "ms": 1200
+          "ms": 600
         },
         {
           "npcWalk": "npc.joca",

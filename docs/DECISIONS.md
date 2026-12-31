@@ -1773,6 +1773,31 @@ Correções pedidas depois de jogar.
 - **Bancos:** dá para sentar nos da rua, da praça e da clínica, e no banco de jardim dela, com E. Recompõe energia como o sofá. Cada banco tem os seus lugares (`spots` em `data/daynight.json`), com a dobra do joelho na beirada da madeira. Ela senta no lugar livre mais perto; com todos ocupados por gente ou gato, avisa.
 - **Vizinhos sentados:** desde a decisão 354 eles sentavam no chão, na frente do banco, porque desviavam dele. Quem senta agora fica em cima do banco, no meio do lugar.
 
+## 357. Subconsciente com o mesmo ícone nos dois lugares (31/12/2026)
+
+- Pedido dela: o ícone do canto da tela era outro (uma bolinha com "...", feita por código). Agora é a mesma arte do menu de atalhos, no mesmo tamanho, com o "!" no canto.
+
+## 358. Os lugares do banco são repartidos para a turma toda (31/12/2026)
+
+- Queixa dela: na rua, duas vizinhas sentadas uma por cima da outra, uma delas no ar. O banco foi deslocado meio quadrado no editor de cena, e cada pessoa escolhia sozinha o lugar mais perto: a primeira pegava o da outra, e a segunda ficava sem nenhum.
+- Agora a turma é resolvida de uma vez (`src/core/benchSpots.ts`): cada um no banco mais perto, um lugar para cada, quem está à esquerda fica à esquerda. Vale com o banco em qualquer ponto.
+- Sem lugar livre (a personagem está nele), a pessoa não aparece; se vinha andando, vai embora.
+
+## 359. O jogo ensina o subconsciente na primeira meta (31/12/2026)
+
+- Pedido dela: quem joga não sabe por que o ícone pula nem como chegar lá. Entre um atalho próprio e ensinar no começo, ela escolheu ensinar.
+- Ao entrar na padaria pela primeira vez, a personagem comenta que o que falta fazer fica no subconsciente. Embaixo do ícone fica um cartão que diz o que ele é, o que o "!" quer dizer e como abrir (texto próprio para teclado, toque e controle).
+- O cartão não trava nada e fica até ela abrir o subconsciente uma vez. Até lá, o menu de atalhos já vem com o Subconsciente escolhido e pulando.
+- A lição é uma flag que a história liga (`lesson.goals`, efeito `setFlag`) e que some quando ela abre (`lessonOn`, `lessonDone`). Quem já passou desse ponto não vê.
+
+## 360. Ninguém fica sem saída juntando moedas; a entregadora não nasce dentro do café (31/12/2026)
+
+- **Sem dinheiro no dia 2:** ela gastou a mais com ração, fez os 5 pedidos do dia (`offersPerDay`) e ficou sem as 205 moedas da cafeteira e sem nada para fazer, sem saber por quê.
+  - **Reserva:** com uma meta de juntar moedas aberta e os pedidos do dia todos feitos, a vila oferece os que ficaram de fora do sorteio, com um aviso. No inverno, os pedidos de um dia somam 225 moedas: quem zerou o bolso ainda chega às 205 no mesmo dia. Sem meta de moedas, ou com o dinheiro na mão, nada muda.
+  - **Se nem assim der:** um aviso, também no subconsciente, diz que os trabalhos de hoje acabaram e que amanhã tem mais.
+  - Com a cafeteira já comprada, o passo "Junte 205 moedas" fica feito, mesmo que ela gaste o troco.
+- **Entregadora no canto da tela:** quem entrava no café com o furgão ainda chegando via a entregadora nascer dentro do café, na posição que era da rua. A cena agora para quando ela sai da rua; as caixas já estão na porta.
+
 ## 361. Palavras-chave no subconsciente (31/12/2026)
 Pedido: as frases curtas das metas deixam dúvida ("Faça os reparos internos com o Tião": o que é reparo, como se faz?). Algumas palavras ficam destacadas e, clicadas, abrem uma janelinha com a explicação. A explicação é sempre genérica: como fazer reparos, não os internos; como encomendar, não a lousa. Lista e textos aprovados pela Beatriz.
 Decisão:
@@ -1781,3 +1806,27 @@ Decisão:
 - A janelinha abre por cima das metas; "Entendi", Esc, B ou tocar fora fecham só ela. No controle de videogame, o destaque volta para a palavra.
 - **"Encomende" é o celular, "Compre" é o mercado:** tigela de água, tigela de ração, caixa de areia e caminha, que só existem no app Market, passam de "Compre" para "Encomende".
 - O `npm run check` valida o arquivo, e o teste confere se os números das explicações (prazo da entrega, horários) são os do jogo.
+
+## 362. Um cartão por item com as cores embaixo; novidades rolam no controle (31/12/2026)
+
+- **Cores:** o mesmo desenho em cores diferentes vira um cartão só, com "Disponível nas cores:" e um quadradinho da cor do próprio desenho. Vale nas novidades, no Market e na Assistência. No Market, tocar no quadradinho troca a cor, e o pedido separa a quantidade por cor.
+- As famílias ficam em `data/items.json` (`variants.colors`): caminha, almofada, novelo, sofá, criado-mudo e pufe. Balcões ficam de fora a pedido dela; poltronas, caixas de areia e quadros, porque cada um tem o seu desenho. Cada cor segue sendo um item (os IDs e os saves não mudam).
+- **Novidades:** a janela não estava na lista das que o controle percorre. Agora o direcional e o analógico direito rolam (no teclado, as setas), e o "Oba!" fica fora da lista, sem cobrir os cartões.
+
+## 363. Caixa de transporte gira com a personagem (31/12/2026)
+
+- Ganhou vistas de costas e de lado (PixelLab, giro da mesma arte, 1 geração); a esquerda é o espelho da direita. Fica sempre na mesma altura, em qualquer direção e em todo passo (pedido dela), abaixo do rosto.
+
+## 364. Ninguém atravessa ninguém; gato com caminho de verdade (31/12/2026)
+
+- **Pessoas andando:** antes só quem estava parado bloqueava. Agora quem anda e a encontra na frente para e espera; depois de 2,5 segundos passa por ela, para nada travar. Na fila dos clientes, empurrar um pouco abre passagem (a fila não fecha a porta). Em cenas ninguém bloqueia.
+- **Potes:** a colisão valia só para a arte do pote vazio; o cheio é outra peça e tinha ficado de fora.
+- **Gato andando contra a parede:** ele ia em linha reta até o destino e ficava andando no lugar. Agora contorna móveis e paredes (`findPath`), e desiste antes se ela está no caminho.
+
+## 365. Dona Neusa se apresenta; cardápio e despensa mais claros (31/12/2026)
+
+- **Dona Neusa:** na primeira visita diz o nome, conta que mora perto e pergunta o nome da personagem. Só depois da resposta ela usa o nome.
+- **Gabi:** o tchauzinho no fim da visita dura a metade.
+- **Resumo do dia:** "Pedidos feitos" contava os trabalhos do mural. Agora são duas linhas: "Pedidos do café" (só depois que o café atende) e "Trabalhos para a vila" (só se fez algum).
+- **Quadro do cardápio:** vazio, ele diz para escolher uma receita e já abre a primeira, com o "pôr no quadro" no topo. "Anotar ingredientes em falta" (era "Anotar o que falta") só aparece com algum item no quadro. A capacidade foi para o fim.
+- **Despensa:** a receita diz o que falta comprar e o que já está na mochila e só falta guardar. A meta do primeiro cliente ganhou o passo "Guarde os ingredientes dela na despensa" (condição `menuStocked`), a fala antes dela explica, e nos 5 primeiros pedidos o jogo lembra ao chegar com compras na mochila.

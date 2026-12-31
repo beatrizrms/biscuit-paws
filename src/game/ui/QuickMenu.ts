@@ -12,7 +12,7 @@ export type QuickOpens = (typeof controls.quickMenu)[QuickSlot]['opens'];
 
 const SLOTS: QuickSlot[] = ['up', 'left', 'right', 'down'];
 /** A arte de cada atalho (PixelLab, 32 x 32: assets/_pixellab/atalhos; o carrinho do Market em pendentes_dez). */
-const ART: Partial<Record<QuickOpens, string>> = {
+export const QUICK_ART: Partial<Record<QuickOpens, string>> = {
   phone: 'assets/ui/quick/phone.png',
   backpack: 'assets/ui/quick/backpack.png',
   menuBoard: 'assets/ui/quick/menuBoard.png',
@@ -37,7 +37,8 @@ export class QuickMenu {
     return this.el !== null;
   }
 
-  open(onPick: (opens: QuickOpens) => void): void {
+  /** `teach`: a ponta que o jogo está ensinando (pula, e já vem escolhida). */
+  open(onPick: (opens: QuickOpens) => void, teach?: QuickOpens): void {
     if (this.el) return;
     this.onPick = onPick;
     this.selected = null;
@@ -46,7 +47,7 @@ export class QuickMenu {
     const t = uiText.quickMenu;
     el.innerHTML = `<div class="qm-diamond">${SLOTS.map((slot) => {
       const q = controls.quickMenu[slot];
-      return `<button class="qm-slot qm-${slot} qm-${q.opens}" data-slot="${slot}" aria-label="${q.label}"><span class="qm-face">${ART[q.opens] ? `<img class="qm-art" src="${ART[q.opens]}" alt="" />` : actionIconSvg(ICON[q.opens] ?? 'cart', 24)}<b${q.label.length > 10 ? ' class="qm-long"' : ''}>${q.label}</b></span></button>`;
+      return `<button class="qm-slot qm-${slot} qm-${q.opens}" data-slot="${slot}" aria-label="${q.label}"><span class="qm-face">${QUICK_ART[q.opens] ? `<img class="qm-art" src="${QUICK_ART[q.opens]}" alt="" />` : actionIconSvg(ICON[q.opens] ?? 'cart', 24)}<b${q.label.length > 10 ? ' class="qm-long"' : ''}>${q.label}</b></span></button>`;
     }).join('')}</div><p class="qm-hint">${byInput(t.hint, t.hintTouch, t.hintPad)}</p>`;
     el.querySelectorAll<HTMLElement>('[data-slot]').forEach((b) => {
       b.addEventListener('pointerenter', () => this.select(b.dataset.slot as QuickSlot));
@@ -62,6 +63,11 @@ export class QuickMenu {
     // Na captura, antes do Phaser: o Enter que abre não usa o que está perto, e o Esc que fecha não abre a pausa.
     window.addEventListener('keydown', this.onKey, true);
     requestAnimationFrame(() => el.classList.add('open'));
+    const slot = teach && SLOTS.find((s) => controls.quickMenu[s].opens === teach);
+    if (slot) {
+      this.select(slot);
+      el.querySelector(`[data-slot="${slot}"]`)?.classList.add('teach');
+    }
   }
 
   close(): void {

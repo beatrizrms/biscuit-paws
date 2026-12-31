@@ -795,6 +795,21 @@ export class CafeService {
     return (['vessel', 'ingredients', 'equipment'] as const).find((st) => statuses.includes(st)) ?? 'equipment';
   }
 
+  /** Uma receita do quadro já tem o que ela pede na despensa (a louça não conta). */
+  menuStocked(): boolean {
+    return this.st.menu.some((id) => ['available', 'vessel'].includes(this.recipeStatus(id)));
+  }
+
+  /** O que falta na despensa para esta receita; `bag`: está comprado, mas ainda na mochila. */
+  missingFor(recipeId: string): { itemId: string; bag: boolean }[] {
+    const r = this.recipe(recipeId);
+    if (!r) return [];
+    const have = (id: string) => this.doses(id) + (r.premium?.[id] ? this.doses(r.premium[id]!) : 0);
+    return Object.entries(r.ingredients)
+      .filter(([id, need]) => have(id) < need)
+      .map(([itemId]) => ({ itemId, bag: (this.st.inventory[itemId] ?? 0) > 0 }));
+  }
+
   /** Tem receita no quadro, mas nenhuma sai: falta ingrediente na despensa (decisão 294). */
   menuNeedsIngredients(): boolean {
     if (this.st.menu.length === 0) return false;

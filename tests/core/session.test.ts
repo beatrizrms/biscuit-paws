@@ -135,6 +135,10 @@ describe('começo da história', () => {
     expect(session.state.flags['seen.scr.realtor_tour']).toBe(true);
     expect(dialogues()).toEqual([{ dialogueId: 'dlg.intro' }, { dialogueId: 'dlg.inside' }]);
     expect(session.goals().map((g) => g.title)).toEqual(['Uma boa faxina']);
+    // A primeira meta liga a lição do subconsciente; abriu uma vez, não volta.
+    expect(session.lessonOn('goals')).toBe(true);
+    session.lessonDone('goals');
+    expect(session.lessonOn('goals')).toBe(false);
     // Sair e voltar não repete a fala.
     session.enter('map.street');
     session.enter('map.cafe_main');
@@ -726,7 +730,7 @@ describe('alimentar e fim do dia', () => {
     const { session, events } = newSession();
     session.endDay();
     expect(session.state.day).toBe(2);
-    expect(events.find((e) => e.name === 'day.ended')?.payload).toEqual({ day: 1, reason: 'story', earned: 0, jobs: 0 });
+    expect(events.find((e) => e.name === 'day.ended')?.payload).toEqual({ day: 1, reason: 'story', earned: 0, jobs: 0, served: 0 });
   });
 });
 
@@ -1085,7 +1089,7 @@ describe('passagem dos dias e rotina', () => {
     session.goHome();
     expect(session.state.day).toBe(2);
     expect(session.state.time).toBe(7 * 60);
-    expect(events.find((e) => e.name === 'day.ended')?.payload).toEqual({ day: 1, reason: 'home', earned: 30, jobs: 0 });
+    expect(events.find((e) => e.name === 'day.ended')?.payload).toEqual({ day: 1, reason: 'home', earned: 30, jobs: 0, served: 0 });
     expect(session.state.today).toEqual({ earned: 0, jobs: 0 });
   });
 

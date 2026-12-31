@@ -272,6 +272,8 @@ export type Condition =
   | { location: string }
   /** Receitas no quadro do cardápio. */
   | { menu: { gte: number } }
+  /** Uma receita do quadro já tem os ingredientes na despensa. */
+  | { menuStocked: true }
   /** Preparativos da inauguração: cartazes colados e amigos convidados. */
   | { openingPosters: { gte: number } }
   | { openingInvites: { gte: number } }
@@ -862,7 +864,7 @@ export function validateContent(raw: RawContent): string[] {
   errors.push(...validateJobs(raw.jobs, raw.news, { maps: mapIds, items: new Set(raw.items.items.map((i) => i.id)), tiles: new Set(Object.keys(raw.catalog.tiles)), sprites: new Set(Object.keys(raw.emotes.frames)), icons: new Set(Object.keys(raw.icons.icons)) }));
   for (const i of raw.items.items) if (i.use && !ITEM_USES.includes(i.use)) err(`items: "${i.id}" use inválido "${i.use}"`);
   errors.push(...validateUpgrades(raw.items.upgrades ?? NO_UPGRADES, Object.fromEntries(raw.items.items.map((i) => [i.id, i])), raw.catalog));
-  errors.push(...validateVariants(raw.items.variants ?? NO_VARIANTS, new Set(raw.items.items.map((i) => i.id))));
+  errors.push(...validateVariants(raw.items.variants ?? NO_VARIANTS, new Map(raw.items.items.map((i) => [i.id, i.price]))));
   {
     const ids = new Set(raw.items.items.map((i) => i.id));
     const seen = new Set<string>();

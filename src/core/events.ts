@@ -165,7 +165,8 @@ export interface GameEvents {
    * reason: "home" (foi para casa), "passOut" (desmaiou às 2h), "story" (a história encerrou o dia), "sleep" (dormiu no porão),
    * "curfew" (deu a hora-limite e amanhã tem expediente), "tired" (a hora-limite da véspera de folga).
    */
-  'day.ended': { day: number; reason: DayEndReason; earned: number; jobs: number };
+  /** jobs: trabalhos feitos para a vila; served: pedidos atendidos no café. */
+  'day.ended': { day: number; reason: DayEndReason; earned: number; jobs: number; served: number };
   /** Campanha da CED (cedCampaign.ts): véspera, o dia, remarcada, cancelada, a manhã da soltura. */
   'ced.campaign_eve': { day: number };
   'ced.campaign_day': Record<string, never>;
@@ -331,6 +332,8 @@ export interface GameEvents {
   'delivery.box_opened': { itemIds: string[] };
   'job.progress': { jobId: string; pointId: string };
   'job.completed': { jobId: string; reward: number };
+  /** Fez os trabalhos do dia e ainda falta dinheiro para a meta: a vila ofereceu os que tinham sobrado. */
+  'job.extra': Record<string, never>;
   'hotbar.changed': { active: number };
   /** Receita nova destrancada (pela evolução do café: clientes atendidos). */
   'recipe.unlocked': { recipeId: string };

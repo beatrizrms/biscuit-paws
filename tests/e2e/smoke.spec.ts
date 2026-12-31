@@ -408,7 +408,7 @@ test('faxina: clicar na sujeira de perto limpa; de longe, pede para chegar perto
 });
 
 test('o miado: a porta mostra o gatinho, a caixa de nome aparece e ele fica no café', async ({ page }, testInfo) => {
-  test.setTimeout(60_000); // limpar o café inteiro + a cena do miado passa dos 30 s
+  test.setTimeout(120_000); // limpar o café inteiro + a cena do miado: ~60 s com a máquina ocupada
   await openGame(page);
   await skipDialogue(page);
   await enterCafe(page);
@@ -611,8 +611,7 @@ test('atendimento: cardápio (M), cliente pede, prepara (E), entrega, louça suj
   await closeUnlocks(page); // o atalho abre várias etapas do Market de uma vez: a tela "Novidade!"
   await expect(page.locator('.hud-goals')).toContainText('O primeiro cliente');
   await page.keyboard.press('m');
-  // No quadro, a linha da receita abre os detalhes; o botão de pôr no cardápio fica dentro.
-  await page.locator('[data-open="recipe.black_coffee"]').click();
+  // Quadro vazio: a primeira receita já vem aberta, com o botão de pôr no quadro (decisão 365).
   await page.locator('[data-recipe="recipe.black_coffee"]').click();
   await page.keyboard.press('m');
   const advance = (m: number) =>

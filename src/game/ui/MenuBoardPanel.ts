@@ -50,7 +50,8 @@ export class MenuBoardPanel {
 
   show(): void {
     this.open = true;
-    this.openId = null;
+    // Quadro vazio: a primeira receita já vem aberta, com o "pôr no quadro" à vista.
+    this.openId = this.session.state.menu.length === 0 ? this.firstRecipe() : null;
     this.render();
     this.el.classList.add('open');
     this.body.scrollTop = 0; // abre sempre no quadro, em cima (depois de visível: escondido, o navegador ignora)
@@ -62,6 +63,27 @@ export class MenuBoardPanel {
     this.open = false;
     this.el.classList.remove('open');
     this.onChange();
+  }
+
+  /** A primeira receita da época na primeira aba que tem alguma (e abre essa aba). */
+  private firstRecipe(): string | null {
+    const sv = this.session.service;
+    const list = sv.unlockedRecipes().filter((r) => !r.special && sv.recipeStatus(r.id) !== 'season');
+    const tab = list.some((r) => r.vessel === this.tab) ? this.tab : TABS.find((x) => list.some((r) => r.vessel === x));
+    if (!tab) return null;
+    this.tab = tab;
+    return list.find((r) => r.vessel === tab)!.id;
+  }
+
+  /** O que falta na despensa, separado: o que já está na mochila (é só guardar) e o que falta comprar. */
+  private missingText(r: RecipeDef): string {
+    const t = uiText.menuBoard;
+    const missing = this.session.service.missingFor(r.id);
+    const line = (bag: boolean, text: string) => {
+      const names = missing.filter((m) => m.bag === bag).map((m) => content.items[m.itemId]?.name ?? m.itemId);
+      return names.length ? `<span class="status${bag ? ' in-bag' : ''}">${esc(text.replace('{items}', listNames(names)))}</span>` : '';
+    };
+    return line(true, t.missingInBag) + line(false, t.missingInPantry);
   }
 
   /** Nome do que falta (o equipamento, ou a vitrine dos doces). */
@@ -148,17 +170,19 @@ export class MenuBoardPanel {
     const t = uiText.menuBoard;
     const status = this.session.service.recipeStatus(r.id);
     const action = inMenu ? t.remove : t.add;
-    // Falta ingrediente: a conta em vermelho já diz. Os outros motivos (equipamento, louça) numa linha curta.
-    const why = status === 'available' || status === 'ingredients' ? '' : `<span class="status">${esc(this.statusText(r, status))}</span>`;
+    // Falta ingrediente: quais, e se é só guardar o que está na mochila. Os outros motivos numa linha curta.
+    const why = status === 'available' ? '' : status === 'ingredients' ? this.missingText(r) : `<span class="status">${esc(this.statusText(r, status))}</span>`;
     const steps = r.steps.length > 1 ? `<span class="m-tag">${esc(r.steps.map((s) => content.service.equipment[s.equipment]?.name ?? s.equipment).join(' → '))}</span>` : '';
     const season = seasonLabel(r) ? `<span class="m-tag season">${esc(seasonLabel(r))}</span>` : '';
     const profit = r.price - this.session.service.costOf(r.id);
+    // O botão vem primeiro: é o que se faz com a receita, e não pode ficar embaixo da dobra.
     return `<div class="recipe ${status === 'available' ? '' : 'sold-out'}">
+      <div class="m-foot"><button class="menu-btn small${inMenu ? '' : ' primary'}" data-recipe="${r.id}">${action}</button><span class="m-profit">${esc(t.profit)} ${this.price(profit)}</span></div>
+      ${why}
       ${this.pantryCalc(r)}
       ${this.premiumStrip(r)}
       ${steps || season ? `<div class="m-tags">${steps}${season}</div>` : ''}
-      ${why}
-      <div class="m-foot"><span class="m-profit">${esc(t.profit)} ${this.price(profit)}</span><button class="menu-btn small" data-recipe="${r.id}">${action}</button></div></div>`;
+    </div>`;
   }
 
   /**
@@ -213,14 +237,18 @@ export class MenuBoardPanel {
     for (const r of off) groups.set(groupOf(r), (groups.get(groupOf(r)) ?? 0) + 1);
     const offSummary = [...groups].map(([when, n]) => t.offSeasonBy.replace('{when}', when).replace('{n}', String(n))).join(' · ');
     const scroll = this.body.scrollTop; // redesenhar não pode mexer na rolagem de quem está lendo
-    // A lista de compras logo embaixo do quadro (o que está esgotado e o que está disponível); a capacidade numa linha.
+    // Embaixo do quadro, o próximo passo: vazio, escolher uma receita; com receita, guardar o que está na mochila e
+    // anotar o que falta (só aparece com algum item no quadro).
+    const bag = sv.ingredientsToStore().map((id) => content.items[id]?.name ?? id);
+    const next = inMenu.length === 0
+      ? `<p class="m-next">${esc(t.startHint)}</p>`
+      : `<button class="menu-btn small shopping-add" data-shopping>${iconHtml('caixa_bilhete', 10)}${esc(t.shoppingAdd)}</button>`;
     this.body.innerHTML = `${this.boardHtml(inMenu)}
-      <button class="menu-btn small shopping-add" data-shopping>${iconHtml('caixa_bilhete', 10)}${esc(t.shoppingAdd)}</button>
-      ${this.capacityHtml()}
+      ${bag.length && inMenu.length ? `<p class="m-next">${esc(t.inBag.replace('{items}', listNames(bag)))}</p>` : ''}${next}
       <h3>${t.slots.replace('{n}', String(inMenu.length)).replace('{max}', String(slots))}</h3>
       ${tabs}<div class="m-list">${lines}</div>${legend}
       ${off.length ? `<details class="off-season"><summary>${esc(t.offSeason.replace('{n}', String(off.length)))} <span>${esc(offSummary)}</span></summary><ul>${off.map((r) => `<li>${iconHtml(r.icon)}${esc(r.name)} <span>(${esc(seasonLabel(r))})</span></li>`).join('')}</ul></details>` : ''}
-      ${this.session.service.ingredientsInBag() > 0 ? `<p class="m-dishes m-in-bag">${esc(uiText.menuBoard.inBag)}</p>` : ''}${this.dishesHtml()}`;
+      ${this.capacityHtml()}${this.dishesHtml()}`;
     this.body.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         this.tab = b.dataset.tab as Tab;
