@@ -87,7 +87,7 @@
     { "id": "obj.vet_cages_2", "tile": "vet_gaiola_vazia", "at": [9, 1], "flipX": true },
     { "id": "obj.vet_plant_waiting", "tile": "decor_vaso_folhagem", "at": [18, 9] },
     { "id": "obj.vet_clinic_cat_condo_myaru55u", "tile": "cat_condo", "at": [14, 1] },
-    { "id": "obj.vet_clinic_vet_banho_myat988x", "tile": "vet_banho", "at": [1, 6], "seasons": ["winter"] },
+    { "id": "obj.vet_clinic_vet_banho_myat988x", "tile": "vet_banho", "at": [1, 6] },
     { "id": "obj.vet_clinic_vet_mesa_exame_myatb272", "tile": "vet_mesa_exame", "at": [8, 4] },
     { "id": "obj.vet_clinic_vet_carrinho_instrumentos_myatb5gb", "tile": "vet_carrinho_instrumentos", "at": [10, 5] }
   ],
