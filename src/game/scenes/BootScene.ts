@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { vehicleArt } from '../../core/traffic';
 import { itemIconKey } from '../careBubbles';
 import { broom, content, emotes, serviceArt } from '../content';
 import { preloadAudio } from '../audio/AudioManager';
@@ -68,8 +69,7 @@ export class BootScene extends Phaser.Scene {
     if (busArt) this.load.image('bus_left', busArt.left);
     // Carros da rua (e o ônibus e o furgão passando), de lado para cada sentido.
     for (const v of content.world.traffic?.vehicles ?? []) {
-      this.load.image(`${v.id}:left`, v.left);
-      this.load.image(`${v.id}:right`, v.right);
+      for (const dir of ['left', 'right'] as const) for (const art of vehicleArt(v, dir)) this.load.image(art.key, art.image);
     }
     // Ícones como texturas do Phaser (bebidas nas mãos e nos balões) e equipamentos animados.
     this.load.image(iconSheetKey(), content.icons.image);

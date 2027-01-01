@@ -41,6 +41,29 @@ export interface CatSpritesData {
   kittens?: Record<string, string>;
   /** A folha de perto de cada folha (o dobro do detalhe), para onde o gato aparece ampliado. Sem ela, a comum. */
   closeups?: Record<string, string>;
+  /** O pescoço em cada animação da folha comum (a coleira e onde a guia prende); para a esquerda, collarAt espelha. */
+  collars?: Record<string, CollarDef>;
+}
+
+/** O pescoço numa animação, em px do mundo a partir dos pés. */
+export interface CollarDef {
+  /** A coleira: curva de 3 pontos em volta do pescoço. */
+  band: [[number, number], [number, number], [number, number]];
+  /** Onde a guia prende. */
+  ring: [number, number];
+  /** Quanto a cabeça desce em cada quadro. */
+  bob: number[];
+}
+
+/** O pescoço no quadro `frame` (a partir de 0) da animação; as da esquerda são o espelho das da direita. */
+export function collarAt(collars: Record<string, CollarDef> | undefined, anim: string, frame: number): Pick<CollarDef, 'band' | 'ring'> | null {
+  const mirrored = anim.endsWith('_left');
+  const def = collars?.[mirrored ? anim.replace(/_left$/, '_right') : anim];
+  if (!def) return null;
+  const down = def.bob[frame % def.bob.length] ?? 0;
+  // O pixel (meio px do mundo) é contado pela borda esquerda: no espelho, ela vira a direita.
+  const at = ([x, y]: [number, number]): [number, number] => [mirrored ? -x - 0.5 : x, y + down];
+  return { band: [at(def.band[0]), at(def.band[1]), at(def.band[2])], ring: at(def.ring) };
 }
 
 /** A folha para o gato ampliado (escovação, remédio, fantasia, cenas, caixa de nome). */
@@ -97,6 +120,11 @@ export function validateCats(data: CatsData, sprites: CatSpritesData): string[] 
   for (const [variant, look] of Object.entries(sprites.kittens ?? {})) {
     if (!sprites.variants[variant]) errors.push(`cat_sprites: filhote de variante inexistente "${variant}"`);
     if (!sprites.variants[look]) errors.push(`cat_sprites: filhote de "${variant}" sem a folha "${look}"`);
+  }
+  for (const [anim, c] of Object.entries(sprites.collars ?? {})) {
+    const def = sprites.animations.find((a) => a.name === anim);
+    if (!def) errors.push(`collars: animação inexistente "${anim}"`);
+    else if (c.bob.length !== def.frames) errors.push(`collars.${anim}: bob precisa de ${def.frames} quadros`);
   }
   for (const [look, big] of Object.entries(sprites.closeups ?? {})) {
     if (!sprites.variants[look]) errors.push(`cat_sprites: folha de perto de variante inexistente "${look}"`);

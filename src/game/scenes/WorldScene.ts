@@ -6,14 +6,15 @@ import { touch, touchKey, type TouchAction } from '../touch';
 import { fillControls } from '../../core/controls';
 import { fillNames } from '../ui/text';
 import { WalkFollowers } from '../WalkFollowers';
-import type { WalkCat } from '../../core/neighborWalks';
-import { cellsOf, doorAt, type DirtSpot, type NpcRoam, playerBlockBoxes, resolveMap, solidBoxes, solidRects, ySortDepth, type Cell, type Facing, type MapDoor, type MapInteraction, type ResolvedMap } from '../../core/map';
+import type { LeashDef, WalkCat } from '../../core/neighborWalks';
+import { cellsOf, doorAt, type DirtSpot, type NpcRoam, playerBlockBoxes, resolveMap, solidBoxes, solidRects, ySortDepth, type Cell, type Facing, type MapDoor, type MapInteraction, type PixelRect, type ResolvedMap } from '../../core/map';
 import { HAND, HOTBAR_SIZE } from '../../core/hotbar';
 import type { DayEndReason } from '../../core/events';
 import { spreadBoxes } from '../../core/spread';
 import { nowAbs } from '../../core/state';
 import { stationKind } from '../../core/petcare';
 import type { GameSession, Seat } from '../../core/session';
+import { vehicleKey, type TrafficPass } from '../../core/traffic';
 import { frameOf, sheetResolution } from '../../core/tiles';
 import { snowCapCanvas, snowCapCells } from '../snowCapArt';
 import { Player } from '../entities/Player';
@@ -151,6 +152,8 @@ const GHOST_BAD = 0xd9475d;
 
 /** Os móveis que têm troca piscam (sobe e desce a transparência) enquanto ela escolhe na assistência técnica. */
 const UPGRADE_BLINK_MS = 420;
+/** Meia largura do desenho dela (px), sem a folga do quadro: do lado do banco, a dica fica no banco em vez de subir para a cabeça dela. */
+const SIT_HINT_HALF = 10;
 /** Gato na caixinha: o balão de cuidado fica em cima dela (px acima do topo da caixinha, contando o ABOVE_FEET do balão). */
 const ABOVE_BOX = 20;
 /** Mudar de lugar com mais de um móvel perto: o escolhido fica dourado e uma seta pula em cima dele. */
@@ -271,7 +274,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   /** Carros passando na rua: os que estão na tela e o último minuto já olhado (null = acabou de entrar no mapa). */
   private trafficImages: Phaser.GameObjects.Image[] = [];
   /** Veículos da agenda esperando espaço para entrar na rua (no máximo TRAFFIC_QUEUE; os de sobra não passam). */
-  private trafficQueue: { vehicle: string; dir: 'left' | 'right' }[] = [];
+  private trafficQueue: TrafficPass[] = [];
   private trafficMinute: number | null = null;
   /** O ônibus está levando ela (sem andar nem agir até o dia encerrar). */
   private ridingBus = false;
@@ -909,7 +912,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.hintCheckedAt = this.time.now;
       const at = this.eTarget();
       // A plaquinha não tampa a personagem: se cairia em cima dela, sobe para cima da cabeça.
-      const body = { x: this.player.x, top: this.player.y - this.player.displayHeight, bottom: this.player.y, halfW: this.player.displayWidth / 2 };
+      const body = { x: this.player.x, top: this.player.y - this.player.displayHeight, bottom: this.player.y, halfW: at?.kind === 'sit' ? SIT_HINT_HALF : this.player.displayWidth / 2 };
       this.hint.show(at ? { ...at, label: uiText.hints[at.kind] + (at.count ? ` ${at.count}` : '') } : null, body);
     }
     // O carrinho em cima da cabeça dela, no mercado (fora dele, o HUD lembra de pagar).
@@ -2407,9 +2410,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if (s.resting()) add([], 0, null, () => this.tryRest(), { sticky: true });
     else {
       // De mãos ocupadas não dá para sentar: a cadeira do lado não toma o E de pôr a bebida na mesa (só explica).
-      const seat = s.seatNear(feet);
+      const seat = s.seatNear(feet, undefined, 1, this.feetRect());
       const at = seat ? s.seat(seat) : undefined;
-      if (at) add(s.seatCells(at), E_TIER.seat, at.bench ? this.hintCell([Math.floor(at.at[0] + (at.w - 1) / 2), at.at[1]], 'sit') : null, () => this.tryRest(), { weak: s.state.hands.length > 0 });
+      if (at) add(s.seatCells(at), E_TIER.seat, at.bench ? this.hintBench(at) : null, () => this.tryRest(), { weak: s.state.hands.length > 0 });
     }
     return out;
   }
@@ -2548,6 +2551,15 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private hintCell([c, r]: Cell, kind: HintKind): EPlan['hint'] {
     const ts = this.map.tileSize;
     return { x: (c + 0.5) * ts, y: r * ts, kind };
+  }
+
+  /** Colada no encosto do banco; com alguém sentado nele, no alto da peça, para não tampar o rosto. */
+  private hintBench(seat: Seat): EPlan['hint'] {
+    const ts = this.map.tileSize;
+    const x = seat.at[0] * ts + seat.nudge[0];
+    const y = seat.at[1] * ts + seat.nudge[1];
+    const taken = (seat.def.spots ?? []).some(([sx, sy]) => [...this.npcs.values()].some((n) => n.active && n.visible && Math.abs(n.x - x - sx) < 14 && Math.abs(n.y - y - sy) < 24));
+    return { x: x + (seat.w * ts) / 2, y: y + (taken ? 0 : (seat.def.top ?? 0)), kind: 'sit' };
   }
 
   private hintFloor([c, r]: Cell, kind: HintKind): EPlan['hint'] {
@@ -3053,12 +3065,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.trafficMinute = now;
     if (this.changingMap) return;
     if (from !== null && now > from) {
-      for (const pass of this.session.trafficBetween(this.map.id, from, now)) if (this.trafficQueue.length < TRAFFIC_QUEUE) this.trafficQueue.push({ vehicle: pass.vehicle, dir: pass.dir });
+      for (const pass of this.session.trafficBetween(this.map.id, from, now)) if (this.trafficQueue.length < TRAFFIC_QUEUE) this.trafficQueue.push(pass);
     }
     const next = this.trafficQueue[0];
     if (next && this.trafficRoomFor(next.dir)) {
       this.trafficQueue.shift();
-      this.driveBy(next.vehicle, next.dir);
+      this.driveBy(next.vehicle, next.dir, next.color);
     }
   }
 
@@ -3079,9 +3091,9 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     return this.map.rows * this.map.tileSize - (this.session.content.world.traffic?.wheelsUp ?? 4);
   }
 
-  private driveBy(vehicleId: string, dir: 'left' | 'right'): void {
+  private driveBy(vehicleId: string, dir: 'left' | 'right', color?: string): void {
     const def = this.session.content.world.traffic?.vehicles.find((v) => v.id === vehicleId);
-    const key = `${vehicleId}:${dir}`;
+    const key = vehicleKey(vehicleId, dir, color);
     if (!def || !this.textures.exists(key)) return;
     const ts = this.map.tileSize;
     const roadY = this.roadY();
@@ -3122,7 +3134,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   }
 
   /** O vizinho entra numa ponta da rua, atravessa (desviando do que for sólido) com os gatos atrás e some na outra. */
-  private async startNeighborWalk(w: { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[] }): Promise<void> {
+  private async startNeighborWalk(w: { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[]; leash?: LeashDef }): Promise<void> {
     this.session.markNeighborWalked(w.npc);
     this.walkBarked.delete(w.npc);
     const free = ([c, r]: Cell): Cell => {
@@ -3135,7 +3147,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const npc = this.npcs.get(w.npc);
     if (!npc) return;
     const companions = w.companions.map((id) => this.session.content.npcs[id]).filter((d): d is NonNullable<typeof d> => !!d);
-    const followers = new WalkFollowers(this, npc, w.cats, companions, this.map.tileSize);
+    const followers = new WalkFollowers(this, npc, w.cats, companions, this.map.tileSize, w.leash);
     this.neighborWalks.set(w.npc, followers);
     const path = findPath(this.map.solid, from, to);
     // Para se uma cena chamou o mesmo NPC (o boneco dela entra no lugar): o passeio não mexe no boneco da cena.
@@ -4234,7 +4246,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.session.stopRest();
       return true;
     }
-    const uid = this.session.seatNear(this.playerCells(), target);
+    const uid = this.session.seatNear(this.playerCells(), target, 1, this.feetRect());
     if (!uid) return false;
     // Banco: num lugar livre (sem ninguém nem gato), o mais perto dela.
     const seat = this.session.seat(uid)!;
@@ -4989,10 +5001,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     while (this.vanQueue.length > 0 && this.session.location() === cfg.door.map) {
       this.vanQueue.shift();
       const roadY = this.roadY();
-      // Para um pouco depois da porta, para não esconder a entregadora nem a pilha.
-      const stopX = (dc + 6.5) * ts;
       const van = this.add.image(this.map.cols * ts + 120, roadY, 'van_left').setOrigin(0.5, 1).setScale(cfg.van.scale ?? 1).setDepth(ySortDepth(roadY));
       this.vanObjects.push(van);
+      // A frente dele para um pouco depois da porta, para não esconder a entregadora nem a pilha.
+      const stopX = (dc + 5) * ts + van.displayWidth / 2;
       await this.tweenTo(van, stopX, 1600);
       // Ela saiu da rua com o furgão ainda chegando: sem isto, a entregadora nascia no mapa novo, no lugar dela da rua.
       if (!van.active) break;
@@ -5099,6 +5111,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private cellAt(pointer: Phaser.Input.Pointer): Cell {
     const ts = this.map.tileSize;
     return [Math.floor(pointer.worldX / ts), Math.floor(pointer.worldY / ts)];
+  }
+
+  /** Os pés dela em pixels do mundo (o corpo da colisão). */
+  private feetRect(): PixelRect {
+    const b = this.player.body as Phaser.Physics.Arcade.Body;
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
   }
 
   /** Células tocadas pelos pés da jogadora (nada sólido pode ser posto ali). */

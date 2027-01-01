@@ -114,11 +114,12 @@
     "emptySpeed": 0.6,
     "wakeAfterLateNight": 75,
     "costs": { "dirt.cleaned": 2, "prep.started": 2, "customer.served": 1, "dish.washed": 1, "minigame.finished": 6, "cat.fed": 1, "litter.refilled": 2 },
-    "_restore": "Como ela se recompõe: coffee = comer ou beber algo pronto que está na mão (tecla T; a louça fica suja na mão): a energia pelo primeiro nível (tiers) que tem um dos ingredientes da receita (cafeína: café ou chá preto; açúcar: açúcar, mel ou chocolate), senão otherAmount, e o próximo só depois de everyMinutes minutos do jogo; seat = sentar num sofá ou cadeira do café (senta mesmo com a energia cheia; perMinute por minuto do jogo até encher, e continua sentada até andar ou apertar E de novo; tiles: os móveis em que dá para sentar, para onde ela olha e quantos px lógicos os pés ficam abaixo da base do móvel; spots: banco com mais de um lugar, o meio dos pés em cada um, em px a partir do canto de cima à esquerda da peça (a dobra do joelho na beirada do assento; ela senta no livre mais perto); os bancos dos mapas também valem (rua, praça, clínica), em qualquer estação; a cadeira de costas fica de fora até existir a pose de costas; cadeira com cliente não serve, e a dela sai dos lugares dos clientes); play = brincar com o gato nos mini games listados (quando dá certo, ganha em vez de gastar).",
+    "_restore": "Como ela se recompõe: coffee = comer ou beber algo pronto que está na mão (tecla T; a louça fica suja na mão): a energia pelo primeiro nível (tiers) que tem um dos ingredientes da receita (cafeína: café ou chá preto; açúcar: açúcar, mel ou chocolate), senão otherAmount, e o próximo só depois de everyMinutes minutos do jogo; seat = sentar num sofá ou cadeira do café (senta mesmo com a energia cheia; perMinute por minuto do jogo até encher, e continua sentada até andar ou apertar E de novo; tiles: os móveis em que dá para sentar, para onde ela olha e quantos px lógicos os pés ficam abaixo da base do móvel; spots: banco com mais de um lugar, o meio dos pés em cada um, em px a partir do canto de cima à esquerda da peça (a dobra do joelho na beirada do assento; ela senta no livre mais perto); os bancos dos mapas também valem (rua, praça, clínica), em qualquer estação; benchGap: a quantos px da base do banco os pés dela precisam estar para a dica e o E valerem; top: onde o desenho do banco começa, em px a partir do alto da peça, para a dica ficar colada nele; a cadeira de costas fica de fora até existir a pose de costas; cadeira com cliente não serve, e a dela sai dos lugares dos clientes); play = brincar com o gato nos mini games listados (quando dá certo, ganha em vez de gastar).",
     "restore": {
       "coffee": { "tiers": [{ "name": "cafeína", "ingredients": ["item.coffee_ground", "item.tea_black_bag"], "amount": 30 }, { "name": "açúcar", "ingredients": ["item.sugar", "item.honey", "item.chocolate"], "amount": 20 }], "otherAmount": 10, "everyMinutes": 60 },
       "seat": {
         "perMinute": 3,
+        "benchGap": 10,
         "tiles": {
           "sofa": { "facing": "down", "feet": 3 },
           "sofa_rosa": { "facing": "down", "feet": 3 },
@@ -130,11 +131,11 @@
           "decor_poltrona_rosa": { "facing": "down", "feet": 2 },
           "decor_poltrona_lilas": { "facing": "down", "feet": 2 },
           "decor_poltrona_creme": { "facing": "down", "feet": 2 },
-          "prop_banco": { "facing": "down", "feet": 1, "spots": [[18, 70], [46, 70]] },
-          "vet_banco_espera": { "facing": "down", "feet": 2, "spots": [[14, 39], [32, 39], [50, 39]] },
-          "vet_banco_lado_dir": { "facing": "right", "feet": 0, "spots": [[20, 52], [20, 63]] },
-          "vet_banco_lado_esq": { "facing": "left", "feet": 0, "spots": [[12, 52], [12, 63]] },
-          "yard_banco_lado": { "facing": "left", "feet": 0, "spots": [[8, 49]] }
+          "prop_banco": { "facing": "down", "feet": 1, "top": 34, "spots": [[18, 70], [46, 70]] },
+          "vet_banco_espera": { "facing": "down", "feet": 2, "top": 6, "spots": [[14, 39], [32, 39], [50, 39]] },
+          "vet_banco_lado_dir": { "facing": "right", "feet": 0, "top": 10, "spots": [[20, 52], [20, 63]] },
+          "vet_banco_lado_esq": { "facing": "left", "feet": 0, "top": 10, "spots": [[12, 52], [12, 63]] },
+          "yard_banco_lado": { "facing": "left", "feet": 0, "top": 4, "spots": [[8, 49]] }
         }
       },
       "play": { "games": ["wand"], "amount": 10 }

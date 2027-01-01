@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { PNG } from 'pngjs';
 import { layerRamps, mannequinFor, type CharacterData } from '../src/core/appearance';
 import { lightRanges, recolor, REGION } from '../src/core/recolor';
+import { swayHair } from './art/hair-sway';
 import { indexPixels, writeIndexed } from './art/indexed-png';
 
 /** Tamanho em que todo quadro é centralizado antes do recorte. */
@@ -84,6 +85,11 @@ const ANIM: Record<string, { name: string; pick?: number[]; hairFrom?: Partial<R
   sweep: { name: 'sweep' },
   sit: { name: 'sit', pick: [5] },
 };
+
+/** Animações em que ela anda: as pontas do cabelo balançam (decisão 403, scripts/art/hair-sway.ts). */
+const SWAYS = new Set(['walk', 'tray', 'carry']);
+/** Cabelo que é um volume só: não balança. */
+const STIFF = new Set(['black_power']);
 
 const data = JSON.parse(readFileSync('data/character.json', 'utf8')) as CharacterData;
 const only1 = process.argv[2];
@@ -335,7 +341,11 @@ function build(bodyId: string): void {
       ROWS.map(drawn).forEach((dir, row) =>
         picks(dir).forEach((f, col) => {
           const hair = hairFrame(layer, a.name, dir, f, readFrame('bare', a.name, dir, f)!, a.hairFrom);
-          if (hair) put(hair, sheet, col, row);
+          if (!hair) return;
+          if (!SWAYS.has(anim) || STIFF.has(id)) return put(hair, sheet, col, row);
+          const box = new PNG({ width: W, height: H });
+          PNG.bitblt(hair, box, X0, Y0, W, H, 0, 0);
+          PNG.bitblt(swayHair(box, dir, col, want), sheet, 0, 0, W, H, col * W, row * H);
         }),
       );
       writeHair(id, anim, sheet);

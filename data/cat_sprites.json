@@ -157,6 +157,15 @@
     "closeup_kitten_preto": "assets/characters/cats/cat_closeup_kitten_preto.png",
     "closeup_kitten_frajola": "assets/characters/cats/cat_closeup_kitten_frajola.png"
   },
+  "_collars": "Onde fica o pescoço na folha comum, em px do mundo a partir dos pés: band = a coleira (curva de 3 pontos), ring = onde a guia prende, bob = quanto a cabeça desce em cada quadro. Vale para todas as pelagens de adulto (a silhueta é a mesma). Para a esquerda, o espelho.",
+  "collars": {
+    "sit": { "band": [[-4, -14.5], [0, -11.5], [3.5, -14.5]], "ring": [0, -12.5], "bob": [0, 0, 0, 0] },
+    "walk_down": { "band": [[-5.5, -12.5], [-2, -9.5], [1.5, -12.5]], "ring": [-2, -10.5], "bob": [0, 0.5, 0, 0] },
+    "walk_up": { "band": [[-3.5, -12], [0, -11], [3, -12]], "ring": [0, -11.5], "bob": [0, 0.5, 0, 0] },
+    "walk_right": { "band": [[3, -11.5], [5, -8.5], [8, -10.5]], "ring": [7.5, -10], "bob": [0, -0.5, 0, -0.5] },
+    "walk_down_right": { "band": [[1, -12.5], [4, -9], [7, -11.5]], "ring": [5.5, -10.5], "bob": [0, 0.5, 0, 0.5] },
+    "walk_up_right": { "band": [[2, -12], [5, -10], [7, -11.5]], "ring": [6.5, -11], "bob": [0, -0.5, 0, 0] }
+  },
   "closeups": {
     "ruivo": "closeup_ruivo",
     "frajola": "closeup_frajola",

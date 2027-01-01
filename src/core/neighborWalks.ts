@@ -1,7 +1,7 @@
 // Passeios de vizinhos na rua (data/npcs.json: walks): em alguns dias, num horário, o vizinho atravessa a rua de uma
 // ponta à outra com alguns gatos dele atrás; E nele conversa (uma fala por vez, em ordem) e a primeira conversa do dia
 // dá corações. Puro: sem Phaser, DOM ou window.
-import type { Cell } from './map';
+import type { Cell, Facing } from './map';
 
 export interface WalkCat {
   name: string;
@@ -25,6 +25,8 @@ export interface NeighborWalkDef {
   /** Os gatos dela; em cada passeio vão de catsPerWalk[0] a catsPerWalk[1] deles. */
   cats: WalkCat[];
   catsPerWalk: [number, number];
+  /** Os gatos vão na guia (sem isto, andam soltos). */
+  leash?: LeashDef;
   /** Falas quando ela para para conversar: uma por dia (todas saem antes de alguma repetir). */
   chat: string[];
   /** Corações (pontos) da primeira conversa do dia. */
@@ -34,6 +36,14 @@ export interface NeighborWalkDef {
    * que estão com ela. Não gasta a frase do dia (chat).
    */
   barks?: string[];
+}
+
+/** Guias de passeio, da mão da pessoa até a coleira de cada gato. */
+export interface LeashDef {
+  /** Uma cor por gato, na ordem da fila. */
+  colors: string[];
+  /** Onde está a mão em cada quadro da caminhada, em px do mundo a partir dos pés (ela balança ao andar). */
+  hand: Record<Facing, [number, number][]>;
 }
 
 /** Sorteio estável (0 a 1) por texto. */
@@ -89,6 +99,11 @@ export function validateWalks(walks: readonly NeighborWalkDef[] | undefined, ref
     if (!w.hours.every((h) => clock.test(h))) errors.push(`${at}: hours no formato HH:MM`);
     for (const c of w.cats) if (!refs.variants.has(c.variant)) errors.push(`${at}: pelagem inexistente "${c.variant}" (${c.name})`);
     if (w.catsPerWalk[0] > w.catsPerWalk[1]) errors.push(`${at}: catsPerWalk [mín, máx]`);
+    if (w.leash) {
+      if (w.leash.colors.length === 0) errors.push(`${at}: leash.colors vazio`);
+      for (const c of w.leash.colors) if (!/^#[0-9a-f]{6}$/i.test(c)) errors.push(`${at}: leash: cor inválida "${c}"`);
+      for (const d of ['up', 'down', 'left', 'right'] as const) if (!w.leash.hand[d]?.length) errors.push(`${at}: leash.hand.${d} vazio`);
+    }
     if (w.chat.length === 0) errors.push(`${at}: precisa de pelo menos uma fala`);
     for (const c of w.companions ?? []) if (!refs.npcs.has(c)) errors.push(`${at}: acompanhante inexistente "${c}"`);
   }

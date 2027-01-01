@@ -179,6 +179,21 @@ describe('energia na sessão', () => {
     expect(session.seat('obj.vet_bench_side_l')!.def.facing).toBe('left');
   });
 
+  it('banco: com os pés em px, só vale encostado (de qualquer lado), e o clique continua valendo de longe', () => {
+    const { session } = cafe();
+    session.enter('map.praca');
+    const ts = content.catalog.tileSize;
+    const gap = content.dayNight.energy.restore.seat.benchGap;
+    // O banco 1 ocupa as colunas 11 e 12; a base dele, a linha 5.
+    const at = (x: number, y: number) => session.seatNear([[Math.floor(x / ts), Math.floor(y / ts)]], undefined, 1, { x, y, w: 16, h: 10 });
+    expect(at(13 * ts + gap, 5 * ts + 16)).toBe('obj.praca_banco_1'); // do lado
+    expect(at(13 * ts + gap + 1, 5 * ts + 16)).toBeUndefined();
+    expect(at(11.5 * ts, 6 * ts + gap)).toBe('obj.praca_banco_1'); // na frente
+    expect(at(11.5 * ts, 6 * ts + gap + 1)).toBeUndefined();
+    expect(at(11.5 * ts, 5 * ts - 10 - gap - 1)).toBeUndefined(); // atrás, longe
+    expect(session.seatNear([[13, 6]], [12, 5], 1, { x: 13 * ts + 25, y: 6 * ts, w: 16, h: 10 })).toBe('obj.praca_banco_1');
+  });
+
   it('brincar com o gato (varinha) recompõe em vez de gastar; outro mini game gasta', () => {
     const { session } = cafe();
     session.spendEnergy(50);

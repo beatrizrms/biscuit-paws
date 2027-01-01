@@ -2924,19 +2924,6 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   console.log(`${dir}: bicicleta e porta`);
 }
 
-// ---------- Furgão de entregas (3x3: 192 x 192, de lado; desenhado em meia escala: data/delivery.json van.scale) ----------
-// Branco e azul royal; letreiro "DELIVERY" por código. A versão para a esquerda é a imagem espelhada com o texto escrito depois.
-{
-  const van = () => pickRows(readPng(`${SRC}/furgao/delivery_192.png`), [...Array.from({ length: 32 }, () => 0), ...range(0, 159)]);
-  const mirror = (png: PNG) => columns(png, range(0, png.width - 1).reverse());
-  const ink: [number, number, number] = [36, 72, 168], shade: [number, number, number] = [206, 214, 230];
-  const dir = 'public/assets/objects/vehicles';
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/obj_van_pixellab_right.png`, PNG.sync.write(selfOutlined(signText(van(), 'DELIVERY', [14, 84, 116, 132], ink, shade))));
-  writeFileSync(`${dir}/obj_van_pixellab_left.png`, PNG.sync.write(selfOutlined(signText(mirror(van()), 'DELIVERY', [75, 84, 177, 132], ink, shade))));
-  console.log(`${dir}: furgão para a direita e para a esquerda`);
-}
-
 // ---------- Ônibus do ponto da rua (4x3: 256 x 192, de lado; desenhado em meia escala: data/world.json bus.vehicle) ----------
 // Amarelo com faixa creme, sem letreiro (v2: o desenho ocupa 146 das 192 linhas; com scale 0.65 fica com 3 tiles de altura).
 // Descido 27 px (as rodas na base); a versão para a esquerda é espelhada.
@@ -2946,18 +2933,6 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   writeFileSync(`${dir}/obj_bus_right.png`, PNG.sync.write(selfOutlined(bus())));
   writeFileSync(`${dir}/obj_bus_left.png`, PNG.sync.write(selfOutlined(columns(bus(), range(0, 255).reverse()))));
   console.log(`${dir}: ônibus para a direita e para a esquerda`);
-}
-
-// ---------- Carros da rua (3x2: 192 x 128, de lado, para a direita; meia escala: data/world.json traffic) ----------
-// Vermelho (hatch), azul (sedã) e o fusca verde-menta. Descidos até as rodas na base; a versão para a esquerda é espelhada.
-{
-  const dir = 'public/assets/objects/vehicles';
-  for (const [name, bottom] of [['vermelho', 126], ['azul', 121], ['fusca', 123]] as const) {
-    const car = () => pickRows(readPng(`${SRC}/carros/carro_${name}.png`), [...Array.from({ length: 127 - bottom }, () => 0), ...range(0, bottom)]);
-    writeFileSync(`${dir}/obj_car_${name}_right.png`, PNG.sync.write(selfOutlined(car())));
-    writeFileSync(`${dir}/obj_car_${name}_left.png`, PNG.sync.write(selfOutlined(columns(car(), range(0, 191).reverse()))));
-  }
-  console.log(`${dir}: 3 carros, para a direita e para a esquerda`);
 }
 
 // ---------- Remédio escondido: tigela com comida (192 x 128) e comprimido (26 x 20, já no tamanho da tela) ----------

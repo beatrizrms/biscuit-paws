@@ -2042,3 +2042,26 @@ Decisão:
 - Um título geral grande ("Subconsciente") e só duas partes: **Hoje** (a rotina e o café, antes "diários" e "café") e **Metas**. Os três títulos tinham o mesmo tamanho e pareciam janelas diferentes.
 - A meta que dura semanas (`goal.long` em `story.json`; `prep.long` na ceia de Natal) abre inteira na primeira vez e depois vira uma linha, com a data e quantos passos já foram: "A inauguração · dia 26 · 0 de 3". Clique ou A na linha abre e fecha. Se ganhar um passo novo, abre de novo uma vez.
 - Tudo no mesmo fundo, sem cartão branco por dentro e sem transparência.
+
+## 400. Dica de sentar só encostada no banco (01/01/2027)
+
+- **Alcance:** a dica e o E do banco contavam tiles inteiros e apareciam a mais de um tile dele. Agora os pés precisam estar a até 10 px da base do banco (`daynight.json: seat.benchGap`), de qualquer lado. Clicar no banco continua valendo como antes.
+- **Posição:** a plaquinha cola no encosto (`top` de cada banco). Com alguém sentado, fica no alto da peça, para não tampar o rosto.
+
+## 401. Guia de passeio da Jacque (01/01/2027)
+
+- No passeio da rua, uma guia desenhada por código vai da mão da Jacque até a coleira de cada gato, uma cor por gato (`npcs.json: walks[].leash`). Ela acompanha a mão em cada quadro da caminhada, cai em curva quando o gato chega perto e passa por trás dos outros gatos. O pescoço foi medido na folha dos gatos, por direção (`cat_sprites.json: collars`). Os outros vizinhos não têm guia.
+
+## 402. Carros novos, na proporção das pessoas e pintados por código (01/01/2027)
+
+- Os carros antigos eram pequenos ao lado dos personagens. Os novos, na tela, com uma pessoa de uns 120 px de altura: compacto 243 x 130, sedã 250 x 102, fusca 251 x 126 e furgão 328 x 190 (bem maior que o compacto). O furgão é o mesmo das entregas.
+- **Uma arte por modelo, com a lataria em verde vivo:** `npm run carros` passa o contorno para a cor da peça, troca o verde por cada cor e espelha para o outro lado. Cor nova: uma linha em `PAINT` (`scripts/import-cars.ts`) e o nome em `world.json: traffic.vehicles[].colors`.
+- A cor é sorteada por passagem, com semente própria, e nunca repete a do carro anterior. Os IDs dos veículos não mudaram.
+- O furgão veio menor que o pedido e foi ampliado em 4/3 por código, com as bordas refeitas (`scripts/art/grow.ts`). Na entrega, ele para pela frente, para não cobrir a entregadora.
+
+## 403. Cabelo da protagonista balança ao andar (01/01/2027)
+
+- O cabelo era o mesmo desenho em todos os quadros, só subindo e descendo com a cabeça, e parecia duro. Agora a cabeça fica firme e as pontas atrasam, como na cliente 04 refeita: ao andar, com a bandeja e com o gato no colo.
+- **Por código, sem gerar arte:** `scripts/art/hair-sway.ts`, aplicado pelo `npm run mannequin`. Os desenhos de origem não mudam.
+- **De costas é mais suave** (ela achou a primeira versão exagerada): poucas mechas largas, quase juntas, e só a parte de baixo se move. Cabelo na altura do ombro balança 1 px; até o queixo e o black power não mudam.
+- Os NPCs ganham o movimento quando são refeitos no PixelLab (decisão 399), não por aqui.

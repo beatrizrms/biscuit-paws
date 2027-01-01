@@ -2,7 +2,7 @@
 // e escuta os eventos. Puro: sem Phaser, DOM ou window.
 import { autotilePiece, mainVariant, sameFamily } from './variants';
 import { itemSize, packBoxes } from './parcels';
-import { barkOfDay, chatOfDay, walkOfDay, type WalkCat } from './neighborWalks';
+import { barkOfDay, chatOfDay, walkOfDay, type LeashDef, type WalkCat } from './neighborWalks';
 import { isOpenAt, nextOpening, weekdayOf, lunchEnd, lunchLength, lunchStart } from './schedule';
 import { type QuoteProblem, builderOnShift, builderSpot, cellKey, siteMarkers, finishJobIfDone, isolatedCells, jobDays, quoteBlocker, scheduleJob, surfaceCells, type RepairKind, type ConstructionJob } from './construction';
 import type { Beat, BusDestination, Condition, Content, Effect, ItemUse } from './content';
@@ -105,6 +105,7 @@ import {
   type MapInteraction,
   type SurfaceDef,
   validateMap,
+  type PixelRect,
 } from './map';
 
 /** Orçamento da consulta na clínica. */
@@ -1434,16 +1435,30 @@ export class GameSession {
 
   /**
    * Sofá, cadeira ou banco ao alcance dos pés (`target`: só a célula clicada). Sem clique, a cadeira com cliente não
-   * conta: apertar de novo logo depois de entregar o pedido não tenta sentar no lugar dele.
+   * conta: apertar de novo logo depois de entregar o pedido não tenta sentar no lugar dele. `body`: os pés em px; com
+   * eles, o banco só vale encostado (benchGap): contando em células, a dica aparecia a mais de um tile dele.
    */
-  seatNear(feet: readonly Cell[], target?: Cell, reach = 1): string | undefined {
+  seatNear(feet: readonly Cell[], target?: Cell, reach = 1, body?: PixelRect): string | undefined {
     const dist = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
     return this.seats().find((s) => {
       if (!target && this.customerOnSeat(s.uid)) return false;
+      if (s.bench && body && !target) return this.benchGap(s, body) <= this.content.dayNight.energy.restore.seat.benchGap;
       const cells = this.seatCells(s);
       if (target && !cells.some(([c, r]) => c === target[0] && r === target[1])) return false;
       return cells.some((c) => feet.some((f) => dist(c, f) <= reach));
     })?.uid;
+  }
+
+  /** Distância (px) entre os pés e a base do banco, onde ele encosta no chão. */
+  private benchGap(s: Seat, body: PixelRect): number {
+    const ts = this.content.catalog.tileSize;
+    // Banco de lado: o comprimento dele vai para o fundo, então a base é a peça inteira.
+    const rows = s.def.facing === 'left' || s.def.facing === 'right' ? s.h : 1;
+    const x = s.at[0] * ts + s.nudge[0];
+    const y = (s.at[1] + s.h - rows) * ts + s.nudge[1];
+    const dx = Math.max(x - (body.x + body.w), body.x - (x + s.w * ts), 0);
+    const dy = Math.max(y - (body.y + body.h), body.y - (y + rows * ts), 0);
+    return Math.hypot(dx, dy);
   }
 
   /** Por que não dá para sentar agora (ou null). Com a energia cheia também senta. Cadeira com cliente não serve. */
@@ -3566,8 +3581,8 @@ export class GameSession {
   private walkedOn: Record<string, { day: number; times: number }> = {};
 
   /** Os passeios que devem acontecer agora no mapa (condição, sorteio do dia, horário e ainda não feito hoje). */
-  neighborWalksNow(mapId = this.state.location): { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[] }[] {
-    const out: { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[] }[] = [];
+  neighborWalksNow(mapId = this.state.location): { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[]; leash?: LeashDef }[] {
+    const out: { npc: string; from: Cell; to: Cell; cats: WalkCat[]; companions: string[]; leash?: LeashDef }[] = [];
     // Quem está na plateia do evento no quintal agora não passeia (não fica em dois lugares).
     const crowd = this.festivalCrowd(this.content.map.id);
     const inCrowd = new Set(crowd ? [...crowd.groups.flat().map((m) => m.npc), ...crowd.walkers.map((w) => w.npc)] : []);
@@ -3585,7 +3600,7 @@ export class GameSession {
       // Outra volta no mesmo dia: no sentido contrário da anterior.
       const last = this.walkedOn[def.npc];
       const back = last?.day === this.state.day && last.times % 2 === 1;
-      if (w.walks) out.push({ npc: def.npc, from: back ? w.to : w.from, to: back ? w.from : w.to, cats: w.cats, companions: def.companions ?? [] });
+      if (w.walks) out.push({ npc: def.npc, from: back ? w.to : w.from, to: back ? w.from : w.to, cats: w.cats, companions: def.companions ?? [], ...(def.leash ? { leash: def.leash } : {}) });
     }
     return out;
   }

@@ -30,9 +30,9 @@ export interface EnergyRestore {
   coffee: { tiers: { name: string; ingredients: string[]; amount: number }[]; otherAmount: number; everyMinutes: number };
   /**
    * Sentar num sofá ou cadeira do café: ganha perMinute a cada minuto do jogo, até encher ou ela levantar.
-   * tiles: móveis em que dá para sentar (pelo tile), para onde ela olha e os pés abaixo da base (px lógicos).
+   * benchGap: a quantos px da base do banco os pés precisam estar. tiles: móveis em que dá para sentar (pelo tile), para onde ela olha e os pés abaixo da base (px lógicos).
    */
-  seat: { perMinute: number; tiles: Record<string, SeatDef> };
+  seat: { perMinute: number; benchGap: number; tiles: Record<string, SeatDef> };
   /** Brincar com um gato (mini games listados, quando dão certo): ganha em vez de gastar. */
   play: { games: string[]; amount: number };
 }
@@ -42,6 +42,8 @@ export interface SeatDef {
   feet: number;
   /** Banco com mais de um lugar: o meio dos pés de cada um, em px a partir do canto de cima à esquerda da peça. */
   spots?: [number, number][];
+  /** Banco: onde o desenho começa, em px a partir do alto da peça (a dica do E fica colada nele). */
+  top?: number;
 }
 
 export type EnergyLevel = 'ok' | 'low' | 'empty';

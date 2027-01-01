@@ -5,11 +5,13 @@ import { parseClock } from './time';
 
 export interface VehicleDef {
   id: string;
-  /** Arte de lado, virada para a esquerda e para a direita. */
+  /** Arte de lado, virada para a esquerda e para a direita ({color} = a cor sorteada). */
   left: string;
   right: string;
   /** Escala do desenho (a arte é de 64 px por tile: 0.5 = tamanho do mapa). */
   scale: number;
+  /** Cores da lataria, uma sorteada por passagem. Sem isto, a arte é uma só. */
+  colors?: string[];
   /** Peso no sorteio (padrão 1). */
   weight?: number;
 }
@@ -34,19 +36,35 @@ export interface TrafficPass {
   at: number;
   /** Para onde vai. */
   dir: 'left' | 'right';
+  /** Cor da lataria (só nos veículos com colors). */
+  color?: string;
 }
+
+/** As artes de um veículo para este lado: uma por cor, com a chave da textura. */
+export function vehicleArt(v: VehicleDef, dir: 'left' | 'right'): { key: string; image: string }[] {
+  if (!v.colors?.length) return [{ key: vehicleKey(v.id, dir), image: v[dir] }];
+  return v.colors.map((color) => ({ key: vehicleKey(v.id, dir, color), image: v[dir].replace('{color}', color) }));
+}
+
+export const vehicleKey = (id: string, dir: 'left' | 'right', color?: string) => `${id}:${dir}${color ? `:${color}` : ''}`;
 
 /** A agenda de veículos do dia (a mesma o dia inteiro). */
 export function trafficOfDay(def: TrafficDef, day: number): TrafficPass[] {
   const rng = createRng(day * 3571 + 101);
   const total = def.vehicles.reduce((s, v) => s + (v.weight ?? 1), 0);
   const dirs = def.directions?.length ? def.directions : (['left', 'right'] as const);
+  // As cores têm o sorteio delas: mudar a lista de cores não muda a agenda.
+  const paint = createRng(day * 7919 + 17);
+  let last: string | undefined;
   const out: TrafficPass[] = [];
   for (let t = parseClock(def.hours[0]); t < parseClock(def.hours[1]); t += def.everyMinutes) {
     if (!rng.chance(def.chance)) continue;
     let roll = rng.next() * total;
     const vehicle = def.vehicles.find((v) => (roll -= v.weight ?? 1) < 0) ?? def.vehicles[def.vehicles.length - 1]!;
-    out.push({ vehicle: vehicle.id, at: t + rng.int(0, def.everyMinutes - 1), dir: dirs[rng.int(0, dirs.length - 1)]! });
+    const others = (vehicle.colors ?? []).filter((c) => c !== last);
+    const color = others.length > 0 ? others[paint.int(0, others.length - 1)]! : vehicle.colors?.[0];
+    if (color) last = color;
+    out.push({ vehicle: vehicle.id, at: t + rng.int(0, def.everyMinutes - 1), dir: dirs[rng.int(0, dirs.length - 1)]!, ...(color ? { color } : {}) });
   }
   return out;
 }
@@ -69,6 +87,7 @@ export function validateTraffic(def: TrafficDef | undefined, maps: ReadonlySet<s
   for (const v of def.vehicles) {
     if (ids.has(v.id)) errors.push(`world: veículo repetido "${v.id}"`);
     ids.add(v.id);
+    if (!!v.colors?.length !== (v.left.includes('{color}') && v.right.includes('{color}'))) errors.push(`world: veículo "${v.id}": colors e {color} no caminho andam juntos`);
     if (!(v.scale > 0)) errors.push(`world: veículo "${v.id}" com scale inválida`);
   }
   return errors;
