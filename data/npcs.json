@@ -318,10 +318,10 @@
     {
       "id": "npc.customer_04",
       "name": "Cliente",
-      "sheet": "assets/characters/npcs/v64/npc_customer_04.png",
+      "sheet": "assets/characters/npcs/v64/npc_customer_04_v2.png",
       "frameWidth": 112,
       "frameHeight": 128,
-      "columns": 5,
+      "columns": 8,
       "fps": 8,
       "walk": {
         "down": 0,
@@ -337,6 +337,8 @@
         "up": 7
       },
       "sitFrames": 2,
+      "walkFrames": { "down": 6, "left": 8, "right": 8, "up": 8 },
+      "walkSeconds": 0.6,
       "resolution": 2
     },
     {

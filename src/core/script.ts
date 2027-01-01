@@ -84,8 +84,12 @@ export interface NpcDef {
   frameHeight: number;
   columns: number;
   fps: number;
-  /** Linha da folha para cada direção de caminhada (4 quadros cada). */
+  /** Linha da folha para cada direção de caminhada (4 quadros cada, ou `walkFrames`). */
   walk: Record<Facing, number>;
+  /** Quadros da caminhada em cada direção, quando não são 4. */
+  walkFrames?: Record<Facing, number>;
+  /** Duração de um ciclo da caminhada (dois passos), igual em todas as direções. Sem isso, vale o `fps`. */
+  walkSeconds?: number;
   /** Animações extras: nome -> índices de quadro. */
   extras: Record<string, number[]>;
   /** Quadros por segundo das animações extras (padrão 3). */
@@ -97,6 +101,23 @@ export interface NpcDef {
   resolution?: number;
   /** Arte provisória (folha emprestada); entra na lista de arte pendente. */
   placeholder?: boolean;
+}
+
+/** Quadros da caminhada do NPC naquela direção. */
+export const walkFrameCount = (def: NpcDef, dir: Facing): number => def.walkFrames?.[dir] ?? 4;
+
+/** Quadros por segundo da caminhada: com `walkSeconds`, o ciclo dura o mesmo em todas as direções. */
+export const walkFrameRate = (def: NpcDef, dir: Facing): number => (def.walkSeconds ? walkFrameCount(def, dir) / def.walkSeconds : def.fps);
+
+/** A caminhada cabe na folha e tem duração válida. */
+export function validateNpcWalk(def: NpcDef): string[] {
+  const errors: string[] = [];
+  for (const dir of Object.keys(def.walk) as Facing[]) {
+    const count = walkFrameCount(def, dir);
+    if (!Number.isInteger(count) || count < 1 || count > def.columns) errors.push(`npc ${def.id}: walkFrames.${dir} deve ser de 1 a ${def.columns} (colunas da folha)`);
+  }
+  if (def.walkSeconds !== undefined && !(def.walkSeconds > 0)) errors.push(`npc ${def.id}: walkSeconds deve ser maior que 0`);
+  return errors;
 }
 
 /** Falas de quem não passeia mas conversa (E nele): uma por dia; points para quem não está na amizade. */

@@ -2042,3 +2042,10 @@ Decisão:
 - Um título geral grande ("Subconsciente") e só duas partes: **Hoje** (a rotina e o café, antes "diários" e "café") e **Metas**. Os três títulos tinham o mesmo tamanho e pareciam janelas diferentes.
 - A meta que dura semanas (`goal.long` em `story.json`; `prep.long` na ceia de Natal) abre inteira na primeira vez e depois vira uma linha, com a data e quantos passos já foram: "A inauguração · dia 26 · 0 de 3". Clique ou A na linha abre e fecha. Se ganhar um passo novo, abre de novo uma vez.
 - Tudo no mesmo fundo, sem cartão branco por dentro e sem transparência.
+
+## 399. NPCs na proporção da protagonista: a cliente 04 é a primeira (01/01/2027)
+
+- Os NPCs pareciam um desenho à parte: cabeça maior que a da protagonista para o tamanho do corpo. Cada um será refeito na proporção dela, mantendo rosto, roupa e jeito. As alturas podem variar. Um por vez, com a frente aprovada antes do resto.
+- **Como:** a frente sai do desenho atual (o rosto original, sem redesenhar, numa cabeça menor); o PixelLab gira e anima; os passos de frente e as poses sentadas seguem o esqueleto da protagonista. NPC não tem caminhada na diagonal.
+- **Folha nova** `npc_customer_04_v2.png` (8 colunas), pronta em `assets/_pixellab/personagens/npcs_proporcao/pronto` e copiada por `npm run npcs`. O ID não mudou.
+- **Caminhada com mais quadros** (`data/npcs.json`): `walkFrames` diz quantos em cada direção (padrão 4) e `walkSeconds` a duração de um ciclo, igual em todas. A dela dura 0,6 s, medida pela passada, para o pé escorregar pouco na velocidade dos NPCs.
