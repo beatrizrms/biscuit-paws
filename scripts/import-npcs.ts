@@ -9,6 +9,7 @@
 // Atendente do mercado: só de costas (fica atrás do caixa); linha 0 = à toa (vira a cabeça), linha 1 = passando as
 // compras. As duas linhas com o mesmo recorte, para ela não pular ao trocar de animação.
 // Cachorro (o Joca): quadros 64x64, 6 colunas; caminhada, latindo (frente e lado), sentado e dormindo.
+// NPC refeito na proporção da protagonista (cliente 04): a folha vem pronta de npcs_proporcao/pronto, com _v2 no nome.
 // Rodar: npm run npcs. Saída em public/assets/characters/npcs/v64/ (fora do git, como toda a arte).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,6 +59,9 @@ const NPCS: Record<string, { id: string; kit: Kit; portrait: boolean; outline?: 
   // Clientes refeitos no padrão (decisão 285): a pasta _v2 substitui a antiga (vem depois, então vale ela).
   ...Object.fromEntries(['02', '05', '07', '08'].map((n) => [`cliente${n}_v2`, { id: `npc.customer_${n}`, kit: 'customer2' as Kit, portrait: false }])),
 };
+
+/** Folhas já montadas e revisadas à mão (NPCs na proporção da protagonista, decisão 399): só copiar. */
+const READY = 'assets/_pixellab/personagens/npcs_proporcao/pronto';
 
 /** Linha da folha: animação, direção e opções (`mirror`: espelha; `skip`: pula os primeiros quadros). */
 type Row = [string, string, { mirror?: boolean; skip?: number }?];
@@ -211,4 +215,9 @@ for (const [folder, { id, kit, portrait, outline }] of Object.entries(NPCS)) {
   fs.writeFileSync(path.join(OUT, `${name}.png`), PNG.sync.write(sheet));
   if (portrait) fs.copyFileSync(path.join(SRC, folder, `${folder}_retrato_128.png`), path.join(OUT, `${name}_portrait.png`));
   console.log(`${id}: ${OUT}/${name}.png (${W}x${H} por quadro, ${COLUMNS}x${rows.length})${portrait ? ' + retrato' : ''}`);
+}
+
+for (const file of fs.existsSync(READY) ? fs.readdirSync(READY).filter((f) => f.endsWith('.png')) : []) {
+  fs.copyFileSync(path.join(READY, file), path.join(OUT, file));
+  console.log(`${file}: folha pronta copiada`);
 }

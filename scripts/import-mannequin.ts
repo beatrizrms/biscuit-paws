@@ -86,7 +86,7 @@ const ANIM: Record<string, { name: string; pick?: number[]; hairFrom?: Partial<R
   sit: { name: 'sit', pick: [5] },
 };
 
-/** Animações em que ela anda: as pontas do cabelo balançam (decisão 403, scripts/art/hair-sway.ts). */
+/** Animações em que ela anda: as pontas do cabelo balançam (decisão 404, scripts/art/hair-sway.ts). */
 const SWAYS = new Set(['walk', 'tray', 'carry']);
 /** Cabelo que é um volume só: não balança. */
 const STIFF = new Set(['black_power']);

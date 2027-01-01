@@ -2043,23 +2043,38 @@ Decisão:
 - A meta que dura semanas (`goal.long` em `story.json`; `prep.long` na ceia de Natal) abre inteira na primeira vez e depois vira uma linha, com a data e quantos passos já foram: "A inauguração · dia 26 · 0 de 3". Clique ou A na linha abre e fecha. Se ganhar um passo novo, abre de novo uma vez.
 - Tudo no mesmo fundo, sem cartão branco por dentro e sem transparência.
 
-## 400. Dica de sentar só encostada no banco (01/01/2027)
+## 399. NPCs na proporção da protagonista: a cliente 04 é a primeira (01/01/2027)
+
+- Os NPCs pareciam um desenho à parte: cabeça maior que a da protagonista para o tamanho do corpo. Cada um será refeito na proporção dela, mantendo rosto, roupa e jeito. As alturas podem variar. Um por vez, com a frente aprovada antes do resto.
+- **Como:** a frente sai do desenho atual (o rosto original, sem redesenhar, numa cabeça menor); o PixelLab gira e anima; os passos de frente e as poses sentadas seguem o esqueleto da protagonista. NPC não tem caminhada na diagonal.
+- **Folha nova** `npc_customer_04_v2.png` (8 colunas), pronta em `assets/_pixellab/personagens/npcs_proporcao/pronto` e copiada por `npm run npcs`. O ID não mudou.
+- **Caminhada com mais quadros** (`data/npcs.json`): `walkFrames` diz quantos em cada direção (padrão 4) e `walkSeconds` a duração de um ciclo, igual em todas. A dela dura 0,6 s, medida pela passada, para o pé escorregar pouco na velocidade dos NPCs.
+
+## 400. O Tião na proporção da protagonista, com uma cena de obra contínua (01/01/2027)
+
+- Segundo NPC refeito (decisão 399). A frente tem retoques à mão da Beatriz. Folha nova `npc_builder_v2.png` (144x128, 8 colunas); o ID não mudou. O retrato das conversas continua o de antes.
+- **Cena da obra** (`extras.martelando`): martela, abaixa, troca o martelo pelo rolo, pinta, abaixa e troca de volta. São 24 quadros e 18,5 s, em duas voltas com números diferentes de marteladas e passadas, para não ficar repetitivo.
+- **Conserto de equipamento** (`extras.consertando`): só o martelo, sem rolo; pintar o fogão não faz sentido.
+- **Recuo** (`extrasShift`): trabalhando, ele fica 8 px para trás do centro do quadrado, para as ferramentas no chão não passarem por cima da parede.
+- Sem aceno por enquanto: `acenar` e `segurando` são ele parado de frente.
+
+## 401. Dica de sentar só encostada no banco (01/01/2027)
 
 - **Alcance:** a dica e o E do banco contavam tiles inteiros e apareciam a mais de um tile dele. Agora os pés precisam estar a até 10 px da base do banco (`daynight.json: seat.benchGap`), de qualquer lado. Clicar no banco continua valendo como antes.
 - **Posição:** a plaquinha cola no encosto (`top` de cada banco). Com alguém sentado, fica no alto da peça, para não tampar o rosto.
 
-## 401. Guia de passeio da Jacque (01/01/2027)
+## 402. Guia de passeio da Jacque (01/01/2027)
 
 - No passeio da rua, uma guia desenhada por código vai da mão da Jacque até a coleira de cada gato, uma cor por gato (`npcs.json: walks[].leash`). Ela acompanha a mão em cada quadro da caminhada, cai em curva quando o gato chega perto e passa por trás dos outros gatos. O pescoço foi medido na folha dos gatos, por direção (`cat_sprites.json: collars`). Os outros vizinhos não têm guia.
 
-## 402. Carros novos, na proporção das pessoas e pintados por código (01/01/2027)
+## 403. Carros novos, na proporção das pessoas e pintados por código (01/01/2027)
 
 - Os carros antigos eram pequenos ao lado dos personagens. Os novos, na tela, com uma pessoa de uns 120 px de altura: compacto 243 x 130, sedã 250 x 102, fusca 251 x 126 e furgão 328 x 190 (bem maior que o compacto). O furgão é o mesmo das entregas.
 - **Uma arte por modelo, com a lataria em verde vivo:** `npm run carros` passa o contorno para a cor da peça, troca o verde por cada cor e espelha para o outro lado. Cor nova: uma linha em `PAINT` (`scripts/import-cars.ts`) e o nome em `world.json: traffic.vehicles[].colors`.
 - A cor é sorteada por passagem, com semente própria, e nunca repete a do carro anterior. Os IDs dos veículos não mudaram.
 - O furgão veio menor que o pedido e foi ampliado em 4/3 por código, com as bordas refeitas (`scripts/art/grow.ts`). Na entrega, ele para pela frente, para não cobrir a entregadora.
 
-## 403. Cabelo da protagonista balança ao andar (01/01/2027)
+## 404. Cabelo da protagonista balança ao andar (01/01/2027)
 
 - O cabelo era o mesmo desenho em todos os quadros, só subindo e descendo com a cabeça, e parecia duro. Agora a cabeça fica firme e as pontas atrasam, como na cliente 04 refeita: ao andar, com a bandeja e com o gato no colo.
 - **Por código, sem gerar arte:** `scripts/art/hair-sway.ts`, aplicado pelo `npm run mannequin`. Os desenhos de origem não mudam.

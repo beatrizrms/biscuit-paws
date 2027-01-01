@@ -1,4 +1,4 @@
-// Balanço do cabelo ao andar (scripts/art/hair-sway.ts, decisão 403).
+// Balanço do cabelo ao andar (scripts/art/hair-sway.ts, decisão 404).
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { swayHair } from '../../scripts/art/hair-sway';

@@ -1,4 +1,4 @@
-// Balanço do cabelo ao andar (decisão 403): a cabeça fica firme e só as pontas atrasam, como na caminhada da cliente 04.
+// Balanço do cabelo ao andar (decisão 404): a cabeça fica firme e só as pontas atrasam, como na caminhada da cliente 04.
 // Recebe o cabelo de um quadro e devolve o mesmo desenho com as linhas de baixo deslocadas poucos pixels. Cabelo que
 // acaba na altura do queixo não muda. Os lados esquerdos são o espelho dos direitos (decisão 320).
 import { PNG } from 'pngjs';

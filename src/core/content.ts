@@ -14,7 +14,7 @@ import { validateScenery, type SceneryData } from './scenery';
 import { validateCostume, type CostumeData, type CostumeParams } from './costume';
 import { validatePhoto, type PhotoData, type PhotoParams } from './photo';
 import { cutsceneTexts, validateCutscenes, type CutsceneDef, type CutscenesData } from './cutscene';
-import { validateScripts, type NpcDef, type NpcsData, type NpcTalkDef, type ScriptsData, type ScriptStep } from './script';
+import { validateNpcWalk, validateScripts, type NpcDef, type NpcsData, type NpcTalkDef, type ScriptsData, type ScriptStep } from './script';
 import { validateSigns } from './signs';
 import { openSpot } from './openSpot';
 import { reachableCells, solidGrid, type Cell, type MapData, type SurfaceDef, type SurfaceKind } from './map';
@@ -964,6 +964,7 @@ export function validateContent(raw: RawContent): string[] {
   const npcIds = new Set(raw.npcs.npcs.map((n) => n.id));
   const scriptIds = new Set(Object.keys(raw.scripts.scripts));
   for (const n of raw.npcs.npcs) if (!n.id.startsWith('npc.')) err(`npc: id "${n.id}" deve começar com "npc."`);
+  errors.push(...raw.npcs.npcs.flatMap(validateNpcWalk));
   for (const t of raw.npcs.talks ?? []) {
     if (!npcIds.has(t.npc)) errors.push(`talks ${t.npc}: NPC inexistente`);
     if (t.chat.length === 0) errors.push(`talks ${t.npc}: precisa de pelo menos uma fala`);

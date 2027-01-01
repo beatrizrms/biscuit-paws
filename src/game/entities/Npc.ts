@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Cell, Facing, NpcBusy, NpcIdle } from '../../core/map';
-import type { NpcDef } from '../../core/script';
+import { walkFrameCount, walkFrameRate, type NpcDef } from '../../core/script';
 import { ySortDepth } from '../../core/map';
 import { Breather } from '../breathing';
 
@@ -37,11 +37,12 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
 
   static createAnimations(scene: Phaser.Scene, def: NpcDef): void {
     const key = npcTexture(def.id);
-    for (const [dir, row] of Object.entries(def.walk)) {
+    for (const [dir, row] of Object.entries(def.walk) as [Facing, number][]) {
       const name = `${key}-walk_${dir}`;
       if (scene.anims.exists(name)) continue;
       const first = row * def.columns;
-      scene.anims.create({ key: name, frames: scene.anims.generateFrameNumbers(key, { start: first, end: first + 3 }), frameRate: def.fps, repeat: -1 });
+      const count = walkFrameCount(def, dir);
+      scene.anims.create({ key: name, frames: scene.anims.generateFrameNumbers(key, { start: first, end: first + count - 1 }), frameRate: walkFrameRate(def, dir), repeat: -1 });
     }
     for (const [dir, row] of Object.entries(def.sit ?? {})) {
       const name = `${key}-sit_${dir}`;
@@ -147,6 +148,12 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
   /** Fica repetindo uma animação extra (o construtor martelando na obra). */
   loop(anim: string): void {
     if (this.active) this.play(`${npcTexture(this.def.id)}-${anim}`, true);
+  }
+
+  /** Repete a animação no quadrado dado, com o recuo dela (npcs.json: extrasShift). */
+  loopAt(anim: string, [c, r]: readonly [number, number], tileSize: number): void {
+    this.setPosition(c * tileSize + tileSize / 2 + (this.def.extrasShift?.[anim] ?? 0), (r + 1) * tileSize - 4).updateDepth();
+    this.loop(anim);
   }
 
   /**

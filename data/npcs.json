@@ -67,12 +67,12 @@
     {
       "id": "npc.builder",
       "name": "Tião",
-      "sheet": "assets/characters/npcs/v64/npc_builder.png",
+      "sheet": "assets/characters/npcs/v64/npc_builder_v2.png",
       "portrait": "assets/characters/npcs/v64/npc_builder_portrait.png",
       "frameWidth": 144,
       "frameHeight": 128,
-      "columns": 5,
-      "fps": 6,
+      "columns": 8,
+      "fps": 8,
       "walk": {
         "down": 0,
         "left": 1,
@@ -80,22 +80,21 @@
         "up": 3
       },
       "extras": {
-        "acenar": [
-          21,
-          22,
-          23,
-          24
-        ],
-        "segurando": [
-          29
-        ],
+        "acenar": [0],
+        "segurando": [0],
+        "consertando": [57, 58, 59, 59, 60, 61, 61, 60, 59, 59, 60, 61, 61, 60, 59, 59, 60, 61, 61, 62, 63, 56, 56, 56, 56, 56],
         "martelando": [
-          31,
-          32,
-          33,
-          34
+          33, 34, 35, 35, 36, 37, 37, 36, 35, 35, 36, 37, 37, 36, 35, 35, 36, 37, 37, 38, 39, 32, 32, 48, 50, 52, 54, 54, 55, 53,
+          51, 49, 40, 40, 41, 42, 46, 45, 44, 43, 43, 44, 45, 46, 46, 45, 44, 43, 43, 44, 45, 46, 46, 47, 40, 40, 49, 51, 53, 55,
+          55, 54, 52, 50, 48, 32, 32, 33, 34, 35, 35, 36, 37, 37, 36, 35, 35, 36, 37, 37, 36, 35, 35, 36, 37, 37, 36, 35, 35, 36,
+          37, 37, 38, 39, 32, 32, 48, 50, 52, 54, 54, 55, 53, 51, 49, 40, 40, 41, 42, 46, 45, 44, 43, 43, 44, 45, 46, 46, 45, 44,
+          43, 43, 44, 45, 46, 46, 45, 44, 43, 43, 44, 45, 46, 46, 47, 40, 40, 49, 51, 53, 55, 55, 54, 52, 50, 48, 32, 32
         ]
       },
+      "extrasFps": 8,
+      "extrasShift": { "martelando": -8, "consertando": -8 },
+      "walkFrames": { "down": 8, "left": 8, "right": 8, "up": 8 },
+      "walkSeconds": 0.64,
       "resolution": 2
     },
     {
@@ -318,10 +317,10 @@
     {
       "id": "npc.customer_04",
       "name": "Cliente",
-      "sheet": "assets/characters/npcs/v64/npc_customer_04.png",
+      "sheet": "assets/characters/npcs/v64/npc_customer_04_v2.png",
       "frameWidth": 112,
       "frameHeight": 128,
-      "columns": 5,
+      "columns": 8,
       "fps": 8,
       "walk": {
         "down": 0,
@@ -337,6 +336,8 @@
         "up": 7
       },
       "sitFrames": 2,
+      "walkFrames": { "down": 6, "left": 8, "right": 8, "up": 8 },
+      "walkSeconds": 0.6,
       "resolution": 2
     },
     {
