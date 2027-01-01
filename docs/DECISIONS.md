@@ -1994,3 +1994,9 @@ Decisão:
 ## 392. Clientes andam em linha reta, também na diagonal (01/01/2027)
 
 - Os clientes ainda andavam em L, de quina em quina; agora usam o mesmo caminho dos vizinhos (`smoothPath`). Os desenhos de caminhada na diagonal só existem para a protagonista: os outros usam o de lado, de frente ou de costas.
+
+## 393. Papéis de parede redesenhados, na linha do salão novo (01/01/2027)
+
+- Os 12 papéis antigos (listras, menta, bolinhas, raminhos, ripado, tijolinho, azulejo metrô e xadrez) e o lambri envernizado destoavam das paredes da decisão 328: miúdos, com muito contraste ou com emenda aparente.
+- **Agora:** motivos maiores e calmos, nas cores dos móveis, sobre a mesma textura das pinturas lisas. O envernizado tem os mesmos painéis dos outros lambris, em madeira cor de mel.
+- São desenhados no código (`scripts/art/cafe-wallpapers.ts`), sem gerar arte. IDs, nomes e preços não mudaram. As paredes gastas do começo também não.
