@@ -127,7 +127,8 @@ export interface ServiceHost {
   evaluate(c: Condition): boolean;
   addMoney(delta: number, reason: string): void;
   advanceStory(): void;
-  catAffection(catId: string, points: number): void;
+  /** O afeto de um petisco (o primeiro do dia vale mais). */
+  treatCat(catId: string): void;
   /** Gatos doentes demais: nenhum cliente novo entra (data/health.json: customers). */
   customersAway(): boolean;
   /** Sujeira do salão agora (sujeiras visíveis e louça suja nas mesas): pesa na avaliação. */
@@ -1965,7 +1966,7 @@ export class CafeService {
     const i = this.st.hands.findIndex((h) => h.kind === 'item' && this.h.content.items[h.item]?.tags.includes('treat'));
     if (i < 0) return { ok: false, reason: 'not_a_treat' };
     this.st.hands.splice(i, 1);
-    this.h.catAffection(catId, this.h.content.relationships.treatPoints);
+    this.h.treatCat(catId);
     this.handsChanged();
     return { ok: true };
   }

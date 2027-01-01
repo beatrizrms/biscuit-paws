@@ -19,7 +19,8 @@ import { snowCapCanvas, snowCapCells } from '../snowCapArt';
 import { Player } from '../entities/Player';
 import { CatSprite, catScale, catTexture, catWalkKey, type CatPlaces } from '../entities/Cat';
 import { NpcSprite } from '../entities/Npc';
-import { findPath, pathCorners, smoothPath } from '../../core/path';
+import { findPath, smoothPath } from '../../core/path';
+import { plantBoxes } from '../../core/scenery';
 import { pickETarget, type ECandidate } from '../../core/eTarget';
 import { themeColor } from '../theme';
 import { CustomerSprite } from '../entities/Customer';
@@ -704,6 +705,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       this.tweens.add({ targets: label, y: y - 16, alpha: 0, delay: 900, duration: 1000, onComplete: () => label.destroy() });
     });
     this.session.bus.on('cat.sheltered', ({ catId }) => this.spawnCat(catId, this.feetCell()));
+    // Petisco: sobe um coração, mesmo quando os pontos ainda não completaram mais um.
+    this.session.bus.on('cat.treated', ({ catId, heart }) => heart || this.floatHeart(catId));
     this.session.bus.on('cat.affection_changed', ({ catId, from, to }) => to > from && this.floatHeart(catId));
     // Ração no pote: todos comeram (núcleo), mas vão até o pote um de cada vez (a fila do pote).
     this.session.bus.on('cat.fed', ({ catId, bowlUid }) => {
@@ -1168,6 +1171,15 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     });
   }
 
+  /** Um móvel foi posto onde o Tião trabalha: ele vai para o lugar livre ao lado. */
+  private settleBuilder(): void {
+    const npc = this.npcs.get(this.session.content.construction.npc);
+    const spot = npc?.active && !this.moments.has('builder') && !this.scripts.isRunning() ? this.session.builderAt(this.map.id) : null;
+    if (!npc || !spot || npc.heading) return;
+    const ts = this.map.tileSize;
+    npc.setPosition(spot.at[0] * ts + ts / 2, (spot.at[1] + 1) * ts - 4).updateDepth();
+  }
+
   private buildMap(mapId = this.session.location()): void {
     this.endMovePick(); // os desenhos dos móveis vão ser refeitos (o pisca sairia do lugar)
     this.map =resolveMap(this.session.mapData(mapId), this.session.content.catalog);
@@ -1208,7 +1220,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.solids?.destroy(true);
     this.solids = this.physics.add.staticGroup();
     // Paredes inteiras; a base dos móveis só na parte de baixo da célula (world.objectBaseDepth): ela passa por trás.
-    for (const b of solidBoxes(this.session.mapData(mapId), this.session.content.catalog, this.session.content.world.objectBaseDepth)) {
+    for (const b of solidBoxes(this.session.mapData(mapId), this.session.content.catalog, this.session.content.world.objectBaseDepth, this.session.content.world.deepBaseTiles)) {
       this.solids.add(this.add.zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h));
     }
     this.solidCollider = this.physics.add.collider(this.player, this.solids);
@@ -1220,7 +1232,15 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     for (const b of playerBlockBoxes(this.session.mapData(mapId), this.session.content.catalog, world.playerBlockTiles ?? [], world.objectBaseDepth)) {
       this.playerSolids.add(this.add.zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h));
     }
+    // As moitas do acabamento (data/scenery.json): ela passa por trás, não por dentro.
+    const scenery = content.scenery.maps[mapId];
+    if (scenery && (!scenery.room || this.session.roomState(scenery.room) === 'restored')) {
+      for (const b of plantBoxes(this.session.mapData(mapId), content.catalog, scenery, this.session.season())) {
+        this.playerSolids.add(this.add.zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h));
+      }
+    }
     this.playerSolidCollider = this.physics.add.collider(this.player, this.playerSolids);
+    this.settleBuilder();
     this.catSolids?.destroy(true);
     this.catSolids = this.physics.add.staticGroup();
     for (const b of playerBlockBoxes(this.session.mapData(mapId), this.session.content.catalog, world.catBlockTiles ?? [], world.objectBaseDepth)) {
@@ -3557,8 +3577,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const cat = this.cats.find((c) => c.catId === catId);
     if (!cat) return;
     const heart = this.add
-      .text(cat.x, cat.y - 30, '♥', { fontFamily: FONT, fontSize: '16px', color: '#d97890' })
+      // Acima do balão do que ele precisa (ração, varinha), para não sumir atrás dele.
+      .text(cat.x, cat.y - 50, '♥', { fontFamily: FONT, fontSize: '32px', color: '#d97890', stroke: '#fff4e0', strokeThickness: 6 })
       .setOrigin(0.5)
+      .setScale(0.5)
       .setDepth(100_000);
     this.tweens.add({ targets: heart, y: heart.y - 18, alpha: 0, duration: 1200, ease: 'Quad.easeOut', onComplete: () => heart.destroy() });
   }
@@ -4686,7 +4708,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         // Recém-chegado entra pela porta; ao abrir o café (trocar de mapa), já aparece no lugar.
         view = new CustomerSprite(this, def, this.customersFresh ? c.spot : door, ts, (from, to) => {
           const path = findPath(this.map.solid, from, to);
-          return path ? pathCorners(path) : null;
+          return path ? smoothPath(this.map.solid, path) : null;
         });
         this.customerViews.set(c.id, view);
         if (!this.customersFresh) void view.walkTo(c.spot, true);
@@ -4714,7 +4736,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       if (c.kind === 'table' && c.stage !== 'queue' && view.arrived && view.target[0] === c.spot[0] && view.target[1] === c.spot[1]) {
         const dx = c.dishAt[0] - c.spot[0];
         const dy = c.dishAt[1] - c.spot[1];
-        view.sit(dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down', ySortDepth((c.spot[1] + 1) * ts));
+        const tuck = this.session.chairTuckAt(c.spot);
+        view.sit(dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down', ySortDepth((c.spot[1] + 1) * ts + tuck[1]), tuck);
       }
       // Em pé no lugar: virado para a bancada, a mesa alta ou o balcão (de lado na bancada da parede do lado).
       if (c.kind === 'standing' && c.stage !== 'queue' && view.arrived && view.target[0] === c.spot[0] && view.target[1] === c.spot[1]) {

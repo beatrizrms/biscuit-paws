@@ -368,3 +368,20 @@ describe('reparo interno mantém o café do começo', () => {
     expect(legend['P']).toBe(`${tileOf(repair['surface.wallpaper']!)}`.replace('_cream', '_old'));
   });
 });
+
+describe('o Tião não trabalha em cima dos móveis dela', () => {
+  it('um pote no lugar da obra: ele vai para o livre ao lado, na mesma parede; a fita e o cone vão junto', () => {
+    const s = session();
+    expect(s.quoteRepair('inside')).toEqual({ ok: true });
+    expect(s.answerQuote(true)).toEqual({ ok: true });
+    s.endDay('home');
+    s.state.time = 10 * 60;
+    const site = s.builderAt('map.cafe_main')!.at;
+    s.state.placed.push({ uid: 'bowl_x', item: 'item.food_bowl', at: [site[0], site[1]] });
+    const moved = s.builderAt('map.cafe_main')!.at;
+    expect(moved).not.toEqual(site);
+    expect(moved[0]).toBe(site[0]);
+    expect(Math.abs(moved[1] - site[1])).toBe(1);
+    expect(s.mapData().npcs!.find((n) => n.npc === c.npc)!.at).toEqual(moved);
+  });
+});

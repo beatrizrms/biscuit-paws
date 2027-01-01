@@ -13,6 +13,7 @@
     "art:cafe": "tsx scripts/art/cafe.ts && tsx scripts/build-worn-tiles.ts",
     "backyard": "tsx scripts/import-backyard.ts",
     "seasons": "tsx scripts/import-seasons.ts",
+    "synth-sfx": "tsx scripts/synth-sfx.ts",
     "ui-audio": "tsx scripts/import-ui-audio.ts",
     "predev": "npm run tiles && npm run art && npm run art:placeholders && npm run art:icons",
     "dev": "vite",

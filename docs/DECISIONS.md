@@ -1958,3 +1958,39 @@ Decisão:
 
 - **O que aconteceu:** a página recarregou durante a visita da Gabi, e a cena e a louça se perderam. Ao carregar, só a cena do último marco tocava de novo; com a mesa e a cadeira já montadas, o marco das cadeiras fecha durante a visita e vira o último.
 - **Agora:** tocam de novo as cenas sem `seen.<id>` do último marco, dos marcos do dia e, de qualquer dia, as que dão um item (a chave da padaria, a louça da Gabi). Assim o save de quem já perdeu a visita também se recupera ao carregar. Cenas antigas que não dão nada ficam de fora: saves velhos não têm a marca de cenas que mudaram depois.
+
+## 385. Na pausa, a música segue na metade do volume (01/01/2027)
+
+- Com um menu que pausa aberto, a música que já tocava continua a 50% do volume dela (`data/audio.json: pausedMusic`) e volta ao normal ao fechar. Ambiente e efeitos seguem parando, como na decisão 366. Se nenhuma música tocava, nenhuma começa na pausa.
+
+## 386. Gato da varinha 20% menor (01/01/2027)
+
+- De uns 115 para uns 92 px de altura (`WandScene.ts: CAT_SCALE`, de 5x para 4x), com mais espaço para correr no tapete. A distância do bote e a velocidade não mudam; o pompom caiu para a metade, para não ficar do tamanho do gato. A sombra e as falas acompanham o tamanho.
+
+## 387. Cadeira encostada na mesa (01/01/2027)
+
+- Com uma mesa do lado para onde a cadeira olha, ela chega mais perto (`data/items.json: tuck`), e quem senta vai junto, seja cliente ou a personagem. De lado, 5 px; na mesa quadrada e na oval, 3 (`sideTuck`, na mesa). É o que cabe sem a perna de ninguém tocar na mesa, medido com todos os clientes. Vale para as cadeiras que já estão no café. Ela continua na própria célula nas contas de lugar e caminho.
+
+## 388. Sino de loja na porta e louça na pia (01/01/2027)
+
+- O sino era melódico e se confundia com os sons de conquista. Agora é um sininho de latão com batidas irregulares, que perdem a força (`door_bell`), feito por código (`npm run synth-sfx`, fora do Git como o resto do áudio).
+- **Louça na pia:** a água abre (`dish_water_on`) e em pouco mais de 1 s vem a louça batendo, com a água baixa por baixo (`dish_washing`); no fim, um prato no escorredor (`dishes_clink`). Sons do PixelLab (7 gerações), montados pelo mesmo script. A primeira versão, feita por código, não parecia louça. A lava-louças continua só com a água (`sink_water`). `intro`, em `data/audio.json`, é um som que toca uma vez antes da repetição.
+
+## 389. Cuidar do gato não dá moedas (01/01/2027)
+
+- A varinha, a escova e o remédio pagavam de 4 a 16 moedas; agora, nada. Continuam valendo para o gato (felicidade, higiene, saúde e afeto). Num mini game sem moedas, o botão de pular, a pausa e o resultado não falam delas.
+
+## 390. Petisco dá um coração (01/01/2027)
+
+- O primeiro petisco do dia de cada gato vale um coração inteiro (`treatFirstPoints`: 100 pontos); os outros do mesmo dia continuam em 40. Todo petisco faz subir um coração em cima do gato, mais alto que o balão do que ele precisa.
+
+## 391. Colisão sem brechas (01/01/2027)
+
+- **Vãos:** a base dos móveis só fecha meia célula, e entre dois móveis encostados (ou entre o móvel e a parede) sobrava uma faixa por onde ela entrava: no meio da banca lateral do mercado, por exemplo. `solidBoxes` agora fecha esses vãos.
+- **Peças baixas** (bancas de frutas, freezers, banca de plantas): fecham 80% da célula (`world.deepBaseTiles`).
+- **Moitas e arbustos** do acabamento (`data/scenery.json`): os de tile sólido fecham o pé para a personagem (`plantBoxes`), menos na frente de portas e os que cedem o lugar a um móvel. Capim e flores continuam livres. Quem anda sozinho segue pela grade, que não mudou.
+- **Tião no café:** se tem um móvel ou pote no lugar da obra, ele trabalha no livre mais perto, na mesma parede, com a fita e o cone; se ela põe algo ali na hora, ele sai.
+
+## 392. Clientes andam em linha reta, também na diagonal (01/01/2027)
+
+- Os clientes ainda andavam em L, de quina em quina; agora usam o mesmo caminho dos vizinhos (`smoothPath`). Os desenhos de caminhada na diagonal só existem para a protagonista: os outros usam o de lado, de frente ou de costas.

@@ -608,7 +608,7 @@ describe('mãos', () => {
     expect(sv.hold('item.cat_treat_biscuit')).toEqual({ ok: false, reason: 'hands_full' });
     const before = state.relationships['player|cat.first_stray'] ?? 0;
     expect(sv.giveToCat('cat.first_stray')).toEqual({ ok: true });
-    expect(state.relationships['player|cat.first_stray']).toBe(before + content.relationships.treatPoints);
+    expect(state.relationships['player|cat.first_stray']).toBe(before + content.relationships.treatFirstPoints);
     expect(state.hands).toEqual([]);
   });
 

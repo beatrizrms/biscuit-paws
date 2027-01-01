@@ -82,7 +82,7 @@ import {
   type RoomDef,
   type RoomState,
 } from './rooms';
-import { footprintOf, hasFreeHost, hostAt, itemOnTop, placedItemAt, placedItemsAt, placementProblem, placeOnProblem, ridersOf, withPlaced, type PlaceProblem } from './placement';
+import { chairTuck, footprintOf, hasFreeHost, hostAt, itemOnTop, placedItemAt, placedItemsAt, placementProblem, placeOnProblem, ridersOf, withPlaced, type PlaceProblem } from './placement';
 import { upgradeCost, upgradeGroupOf } from './upgrades';
 import { closeDay, reviewAverage, statsView, type StatsView } from './stats';
 import { milestoneMet, newlyMet, trackViews, type MilestoneValues, type SeasonNow, type TrackView } from './milestones';
@@ -324,7 +324,7 @@ export class GameSession {
       evaluate: (c) => evaluate(c, this.state, this.storyContext()),
       addMoney: (delta, reason) => this.addMoney(delta, reason),
       advanceStory: () => this.advanceStory(),
-      catAffection: (catId, points) => this.addCatAffection(catId, points),
+      treatCat: (catId) => this.treatAffection(catId),
       customersAway: () => this.customersAway(),
       hallDirt: () => this.hallDirt(),
       playerSeat: () => this.restingCell(),
@@ -1144,9 +1144,19 @@ export class GameSession {
     const treat = this.activeUse('cat');
     if (!treat) return { ok: false, reason: 'needs_treat' };
     this.removeFromInventory(treat);
-    this.bus.emit('cat.treated', { catId, itemId: treat });
-    this.addCatAffection(catId, this.content.relationships.treatPoints);
+    const before = this.catHearts(catId);
+    this.treatAffection(catId);
+    this.bus.emit('cat.treated', { catId, itemId: treat, heart: this.catHearts(catId) > before });
     return { ok: true };
+  }
+
+  /** O afeto de um petisco: o primeiro do dia de cada gato vale um coração; os outros, menos. */
+  private treatAffection(catId: string): void {
+    const cat = this.state.cats[catId];
+    const r = this.content.relationships;
+    const first = !!cat && cat.treatedOn !== this.state.day;
+    if (cat) cat.treatedOn = this.state.day;
+    this.addCatAffection(catId, first ? r.treatFirstPoints : r.treatPoints);
   }
 
   /**
@@ -1387,14 +1397,25 @@ export class GameSession {
     return this.state.placed.flatMap((p): Seat[] => {
       const def = this.seatDef(p.item);
       const tile = def && this.content.catalog.tiles[this.content.items[p.item]!.tile!];
-      return def && tile ? [{ uid: p.uid, def, at: p.at, nudge: [0, 0], w: tile.w, h: tile.h, bench: false }] : [];
+      return def && tile ? [{ uid: p.uid, def, at: p.at, nudge: this.chairTuck(p), w: tile.w, h: tile.h, bench: false }] : [];
     });
   }
 
-  /** As células que o lugar de sentar ocupa (com o ajuste fino, as que ele encosta). */
+  private chairTuck(p: PlacedItem): [number, number] {
+    return chairTuck(this.state.placed, this.content.items, p, this.footprint()) ?? [0, 0];
+  }
+
+  /** Quanto a cadeira desta célula está chegada à mesa (px): o cliente sentado vai junto. */
+  chairTuckAt(at: Cell): [number, number] {
+    const p = this.state.placed.find((x) => this.content.items[x.item]?.tuck && x.at[0] === at[0] && x.at[1] === at[1]);
+    return p ? this.chairTuck(p) : [0, 0];
+  }
+
+  /** As células que o lugar de sentar ocupa (o banco com ajuste fino, as que ele encosta; a cadeira, só a dela). */
   seatCells(seat: Seat): Cell[] {
     const ts = this.content.catalog.tileSize;
-    const [x, y] = [seat.at[0] + seat.nudge[0] / ts, seat.at[1] + seat.nudge[1] / ts];
+    const [nx, ny] = seat.bench ? seat.nudge : [0, 0];
+    const [x, y] = [seat.at[0] + nx / ts, seat.at[1] + ny / ts];
     const out: Cell[] = [];
     for (let r = Math.floor(y); r < Math.ceil(y + seat.h); r++) for (let c = Math.floor(x); c < Math.ceil(x + seat.w); c++) out.push([c, r]);
     return out;
@@ -6595,7 +6616,33 @@ export class GameSession {
     if (!spot || (spot.map ?? this.content.map.id) !== mapId) return null;
     // Só no expediente dele (chega às 08:00 e vai embora depois de 8 horas).
     if (!builderOnShift(this.content.construction, this.state.time)) return null;
-    return { at: this.openSpot(mapId, spot.at), facing: spot.facing };
+    return { at: mapId === this.content.map.id ? this.builderHomeSpot(spot) : this.openSpot(mapId, spot.at), facing: spot.facing };
+  }
+
+  /** No café, os móveis são dela: ele trabalha no lugar da obra ou no livre mais perto, de preferência na mesma parede. */
+  private builderHomeSpot(spot: { at: Cell; facing: Facing }): Cell {
+    const { map, catalog, items } = this.content;
+    const busy = new Set((map.doors ?? []).map((d) => cellKey(d.at)));
+    const take = (at: Cell, tile: string | undefined) => {
+      const def = catalog.tiles[tile ?? ''];
+      if (def?.layer === 'object') for (const c of mapFootprint(at, def)) busy.add(cellKey(c));
+    };
+    for (const o of this.visibleObjects(map)) take(o.at, o.tile);
+    for (const p of this.state.placed) take(p.at, items[p.item]?.tile);
+    const wall = ([c, r]: Cell) => (map.layers.walls[r]?.[c] ?? '.') !== '.';
+    const free = (at: Cell) => (map.layers.floor[at[1]]?.[at[0]] ?? '.') !== '.' && !wall(at) && !busy.has(cellKey(at));
+    if (!busy.has(cellKey(spot.at))) return spot.at;
+    const dx = spot.facing === 'left' ? -1 : 1;
+    const ahead = wall([spot.at[0] + dx, spot.at[1]]);
+    const leans = ([c, r]: Cell) => (ahead ? wall([c + dx, r]) : wall([c, r - 1]));
+    let best: Cell | null = null;
+    let cost = Infinity;
+    for (let r = spot.at[1] - 8; r <= spot.at[1] + 8; r++) for (let c = spot.at[0] - 8; c <= spot.at[0] + 8; c++) {
+      const at: Cell = [c, r];
+      const n = Math.hypot(c - spot.at[0], r - spot.at[1]) + (leans(at) ? 0 : 4);
+      if (n < cost && free(at) && this.roomAt(at)?.id === this.roomAt(spot.at)?.id) [best, cost] = [at, n];
+    }
+    return best ?? spot.at;
   }
 
   /**
@@ -6617,7 +6664,7 @@ export class GameSession {
     const builder = this.builderAt(map.id) ?? builderSpot(this.state.construction, this.content.map, this.state.day, this.content.construction);
     if (builder) blocked.add(cellKey(builder.at)); // nada em cima dele
     const out: MapData['objects'] = [];
-    for (const m of siteMarkers(this.state.construction, this.content.map, this.state.day, this.content.construction)) {
+    for (const m of siteMarkers(this.state.construction, this.content.map, this.state.day, this.content.construction, map.id === this.content.map.id ? builder?.at : undefined)) {
       if ((m.map ?? this.content.map.id) !== map.id) continue;
       const at = m.at.find(free);
       if (!at) continue;

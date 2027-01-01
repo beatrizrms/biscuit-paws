@@ -23,15 +23,15 @@ export const WAND_SCENE = 'MiniGame.wand';
 export const WAND_KEYS = { toy: 'wand_toy', rug: 'wand_rug' } as const;
 
 /**
- * O gato com o pixel do mesmo tamanho que no remédio e na escovação (lá, a folha de perto em 10x; aqui, a do mundo,
- * que tem todas as poses e metade do tamanho, em 5x): uns 115 px de altura, com espaço para correr.
+ * O gato um pouco menor que no remédio e na escovação (lá, a folha de perto em 10x; aqui, a do mundo,
+ * que tem todas as poses e metade do tamanho, em 4x): uns 92 px de altura, com espaço para correr.
  */
-const CAT_SCALE = 5;
-const TOY_SCALE = 2;
+const CAT_SCALE = 4;
+const TOY_SCALE = 1;
 /** Os pés ficam abaixo do ponto que persegue a ponta: o brinquedo cai na altura do peito e das patas. */
-const FEET_DY = 30;
+const FEET_DY = 24;
 /** Da linha dos pés até acima da cabeça (falas), e o mais alto que a fala sobe (embaixo do HUD). */
-const HEAD_DY = 122;
+const HEAD_DY = 98;
 const FLOAT_MIN_Y = 52;
 const BAR_W = 160;
 const BAR_Y = 344;

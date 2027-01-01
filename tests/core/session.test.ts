@@ -1486,7 +1486,7 @@ describe('usar itens da barra', () => {
     expect(session.holdingTreat()).toBe(true);
     const before = session.state.relationships['player|cat.first_stray'] ?? 0;
     expect(session.treatCat('cat.first_stray')).toEqual({ ok: true });
-    expect(session.state.relationships['player|cat.first_stray']).toBe(before + content.relationships.treatPoints);
+    expect(session.state.relationships['player|cat.first_stray']).toBe(before + content.relationships.treatFirstPoints);
     expect(session.state.inventory['item.cat_treat_biscuit'] ?? 0).toBe(0);
   });
 });

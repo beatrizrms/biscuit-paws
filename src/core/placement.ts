@@ -46,9 +46,21 @@ export function withPlaced(map: MapData, placed: readonly PlacedItem[], items: R
     // Balcão que se completa: o módulo que os vizinhos pedem (pieceTile).
     const base = item.display?.fullTile && stocked?.(p.uid) ? item.display.fullTile : (fill ?? pieceTile?.(p) ?? item.tile);
     const tile = item.seasonalTile && seasonTile ? seasonTile(base) : base;
-    return [{ id: `${PLACED_PREFIX}${p.uid}`, tile, at: p.at, ...(host ? { lift: items[host.item]?.topLift ?? lift } : {}) }];
+    const nudge = chairTuck(placed, items, p, footprint);
+    return [{ id: `${PLACED_PREFIX}${p.uid}`, tile, at: p.at, ...(nudge ? { nudge } : {}), ...(host ? { lift: items[host.item]?.topLift ?? lift } : {}) }];
   });
   return { ...map, objects: [...map.objects, ...extra] };
+}
+
+/** Quanto a cadeira chega perto da mesa que está na frente dela (items.json: tuck), em px; undefined sem mesa ali. */
+export function chairTuck(placed: readonly PlacedItem[], items: Record<string, ItemDef>, chair: PlacedItem, footprint: Footprint = originOnly): [number, number] | undefined {
+  const tuck = items[chair.item]?.tuck;
+  if (!tuck) return undefined;
+  const front: Cell = [chair.at[0] + Math.sign(tuck[0]), chair.at[1] + Math.sign(tuck[1])];
+  const table = hostAt(placed, items, 'table', front, footprint);
+  if (!table) return undefined;
+  const max = items[table.item]?.sideTuck ?? Infinity;
+  return [Math.sign(tuck[0]) * Math.min(Math.abs(tuck[0]), max), tuck[1]];
 }
 
 /** O móvel com esta tag posicionado que cobre a célula (o "apoio" de quem vai em cima). */

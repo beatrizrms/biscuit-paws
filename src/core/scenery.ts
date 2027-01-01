@@ -86,7 +86,7 @@ export interface MapScenery {
   /** Cores da terra dos canteiros por estação (default: as outras). */
   beds?: { soil: Record<string, Rgb>; edge: Record<string, Rgb>; list: BedSpec[] };
   ground: GroundConfig;
-  /** Plantas no pé das peças: só enfeite, não fecham o caminho. */
+  /** Plantas no pé das peças. As de tile sólido (moitas) fecham o caminho da personagem (plantBoxes); as outras, não. */
   plants: PlantSpec[];
 }
 
@@ -441,6 +441,29 @@ export function baseOf(map: MapData, catalog: TileCatalog, id: string): [number,
 export function anchorOf(map: MapData, catalog: TileCatalog, a: SceneryAnchor): [number, number] | null {
   if (a.of) return baseOf(map, catalog, a.of);
   return a.at ? [a.at[0] * map.tileSize, a.at[1] * map.tileSize] : null;
+}
+
+/** Altura (px do jogo) do pé de uma planta que fecha o caminho. */
+const PLANT_FOOT = 12;
+
+/**
+ * O pé das plantas que fecham o caminho (o tile é sólido: moitas, arbustos), em px do jogo: a personagem passa por
+ * trás, não por dentro. As que cedem o lugar a um móvel (yields) e as miúdas não fecham. Na frente de uma porta,
+ * também não.
+ */
+export function plantBoxes(map: MapData, catalog: TileCatalog, cfg: MapScenery, season: string): { x: number; y: number; w: number; h: number }[] {
+  const ts = map.tileSize;
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  for (const p of cfg.plants) {
+    const def = catalog.tiles[p.tile];
+    const foot = anchorOf(map, catalog, p);
+    if (!def?.solid || !foot || p.yields || p.notIn?.includes(season)) continue;
+    const w = Math.round(def.w * ts * 0.75);
+    const box = { x: foot[0] + p.dx - w / 2, y: foot[1] + p.dy - PLANT_FOOT, w, h: PLANT_FOOT };
+    if ((map.doors ?? []).some((d) => box.x < (d.at[0] + 1) * ts && box.x + w > d.at[0] * ts && Math.abs(box.y - d.at[1] * ts) < ts * 2)) continue;
+    out.push(box);
+  }
+  return out;
 }
 
 /** Quanto o sol aparece agora (0 a 1): some à noite e enfraquece com chuva ou neve. */

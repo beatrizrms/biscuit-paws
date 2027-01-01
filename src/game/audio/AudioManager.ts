@@ -15,6 +15,8 @@ interface TrackDef {
   loop: boolean;
   /** Mixagem da faixa (multiplica o volume do canal). */
   gain?: number;
+  /** Efeito em repetição: o que toca uma vez antes (a água abrindo, antes da louça). */
+  intro?: string;
 }
 interface SceneTracks {
   music: string | null;
@@ -31,6 +33,8 @@ interface SceneOverride {
 
 interface AudioData {
   fadeMs: number;
+  /** Volume da música com o jogo pausado (multiplica o normal). */
+  pausedMusic: number;
   nightFrom: string;
   nightUntil: string;
   music: Record<string, TrackDef>;
@@ -78,7 +82,7 @@ export class AudioManager {
   private vols = new WeakMap<Phaser.Sound.BaseSound, number>();
   /** O fade em andamento de cada som (um novo cancela o anterior: dois fades no mesmo som brigavam). */
   private fadeOf = new WeakMap<Phaser.Sound.BaseSound, number>();
-  /** Jogo pausado: música, ambiente, repetições e efeitos ficam parados (`held`: os sons que voltam ao retomar). */
+  /** Jogo pausado: a música segue mais baixa; ambiente, repetições e efeitos ficam parados (`held`: os que voltam ao retomar). */
   private paused = false;
   private held: Phaser.Sound.BaseSound[] = [];
   /**
@@ -117,7 +121,8 @@ export class AudioManager {
   }
 
   private volume(group: Group, id: string): number {
-    return effectiveVolume(this.settings[CHANNEL[group]]) * (audioData[group][id]?.gain ?? 1);
+    const duck = group === 'music' && this.paused ? audioData.pausedMusic : 1;
+    return effectiveVolume(this.settings[CHANNEL[group]]) * (audioData[group][id]?.gain ?? 1) * duck;
   }
 
   /** O som falhou no aparelho: para o que estava tocando e não tenta mais (ver broken). */
@@ -180,17 +185,18 @@ export class AudioManager {
   }
 
   /**
-   * Pausa ou retoma tudo o que está tocando: para na hora e volta de onde parou (a música e o ambiente, com fade).
-   * Faixa pedida enquanto pausado fica guardada e começa ao retomar. Um efeito novo ainda toca: é a resposta ao que
+   * Pausa ou retoma o som. A música que já toca segue, mais baixa (pausedMusic), e volta ao volume normal ao retomar; o
+   * resto para na hora e volta de onde parou (o ambiente, com fade). Faixa pedida enquanto pausado fica guardada e começa ao retomar. Um efeito novo ainda toca: é a resposta ao que
    * ela faz no menu (comprar, guardar).
    */
   setPaused(paused: boolean): void {
     if (this.paused === paused) return;
     this.paused = paused;
-    const all = () => this.game.sound.getAllPlaying();
+    const music = this.current.music;
     if (paused) {
-      this.held = all();
+      this.held = this.game.sound.getAllPlaying().filter((s: Phaser.Sound.BaseSound) => s !== music?.sound);
       for (const s of this.held) s.pause();
+      if (music?.sound) this.fadeTo(music.sound, this.volume('music', music.id));
       return;
     }
     // Um fade que terminou na pausa já destruiu o som dele: só volta o que ainda existe.
@@ -207,8 +213,11 @@ export class AudioManager {
         continue;
       }
       mine.add(p.sound);
-      this.setVol(p.sound, 0);
-      p.sound.resume();
+      // A música seguiu tocando na pausa: só sobe de onde está.
+      if (p.sound.isPaused) {
+        this.setVol(p.sound, 0);
+        p.sound.resume();
+      }
       this.fadeTo(p.sound, this.volume(ch, p.id));
     }
     for (const s of held) if (!mine.has(s)) s.resume();
@@ -259,6 +268,23 @@ export class AudioManager {
   setLoop(id: string, on: boolean): void {
     const playing = this.loops.get(id);
     if (on && !playing && !this.paused && this.canPlay('sfx', id)) {
+      const intro = audioData.sfx[id]?.intro;
+      if (intro && this.canPlay('sfx', intro)) {
+        const first = this.game.sound.add(trackKey('sfx', intro), { volume: 0 });
+        this.loops.set(id, first);
+        // Acabou sem ela parar: a repetição emenda no mesmo volume.
+        first.once(Phaser.Sound.Events.COMPLETE, () => {
+          if (this.loops.get(id) !== first) return;
+          first.destroy();
+          const next = this.game.sound.add(trackKey('sfx', id), { loop: true, volume: 0 });
+          this.setVol(next, this.volume('sfx', id));
+          next.play();
+          this.loops.set(id, next);
+        });
+        this.setVol(first, this.volume('sfx', intro));
+        first.play();
+        return;
+      }
       const sound = this.game.sound.add(trackKey('sfx', id), { loop: true, volume: 0 });
       this.setVol(sound, 0);
       sound.play();

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 2,
-  "_comment": "Áudio (pacote audio, sintetizado por código; npm run ui-audio). Dois canais de volume nas Opções: music (músicas e jingles) e ambient (ambientes e efeitos). file: [ogg, mp3] em public/ (null = ainda sem arquivo: o canal fica pronto e mudo). gain: mixagem da faixa (0..1, multiplica o volume do canal). scenes: música e ambiente de cada lugar, de dia e de noite (night: das nightFrom às nightUntil); busyAmbient: ambiente quando há clientes no café. events: evento do jogo -> efeito (sfx) ou jingle. loops: efeitos em repetição enquanto algo acontece (preparo, pia, gato no colo). fadeMs: transição ao trocar de faixa. overrides (em scenes): exceções por estação (seasons), dia da estação (day) e dia/noite (night: true só de noite, false só de dia); as que valem trocam music/ambient, na ordem.",
+  "_comment": "Áudio (pacote audio, sintetizado por código; npm run ui-audio). Dois canais de volume nas Opções: music (músicas e jingles) e ambient (ambientes e efeitos). file: [ogg, mp3] em public/ (null = ainda sem arquivo: o canal fica pronto e mudo). gain: mixagem da faixa (0..1, multiplica o volume do canal). scenes: música e ambiente de cada lugar, de dia e de noite (night: das nightFrom às nightUntil); busyAmbient: ambiente quando há clientes no café. events: evento do jogo -> efeito (sfx) ou jingle. intro: o efeito que toca uma vez antes de a repetição começar. loops: efeitos em repetição enquanto algo acontece (preparo, pia, gato no colo). fadeMs: transição ao trocar de faixa. pausedMusic: volume da música com o jogo pausado num menu (multiplica o normal); o resto do som para. overrides (em scenes): exceções por estação (seasons), dia da estação (day) e dia/noite (night: true só de noite, false só de dia); as que valem trocam music/ambient, na ordem.",
   "fadeMs": 800,
+  "pausedMusic": 0.5,
   "nightFrom": "18:00",
   "nightUntil": "06:00",
   "music": {
@@ -129,10 +130,7 @@
   },
   "sfx": {
     "door_bell": {
-      "file": [
-        "assets/audio/sfx/sfx_door_bell.ogg",
-        "assets/audio/sfx/sfx_door_bell.mp3"
-      ],
+      "file": "assets/audio/sfx/sfx_shop_bell.wav",
       "loop": false,
       "gain": 0.85
     },
@@ -256,11 +254,19 @@
       "loop": false,
       "gain": 0.7
     },
+    "dish_water_on": {
+      "file": "assets/audio/sfx/sfx_dish_water_on.wav",
+      "loop": false,
+      "gain": 0.6
+    },
+    "dish_washing": {
+      "file": "assets/audio/sfx/sfx_dish_washing_loop.wav",
+      "loop": true,
+      "gain": 0.6,
+      "intro": "dish_water_on"
+    },
     "dishes_clink": {
-      "file": [
-        "assets/audio/sfx/sfx_dishes_clink.ogg",
-        "assets/audio/sfx/sfx_dishes_clink.mp3"
-      ],
+      "file": "assets/audio/sfx/sfx_dish_done.wav",
       "loop": false,
       "gain": 0.6
     },
@@ -441,7 +447,8 @@
   "loops": {
     "coffee_brewing": "Preparando na cafeteira, liquidificador ou bule",
     "stove_sizzle": "Preparando no fogão ou forno",
-    "sink_water": "Lavando louça na pia",
+    "dish_washing": "Lavando louça na pia (a água abre, dish_water_on, e depois vem a louça)",
+    "sink_water": "Lava-louças ligada",
     "purr": "Gato no colo, dentro do café"
   },
   "carrierMeow": {

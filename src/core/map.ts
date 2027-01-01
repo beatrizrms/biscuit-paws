@@ -553,18 +553,21 @@ export interface PixelRect {
  * Corpos de colisão em pixels: paredes e pisos sólidos ocupam a célula inteira; a base de cada móvel sólido só a
  * parte de baixo da célula (`baseDepth`, fração da célula), onde o desenho encosta no chão. Assim ela chega mais
  * perto vindo de cima e passa por trás. A grade de células (solidGrid) continua inteira para caminhos e posicionar.
+ * Atrás de um móvel encostado numa parede ou noutro móvel não sobra passagem: o vão de meia célula também fecha
+ * (closeGaps). `deep`: peças baixas, vistas por cima (as bancas de frutas), com a própria fração.
  */
-export function solidBoxes(map: MapData, catalog: TileCatalog, baseDepth = 1): PixelRect[] {
+export function solidBoxes(map: MapData, catalog: TileCatalog, baseDepth = 1, deep: Readonly<Record<string, number>> = {}): PixelRect[] {
   const ts = map.tileSize;
   const base = baseSolidGrid(map, catalog);
   const boxes: PixelRect[] = solidRects(base).map((r) => ({ x: r.col * ts, y: r.row * ts, w: r.w * ts, h: r.h * ts }));
-  const depth = Math.min(1, Math.max(0.1, baseDepth));
+  const walls = boxes.length;
+  const depthOf = (tile: string) => Math.min(1, Math.max(0.1, deep[tile] ?? baseDepth));
   const done = new Set<string>();
   for (const obj of map.objects) {
     const def = catalog.tiles[obj.tile];
     if (!def?.solid) continue;
     // Objeto dentro da parede: a célula inteira (já é parede na prática).
-    const d = obj.inWall ? 1 : depth;
+    const d = obj.inWall ? 1 : depthOf(obj.tile);
     for (const [c, r] of footprintOf(obj.at, def)) {
       const key = `${c},${r}`;
       if (base[r]?.[c] || done.has(key) || c < 0 || c >= map.size.cols) continue;
@@ -575,7 +578,29 @@ export function solidBoxes(map: MapData, catalog: TileCatalog, baseDepth = 1): P
       boxes.push({ x: c * ts + (obj.shiftX ?? 0) + (obj.nudge?.[0] ?? 0), y: (r + 1) * ts - h + (obj.nudge?.[1] ?? 0), w: ts, h });
     }
   }
-  return boxes;
+  return closeGaps(boxes, walls, ts / 2);
+}
+
+/** Vãos de até `max` px entre uma caixa (de `from` em diante) e a de cima: a de baixo cresce até lá (ou ganha um pedaço, se só parte dela tem algo em cima). */
+function closeGaps(boxes: PixelRect[], from: number, max: number): PixelRect[] {
+  const base = boxes.map((b) => ({ ...b }));
+  const fill: PixelRect[] = [];
+  for (let i = from; i < base.length; i++) {
+    const b = base[i]!;
+    for (const a of base) {
+      const gap = b.y - (a.y + a.h);
+      const x = Math.max(a.x, b.x);
+      const w = Math.min(a.x + a.w, b.x + b.w) - x;
+      if (gap <= 0 || gap > max || w <= 0) continue;
+      if (w === b.w) {
+        const grown = boxes[i]!;
+        const top = Math.min(grown.y, b.y - gap);
+        grown.h += grown.y - top;
+        grown.y = top;
+      } else fill.push({ x, y: b.y - gap, w, h: gap });
+    }
+  }
+  return [...boxes, ...fill];
 }
 
 /**

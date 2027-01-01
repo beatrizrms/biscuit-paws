@@ -92,8 +92,8 @@ export class CustomerSprite {
       const from: Cell = [Math.floor(this.sprite.x / this.tileSize), Math.floor((this.sprite.y - 1) / this.tileSize)];
       const corners = this.route?.(from, cell);
       if (corners) {
-        // Contorna os móveis: anda de quina em quina do caminho.
-        for (const corner of corners) if (this.sprite.active) await this.sprite.walkTo(corner);
+        // Contorna os móveis, em linha reta (também na diagonal) sempre que dá.
+        for (const corner of corners) if (this.sprite.active) await this.sprite.walkStraight(corner);
       } else {
         if (verticalFirst) {
           const col = Math.floor(this.sprite.x / this.tileSize);
@@ -108,11 +108,13 @@ export class CustomerSprite {
 
   /**
    * Senta na cadeira da célula onde está, virado para a mesa. A cadeira de costas (virado para cima) fica na frente
-   * dele; nas outras, ele fica na frente da cadeira (base da cadeira: `chairBase`, a profundidade dela).
+   * dele; nas outras, ele fica na frente da cadeira (base da cadeira: `chairBase`, a profundidade dela). `tuck`: quanto
+   * a cadeira está chegada à mesa (px); ele vai junto.
    */
-  sit(dir: Facing, chairBase: number): void {
+  sit(dir: Facing, chairBase: number, tuck: [number, number] = [0, 0]): void {
     if (this.seated === dir || !this.sprite.sit(dir)) return;
     this.seated = dir;
+    this.sprite.setPosition(this.sprite.x + tuck[0], this.sprite.y + tuck[1]);
     this.sprite.setDepth(chairBase + (dir === 'up' ? -1 : 1));
   }
 

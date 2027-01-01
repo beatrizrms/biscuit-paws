@@ -263,7 +263,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.timer?.pause();
       this.physics.pause();
       this.anims.pauseAll();
-      this.overlay(`<h2>${t.paused}</h2><p>${byInput(t.pausedHint, t.pausedHintTouch, t.pausedHintPad)}</p>
+      this.overlay(`<h2>${t.paused}</h2><p>${this.paysCoins() ? byInput(t.pausedHint, t.pausedHintTouch, t.pausedHintPad) : byInput(t.pausedHintFree, '', t.pausedHintFreePad)}</p>
         <button class="menu-btn primary" data-act="resume">${t.resume}</button>
         <button class="menu-btn" data-act="skip">${this.skipLabel()}</button>`);
     } else if (this.phase === 'paused') {
@@ -275,7 +275,13 @@ export abstract class MiniGameScene extends Phaser.Scene {
     }
   }
 
+  /** Este jogo dá moedas? (brincar com o gato, não: nada de falar em moedas). */
+  private paysCoins(): boolean {
+    return (this.def.rewards[this.launch.params.difficulty]?.great ?? 0) > 0;
+  }
+
   private skipLabel(): string {
+    if (!this.paysCoins()) return uiText.minigames.skipFree;
     const coins = makeResult(content.minigames, this.gameId, this.launch.params.difficulty, 'ok', 0, true).coinsEarned;
     return uiText.minigames.skip.replace('{coins}', String(coins));
   }
@@ -285,7 +291,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const title = r.skipped ? t.skipped : t.outcome[r.outcome];
     const coins = r.coinsEarned === 1 ? t.coinsOne : r.coinsEarned > 0 ? t.coins.replace('{coins}', String(r.coinsEarned)) : t.noCoins;
     this.renderHud();
-    this.overlay(`<h2 class="mg-${r.outcome}">${esc(title)}</h2>${this.resultHtml(r) ?? `<p>${esc(this.resultText(r))}</p>`}<p class="mg-coins">${esc(coins)}</p>
+    this.overlay(`<h2 class="mg-${r.outcome}">${esc(title)}</h2>${this.resultHtml(r) ?? `<p>${esc(this.resultText(r))}</p>`}${this.paysCoins() ? `<p class="mg-coins">${esc(coins)}</p>` : ''}
       <button class="menu-btn primary" data-act="close">${t.continue}</button>`);
     this.controls.onAction(() => this.phase === 'result' && this.close());
   }

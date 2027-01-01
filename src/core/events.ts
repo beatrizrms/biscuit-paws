@@ -343,7 +343,7 @@ export interface GameEvents {
   'hotbar.changed': { active: number };
   /** Receita nova destrancada (pela evolução do café: clientes atendidos). */
   'recipe.unlocked': { recipeId: string };
-  'cat.treated': { catId: string; itemId: string };
+  'cat.treated': { catId: string; itemId: string; /** Ganhou um coração inteiro com ele. */ heart: boolean };
 }
 
 export type EventName = keyof GameEvents;

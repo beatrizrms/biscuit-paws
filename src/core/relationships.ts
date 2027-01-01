@@ -12,6 +12,8 @@ export interface RelationshipsConfig {
   feedPoints: number;
   /** Pontos por petisco dado na mão. */
   treatPoints: number;
+  /** O primeiro petisco do dia de cada gato (um coração inteiro). */
+  treatFirstPoints: number;
   /** Mini game de cuidado com o gato (escova, varinha, remédio): pontos pelo resultado (falhou: nada). */
   careGamePoints?: { ok: number; great: number };
   /** Descuido: saúde, alegria ou higiene em zero por `days` dias seguidos tira `hearts` coração(ões). */

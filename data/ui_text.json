@@ -981,8 +981,11 @@
     "pausedHint": "Esc continua. Pular dá só parte das moedas.",
     "pausedHintTouch": "Pular dá só parte das moedas.",
     "pausedHintPad": "B continua. Pular dá só parte das moedas.",
+    "pausedHintFree": "Esc continua.",
+    "pausedHintFreePad": "B continua.",
     "resume": "Continuar (Esc)",
     "skip": "Pular (+{coins})",
+    "skipFree": "Pular",
     "skipped": "Pulou",
     "outcome": {
       "fail": "Não deu dessa vez",

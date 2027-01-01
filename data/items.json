@@ -704,6 +704,7 @@
       "description": "Mesa comprida para os clientes: cabem mais cadeiras em volta (cada cadeira encostada vira um lugar).",
       "price": 110,
       "tile": "table_wide_oval",
+      "sideTuck": 3,
       "surfaceY": 18,
       "topLift": 12,
       "tags": [
@@ -719,6 +720,7 @@
       "description": "Mesa quadrada para os clientes: com uma cadeira ao lado, vira um lugar para pedidos servidos no prato.",
       "price": 60,
       "tile": "table_square",
+      "sideTuck": 3,
       "surfaceY": 18,
       "topLift": 12,
       "tags": [
@@ -764,6 +766,7 @@
       "description": "Cadeira para os clientes. Ao lado de uma mesa, vira um lugar para sentar e pedir.",
       "price": 15,
       "tile": "chair_front",
+      "tuck": [0, 2],
       "tags": [
         "furniture",
         "for:guests",
@@ -776,6 +779,7 @@
       "description": "Cadeira para os clientes. Ao lado de uma mesa, vira um lugar para sentar e pedir.",
       "price": 15,
       "tile": "chair_back",
+      "tuck": [0, -8],
       "tags": [
         "furniture",
         "for:guests",
@@ -788,6 +792,7 @@
       "description": "Cadeira para os clientes. Ao lado de uma mesa, vira um lugar para sentar e pedir.",
       "price": 15,
       "tile": "chair_left",
+      "tuck": [-5, 0],
       "tags": [
         "furniture",
         "for:guests",
@@ -800,6 +805,7 @@
       "description": "Cadeira para os clientes. Ao lado de uma mesa, vira um lugar para sentar e pedir.",
       "price": 15,
       "tile": "chair_right",
+      "tuck": [5, 0],
       "tags": [
         "furniture",
         "for:guests",

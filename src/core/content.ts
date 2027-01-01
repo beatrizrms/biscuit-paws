@@ -107,6 +107,13 @@ export interface ItemDef {
   placeOn?: string;
   /** Com placeOn: também pode ficar solta no chão, sem apoio (os enfeites pequenos de Natal). */
   orFloor?: boolean;
+  /**
+   * Cadeira: com uma mesa do lado para onde ela olha (o sinal do deslocamento), chega tantos px [x, y] perto dela, com
+   * quem está sentado junto. Continua na própria célula nas contas de lugar e de caminho.
+   */
+  tuck?: [number, number];
+  /** Mesa: o máximo que a cadeira de lado chega perto (px), para a perna de quem senta não tocar nela. */
+  sideTuck?: number;
   /** Apoio (tag surface/bar): quanto o que vai em cima sobe até o tampo (px); sem o campo, world.counterLift. */
   topLift?: number;
   /**
@@ -509,6 +516,8 @@ export interface WorldData {
    * 1 = a célula inteira). Paredes e pisos sólidos bloqueiam a célula inteira. Sem isso, 1.
    */
   objectBaseDepth?: number;
+  /** Peças baixas, vistas por cima (as bancas de frutas): quanto da célula elas fecham, no lugar de objectBaseDepth. */
+  deepBaseTiles?: Record<string, number>;
   /** Tiles não sólidos que a personagem não atravessa (potes, caminhas); os gatos continuam usando. */
   playerBlockTiles?: string[];
   /** Tiles não sólidos que os gatos também não atravessam, menos quando vão comer (os potes). */
@@ -897,6 +906,7 @@ export function validateContent(raw: RawContent): string[] {
   }
   if (raw.world.sleepMap !== null && !mapIds.has(raw.world.sleepMap)) err(`world: sleepMap "${raw.world.sleepMap}" não existe`);
   for (const tile of raw.world.playerBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: playerBlockTiles: tile "${tile}" não existe`);
+  for (const [tile, d] of Object.entries(raw.world.deepBaseTiles ?? {})) if (!raw.catalog.tiles[tile] || !(d > 0 && d <= 1)) err(`world: deepBaseTiles: "${tile}" não existe ou não está entre 0 e 1`);
   for (const tile of raw.world.catBlockTiles ?? []) if (!raw.catalog.tiles[tile]) err(`world: catBlockTiles: tile "${tile}" não existe`);
   errors.push(...validateDayNight(raw.dayNight));
   errors.push(...validateScenery(raw.scenery, raw.maps, raw.catalog));

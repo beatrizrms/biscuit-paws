@@ -72,8 +72,9 @@ export class SoundEvents {
     const equipment = home ? st.service.preps.map((p) => session.service.equipmentOf(p.stationUid) ?? '') : [];
     audio.setLoop('coffee_brewing', equipment.some((e) => e && !SIZZLE.has(e)));
     audio.setLoop('stove_sizzle', equipment.some((e) => SIZZLE.has(e)));
-    // A água da pia só corre com ela lavando ali (fora, a lavagem pausa); a lava-louças lava sozinha.
-    audio.setLoop('sink_water', home && ((st.sink.washing !== null && !session.service.sinkPaused()) || Object.values(st.washers).some((w) => w.washing !== null)));
+    // Lavar na pia (a água abre e vem a louça) só com ela ali (fora, a lavagem pausa); a lava-louças lava sozinha.
+    audio.setLoop('dish_washing', home && st.sink.washing !== null && !session.service.sinkPaused());
+    audio.setLoop('sink_water', home && Object.values(st.washers).some((w) => w.washing !== null));
     // No colo dentro do café, ronrona; na caixa de transporte (na rua, na clínica, ou esperando o cercadinho), mia de susto.
     const cat = session.service.carriedCat();
     const boxed = cat !== undefined && (!home || session.catBoxed(cat));
