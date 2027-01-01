@@ -43,6 +43,8 @@ import seasonsJson from '../../data/seasons.json';
 import adoptionJson from '../../data/adoption.json';
 import reputationJson from '../../data/reputation.json';
 import milestonesJson from '../../data/milestones.json';
+import achievementsJson from '../../data/achievements.json';
+import recipeBookJson from '../../data/recipe_book.json';
 import festiveJson from '../../data/festive.json';
 import requestsJson from '../../data/requests.json';
 import catProfilesJson from '../../data/cat_profiles.json';
@@ -98,6 +100,8 @@ export const content: Content = buildContent({
   adoption: adoptionJson,
   reputation: reputationJson,
   milestones: milestonesJson,
+  achievements: achievementsJson,
+  recipeBook: recipeBookJson,
   festive: festiveJson,
   requests: requestsJson,
   catProfiles: catProfilesJson,

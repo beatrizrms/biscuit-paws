@@ -175,6 +175,8 @@ export interface GoalView {
   title: string;
   /** Passos sem ordem (qualquer um primeiro): o balão mostra todos iguais, sem um em destaque. */
   together?: boolean;
+  /** Meta longa (recolhida depois de vista): a data, ou vazio quando ela já passou. */
+  long?: string;
   /** Título do bloco dos passos extras (sem ele, o padrão da interface). */
   extrasTitle?: string;
   /** progress: [feitos, total] quando o passo conta coisas (ex.: teias limpas). */
@@ -239,6 +241,7 @@ export function currentGoals(story: StoryData, state: GameState, ctx: StoryConte
       beatId: b.id,
       title: b.goal!.title,
       ...(b.goal!.together ? { together: true } : {}),
+      ...(b.goal!.long !== undefined ? { long: b.goal!.steps.some((s) => s.late && state.day >= s.late.fromDay) ? '' : b.goal!.long } : {}),
       steps: b.goal!.steps.map((s, i) => {
         // Receita de um gato: as doses dadas de todas, e se a de hoje já foi.
         const treatment = s.doses ? state.cats[s.doses]?.sickness?.treatment : undefined;

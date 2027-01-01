@@ -1994,3 +1994,30 @@ Decisão:
 ## 392. Clientes andam em linha reta, também na diagonal (01/01/2027)
 
 - Os clientes ainda andavam em L, de quina em quina; agora usam o mesmo caminho dos vizinhos (`smoothPath`). Os desenhos de caminhada na diagonal só existem para a protagonista: os outros usam o de lado, de frente ou de costas.
+
+## 396. Conquistas para colecionar (01/01/2027)
+
+- A lista que libera coisas (`data/milestones.json`, ids `milestone.*`) passa a se chamar **Metas do café** na tela; segue no app Café em números.
+- **Conquistas** é um álbum novo, app próprio no celular: 24 medalhas (`data/achievements.json`, ids `achievement.*`, os mesmos que irão para a Steam), só para colecionar, sem moedas nem prêmio (escolha da Beatriz). As que faltam ficam apagadas, com dica e progresso; duas são secretas ("???").
+- Cada uma sai uma vez, com o dia. O aviso aparece no canto de baixo, à esquerda, sem pausar; várias entram em fila.
+- Save antigo: as que o save comprova entram juntas num aviso só. As contagens que ninguém guardava (petiscos, louça, 5 estrelas, curas, adoções, noites até as 2h) começam do zero.
+- "Noite em claro" é ficar de pé até as 2h (véspera de folga): o desmaio nunca chega a acontecer, porque a hora-limite vem antes.
+
+## 397. Livro de receitas (01/01/2027)
+
+- **Quem dá é a Camila**, numa visita ao café (`data/recipe_book.json: visit`): a partir do dia 14 de inverno, café aberto, entre 10h e 17h, com o chá preto já aprendido, num dia sem festa, sem gato chegando e sem a visita da Jacque. Não deu num dia, vem no próximo livre; interrompida, volta ao carregar.
+- Ela entra com fome, conversa, dá um de dois cadernos comprados por engano, a receita mais nova é escrita na hora e ela **vira cliente de verdade**: senta, pede chá preto (sem ele, outra coisa do quadro de que não desgosta), paga e vai. Sem mesa livre, espera na fila sem perder a paciência e o jogo segue. Fechou o café sem atender: vai embora sem avaliar.
+- Daí em diante os dois se conhecem (`met.camila`): presentes, praça aos sábados, convite e cena da inauguração. Na CED ela não se apresenta de novo. Se a CED vier antes, na visita ela só cumprimenta.
+- O livro fica na **mochila** (botão de abrir) e num botão do **Cardápio**; a tecla L também abre. O menu de atalhos continua com quatro pontas (o quinto losango, no meio, foi testado e a Beatriz não gostou).
+- Cinco capítulos, cada um com índice: as que faltam são uma linha em branco com "?". A página tem ingredientes, equipamento e tempo, preço, época, dia e vizinho que ensinou, vezes servida e quem ama (só gosto já descoberto). Carimbo de patinha com 50 servidas.
+- Setas ou LB/RB viram a página, com a folha virando; B volta ao índice. A tela de receita nova ganha o botão "Ver no livro". A lista de receitas saiu do app Café em números.
+- O chocolate quente da ceia de Natal (receita especial) fica fora do livro, como já ficava fora das aprendidas.
+- **Arte:** página, medalhas, ícones e carimbo do PixelLab (`npm run conquistas`), com o contorno passado para a cor da peça (decisão 325). Moldura de prata e de bronze: a dourada com as cores trocadas.
+- **Falta:** a Camila sentada (fica em pé no lugar, `PLACEHOLDER(arte)`) e o som de virar página (`PLACEHOLDER(som)`).
+- Save v45: `achievements`, `recipeBook` e o convidado na fila do café (`npc`, `order`).
+
+## 398. Subconsciente em duas partes, com a meta longa recolhida (01/01/2027)
+
+- Um título geral grande ("Subconsciente") e só duas partes: **Hoje** (a rotina e o café, antes "diários" e "café") e **Metas**. Os três títulos tinham o mesmo tamanho e pareciam janelas diferentes.
+- A meta que dura semanas (`goal.long` em `story.json`; `prep.long` na ceia de Natal) abre inteira na primeira vez e depois vira uma linha, com a data e quantos passos já foram: "A inauguração · dia 26 · 0 de 3". Clique ou A na linha abre e fecha. Se ganhar um passo novo, abre de novo uma vez.
+- Tudo no mesmo fundo, sem cartão branco por dentro e sem transparência.

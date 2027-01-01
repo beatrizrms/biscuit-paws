@@ -44,6 +44,8 @@ import { validateRequests, type RequestsData } from './requests';
 import { validateGatherings, type GatheringDef } from './gatherings';
 import { validateCatProfiles, type CatProfilesData } from './catGen';
 import { validateReputation, type ReputationConfig } from './reputation';
+import { validateAchievements, type AchievementsData } from './achievements';
+import { validateRecipeBook, type RecipeBookData } from './recipeBook';
 import { milestoneRefs, validateMilestones, type MilestonesData } from './milestones';
 import { validateSecretSanta, type SecretSantaData } from './secretSanta';
 import { validateHalloween, type HalloweenData } from './halloween';
@@ -428,7 +430,8 @@ export interface Beat {
   when?: Condition;
   /** Meta visível no diário enquanto o marco estiver ativo. */
   /** together: os passos não têm ordem (o balão mostra todos iguais). */
-  goal?: { title: string; steps: GoalStep[]; together?: boolean };
+  /** long: meta que dura semanas (a data dela, "dia 26"): no subconsciente, vista uma vez, fica recolhida numa linha. */
+  goal?: { title: string; steps: GoalStep[]; together?: boolean; long?: string };
   /**
    * Ponto da história (data/jobs.json): enquanto o marco está ativo, o "!" fica no mapa; o E marca a flag
    * `found.<ponto>` e entrega o `gives` do ponto (com a fala `foundDialogue` do marco, se houver).
@@ -572,6 +575,9 @@ export interface Content {
   reputation: ReputationConfig;
   /** Selos do café: trilhas e metas (data/milestones.json). */
   milestones: MilestonesData;
+  /** Conquistas colecionáveis (data/achievements.json) e o livro de receitas (data/recipe_book.json). */
+  achievements: AchievementsData;
+  recipeBook: RecipeBookData;
   /** Datas festivas: a caixa de enfeites de Natal (data/festive.json). */
   festive: FestiveData;
   /** Pedidos dos amigos (data/requests.json). */
@@ -648,6 +654,9 @@ export interface RawContent {
   adoption: AdoptionData;
   reputation: ReputationConfig;
   milestones: MilestonesData;
+  /** Conquistas colecionáveis (data/achievements.json) e o livro de receitas (data/recipe_book.json). */
+  achievements: AchievementsData;
+  recipeBook: RecipeBookData;
   festive: FestiveData;
   requests: RequestsData;
   catProfiles: CatProfilesData;
@@ -709,7 +718,7 @@ export function buildContent(raw: RawContent): Content {
   return { catalog: raw.catalog, map: home, maps, world: raw.world, items, finishes, painterUnlockFlag: raw.finishes.unlockFlag, construction: raw.finishes.construction, upgrades: raw.items.upgrades ?? NO_UPGRADES, variants: raw.items.variants ?? NO_VARIANTS, marketStages: raw.items.marketStages ?? [], economy: raw.economy, story: raw.story, dialogue: raw.dialogue,
     cats: Object.fromEntries(raw.cats.cats.map((c) => [c.id, c])), catSprites: raw.catSprites, cutscenes: { ...raw.cutscenes.cutscenes, ...raw.cedText.cutscenes }, relationships: raw.relationships,
     shops: raw.shops.shops, icons: raw.icons,
-    npcs: Object.fromEntries(raw.npcs.npcs.map((n) => [n.id, n])), npcWalks: raw.npcs.walks ?? [], npcTalks: raw.npcs.talks ?? [], scripts: raw.scripts.scripts, dayNight: raw.dayNight, recipes: Object.fromEntries(raw.recipes.recipes.map((r) => [r.id, r])), service: raw.service, carry: raw.carry, jobs: Object.fromEntries(raw.jobs.jobs.map((j) => [j.id, j])), jobPoints: Object.fromEntries(raw.jobs.points.map((p) => [p.id, p])), maxActiveJobs: raw.jobs.maxActive, ...(raw.jobs.offersPerDay ? { jobOffersPerDay: raw.jobs.offersPerDay } : {}), news: raw.news, delivery: raw.delivery, health: raw.health, minigames: raw.minigames, business: raw.business, character: raw.character, rooms: raw.rooms, seasons: raw.seasons, adoption: raw.adoption, reputation: raw.reputation, milestones: raw.milestones, festive: raw.festive, requests: raw.requests, catProfiles: raw.catProfiles, clinic: raw.clinic, vetText: raw.vetText, ced: raw.ced, cedText: raw.cedText, arrivals: raw.arrivals, festivals: raw.festivals.festivals, festivalCrowd: raw.festivals.crowd ?? null, ambient: raw.npcs.ambient ?? null, fairSetup: raw.fairSetup, scenery: raw.scenery, costume: raw.costume, photo: raw.photo, friendship: raw.friendship, facade: raw.finishes.facade ?? null };
+    npcs: Object.fromEntries(raw.npcs.npcs.map((n) => [n.id, n])), npcWalks: raw.npcs.walks ?? [], npcTalks: raw.npcs.talks ?? [], scripts: raw.scripts.scripts, dayNight: raw.dayNight, recipes: Object.fromEntries(raw.recipes.recipes.map((r) => [r.id, r])), service: raw.service, carry: raw.carry, jobs: Object.fromEntries(raw.jobs.jobs.map((j) => [j.id, j])), jobPoints: Object.fromEntries(raw.jobs.points.map((p) => [p.id, p])), maxActiveJobs: raw.jobs.maxActive, ...(raw.jobs.offersPerDay ? { jobOffersPerDay: raw.jobs.offersPerDay } : {}), news: raw.news, delivery: raw.delivery, health: raw.health, minigames: raw.minigames, business: raw.business, character: raw.character, rooms: raw.rooms, seasons: raw.seasons, adoption: raw.adoption, reputation: raw.reputation, milestones: raw.milestones, achievements: raw.achievements, recipeBook: raw.recipeBook, festive: raw.festive, requests: raw.requests, catProfiles: raw.catProfiles, clinic: raw.clinic, vetText: raw.vetText, ced: raw.ced, cedText: raw.cedText, arrivals: raw.arrivals, festivals: raw.festivals.festivals, festivalCrowd: raw.festivals.crowd ?? null, ambient: raw.npcs.ambient ?? null, fairSetup: raw.fairSetup, scenery: raw.scenery, costume: raw.costume, photo: raw.photo, friendship: raw.friendship, facade: raw.finishes.facade ?? null };
 }
 
 /** Palavras de bastidor que não podem aparecer em textos da jogadora (use "devNote"). */
@@ -841,6 +850,8 @@ export function validateContent(raw: RawContent): string[] {
     };
     // Nada da história, dos cômodos ou dos eventos pode esperar um selo de sequência.
     const storyRefs = milestoneRefs([raw.story, raw.rooms, raw.festivals, raw.business]);
+    errors.push(...validateAchievements(raw.achievements));
+    errors.push(...validateRecipeBook(raw.recipeBook, raw.recipes.recipes, new Set(raw.npcs.npcs.map((n) => n.id)), { items: new Set(raw.items.items.map((i) => i.id)), dialogues: new Set(Object.keys(raw.dialogue.dialogues)) }));
     errors.push(...validateMilestones(raw.milestones, (kind, id) => !!ids[kind]?.has(id), storyRefs));
   }
   const adoptGame = raw.minigames.games.adoption;

@@ -23,6 +23,8 @@ import { newRequests, type RequestsState } from './requests';
 import type { ReputationState } from './reputation';
 import { newStats, type StatsState } from './stats';
 import { newMilestones, type MilestonesState } from './milestones';
+import { newAchievements, type AchievementsState } from './achievements';
+import { newRecipeBook, type RecipeBookState } from './recipeBook';
 import type { SantaRecord } from './secretSanta';
 import type { HalloweenRecord } from './halloween';
 import type { GatheringsState } from './gatherings';
@@ -188,6 +190,10 @@ export interface GameState {
   social: SocialState;
   /** O dia em que cada receita entrou (v42): as receitas aparecem nas conquistas. Saves antigos: sem o dia. */
   recipesOn: Record<string, number>;
+  /** Conquistas colecionáveis (v45; achievements.ts): as que já saíram e os contadores próprios. */
+  achievements: AchievementsState;
+  /** Livro de receitas (v45; recipeBook.ts): quando ela começou. */
+  recipeBook: RecipeBookState;
 }
 
 /** Um espaço da vitrine: um doce (portions 1) ou um bolo inteiro (as fatias que restam). */
@@ -341,6 +347,8 @@ export function newGameState(startingMoney: number, startMap = 'map.street', tim
     friends: {},
     social: newSocial(),
     recipesOn: {},
+    achievements: newAchievements(),
+    recipeBook: newRecipeBook(),
   };
 }
 

@@ -128,7 +128,7 @@
   ],
   "_npcs": "A Camila, da ONG Camomila (decisão 313): depois do dia da campanha da CED, fica na praça aos sábados de manhã (sem mesinha desenhada); E conversa (npcs.json: talks) e recebe presente.",
   "npcs": [
-    {"npc":"npc.camila","at":[21,9],"facing":"down","when":{"all":[{"flag":"seen.scr.ced_meet"},{"weekday":[5]},{"clock":{"gte":"09:00"}},{"not":{"clock":{"gte":"13:00"}}}]}}
+    {"npc":"npc.camila","at":[21,9],"facing":"down","when":{"all":[{"any":[{"flag":"met.camila"},{"flag":"seen.scr.ced_meet"}]},{"weekday":[5]},{"clock":{"gte":"09:00"}},{"not":{"clock":{"gte":"13:00"}}}]}}
   ],
   "spawn": { "player": [15,14] },
   "doors": [

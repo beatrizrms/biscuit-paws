@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { validateScripts, type ScriptStep } from '../../src/core/script';
+import { GameSession } from '../../src/core/session';
+import { newGameState } from '../../src/core/state';
 import { loadContent } from './content';
 
 const content = loadContent();
 const none = new Set<string>();
 const refs = { npcs: none, maps: none, dialogues: none, items: none, cats: none, balloons: none, npcAnims: () => none, rooms: none, doors: none };
+
+describe('a meta da inauguração no subconsciente', () => {
+  it('é longa: vista uma vez, fica recolhida; passada a data, a linha não mostra mais o dia', () => {
+    const state = newGameState(0, 'map.cafe_main', 600);
+    state.story.completed.push(...content.story.beats.slice(0, content.story.beats.findIndex((b) => b.id === 'story.first_customer') + 1).map((b) => b.id));
+    const session = new GameSession(content, state);
+    const goal = () => session.goals().find((g) => g.beatId === 'story.inauguration')!;
+    expect(goal().long).toBe('dia 26');
+    expect(session.goalFolded(goal())).toBe(false);
+    session.goalSeen(goal());
+    expect(session.goalFolded(goal())).toBe(true);
+    expect(session.goalFolded({ ...goal(), steps: goal().steps.slice(1) })).toBe(false);
+    state.day = 27;
+    expect(goal().long).toBe('');
+  });
+});
 
 describe('a cena da inauguração', () => {
   it('a fita na porta, o corte e todo mundo entrando no salão (sem fogos)', () => {

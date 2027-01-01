@@ -75,14 +75,16 @@ ocupada antes de usar.
 ## 4. Objetos e cenário
 
 - **Texto de estilo dos pedidos ao PixelLab**, igual em todos: "cozy cat café pixel art, 3/4 front top-down view,
-  warm pastel palette (honey wood, cream, beige, sage green, soft pink), thin dark-brown outline, 3-4 tone shading per
+  warm pastel palette (honey wood, cream, beige, sage green, soft pink), thin 1px outline in a darker shade of each part's own color (no black, no uniform dark brown), 3-4 tone shading per
   material with 1px highlights on top edges, light from top-left, rounded chunky shapes, rich small details, cute
   paw-print accents".
 - **Âncora de estilo:** `assets/_pixellab/lote01/obj_7.png`, o pote de biscoitos.
+- **Antes de cada geração, sem exceção:** o pedido leva a frase do contorno na cor da peça (o texto acima); ao chegar, conferir o
+  contorno ampliado antes de mostrar e, se vier escuro, passar o `selfOutline` no import. Vale também para ícone, medalha e tela.
 - **Contorno fora do padrão** (preto, cinza ou sem contorno): não precisa gerar de novo. Ponha a peça em `OUTLINE_RECOLOR` ou
   `OUTLINE_ADD` (`scripts/import-pixellab.ts`) e rode o import da folha (decisão 280). Plantas e folhagem, não.
-- **Paleta quente.** Cinza-azulado, azul liso e branco de plástico só aparecem com sombra quente e contorno marrom. Um
-  objeto sem contorno marrom destoa.
+- **Paleta quente.** Cinza-azulado, azul liso e branco de plástico só aparecem com sombra quente e contorno na cor da peça. Um
+  objeto com contorno preto ou sem contorno destoa.
 - **Móveis e objetos sempre vazios:** sem gatos, pessoas ou coisas em cima. O conteúdo entra por camada no jogo.
 - **Cores alternativas por troca de paleta**, em código. Não gere a mesma peça em várias cores.
 - **Estados** (cheio/vazio, aberto/fechado) por edição da peça aprovada, para manter o mesmo desenho.

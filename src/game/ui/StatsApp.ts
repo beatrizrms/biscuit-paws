@@ -1,6 +1,6 @@
 // App "Café em números" do celular, em duas abas. Números: o raio X do café (session.stats, src/core/stats.ts):
 // clientes (total, hoje, média da semana e o gráfico dos últimos 14 dias), consumo de ingredientes por dia, reputação e
-// moedas, gatos e as sequências de bom comportamento. Selos (session.milestoneTracks, src/core/milestones.ts): por
+// moedas, gatos e as sequências de bom comportamento. Metas do café (session.milestoneTracks, src/core/milestones.ts): por
 // trilha, os conquistados com a recompensa, o próximo com a barra e a recompensa só pelo tipo ("Nova receita ?").
 // Só desenha: as contas são do núcleo.
 import { plural } from '../../core/plural';
@@ -83,19 +83,7 @@ export class StatsApp {
       const more = v.hidden > 0 ? `<li class="s-more">${esc((v.hidden === 1 ? t.moreOne : t.more).replace('{n}', String(v.hidden)))}</li>` : '';
       return `<section class="s-track ${v.track.kind}"><h3>${esc(v.track.name)}</h3><ul>${done}${next}${more}</ul></section>`;
     });
-    return `<div class="stats-app seals"><p class="s-note">${esc(t.sealsHint)}</p>${this.recipesHtml()}${tracks.join('')}</div>`;
-  }
-
-  /** As receitas aprendidas (cada receita nova é uma conquista), a mais nova primeiro, e quantas faltam. */
-  private recipesHtml(): string {
-    const t = uiText.statsApp;
-    const { recipes, total } = this.session.learnedRecipes();
-    const items = recipes
-      .map((r) => `<li class="s-done"><b>✓ ${iconHtml(r.icon)}${esc(r.name)}</b>${r.day !== null ? `<span>${esc(t.recipeDay.replace('{day}', String(r.day)))}</span>` : ''}</li>`)
-      .join('');
-    const left = total - recipes.length;
-    const more = left > 0 ? `<li class="s-more">${esc((left === 1 ? t.recipesLeftOne : t.recipesLeft).replace('{n}', String(left)))}</li>` : '';
-    return `<section class="s-track recipes"><h3>${esc(t.recipesTrack)} <small>${esc(t.recipesCount.replace('{n}', String(recipes.length)).replace('{total}', String(total)))}</small></h3><ul>${items}${more}</ul></section>`;
+    return `<div class="stats-app seals"><p class="s-note">${esc(t.sealsHint)}</p>${tracks.join('')}</div>`;
   }
 
   private numbersHtml(): string {

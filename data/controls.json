@@ -17,6 +17,7 @@
     "backpack": { "section": "windows", "label": "Mochila", "keys": ["I"] },
     "phone": { "section": "windows", "label": "Celular", "keys": ["P"] },
     "menuBoard": { "section": "windows", "label": "Cardápio", "keys": ["M"] },
+    "recipeBook": { "section": "windows", "label": "Livro de receitas", "keys": ["L"] },
     "pause": { "section": "windows", "label": "Pausa", "keys": ["ESC"], "labels": { "keys": "Pausa ou fechar" }, "show": { "touch": "❚❚" } },
     "windowPick": { "section": "windows", "label": "Nas janelas: escolher / voltar", "show": { "pad": "A / B" } },
     "windowQty": { "section": "windows", "label": "Nas lojas: pôr / tirar um", "show": { "pad": "A / X" } },

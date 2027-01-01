@@ -70,6 +70,11 @@ export interface GameEvents {
   'stats.streak_broken': { streak: StreakId };
   /** Selo do café conquistado (data/milestones.json; os presentes já estão na mochila). */
   'milestone.reached': { milestoneId: string };
+  /** Conquista colecionável (data/achievements.json). caught_up: as que já valiam ao abrir um save de antes delas. */
+  'achievement.earned': { achievementId: string };
+  'achievements.caught_up': { count: number };
+  /** Ela começou o livro de receitas (recipeBook.ts). */
+  'recipe_book.started': { day: number };
   /** Vitrine: guardou um doce (ou um bolo inteiro) e tirou um (ou uma fatia). */
   'display.stored': { uid: string; recipeId: string };
   /** Cardápio da estação (começo do dia): receitas que chegaram e as que saíram do quadro por sair de época. */

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "_comment": "Roteiros no mundo. Passos: npcSpawn, npcWalk, npcAnim, npcFace, npcBeside (o NPC vai para o lado da personagem e os dois conversam de lado), npcLeave, playerWalk, playerFace, dialogue, enter, showItem, giveItem, wait, ribbon (a fita da inauguração: show em at, cut), requestIntro (a fala do pedido de amigo). NPC @visitor: quem veio fazer o pedido de amigo (scr.request_visit, chamado pela sessão na hora da visita). clearStage: enquanto roda, os marcadores dos pedidos e a chegada de gato em andamento somem. Ao terminar, flag seen.<id>.",
   "scripts": {
-    "scr.ced_meet": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcSpawn":"npc.camila","map":"map.alley","at":[19,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_meet"},{"npcAnim":"npc.camila","anim":"acenar","ms":1000},{"dialogue":"dlg.camila_meet"},{"emote":"npc.camila","balloon":"heart","ms":800},{"dialogue":"dlg.camila_meet_end"},{"npcWalk":"npc.fernanda","to":[18,7]},{"npcFace":"npc.fernanda","facing":"down"},{"npcFace":"npc.camila","facing":"down"}]},
+    "scr.ced_meet": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcSpawn":"npc.camila","map":"map.alley","at":[19,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_meet"},{"npcAnim":"npc.camila","anim":"acenar","ms":1000},{"dialogue":"dlg.camila_meet","when":{"not":{"flag":"met.camila"}}},{"dialogue":"dlg.camila_meet_known","when":{"flag":"met.camila"}},{"emote":"npc.camila","balloon":"heart","ms":800},{"dialogue":"dlg.camila_meet_end"},{"npcWalk":"npc.fernanda","to":[18,7]},{"npcFace":"npc.fernanda","facing":"down"},{"npcFace":"npc.camila","facing":"down"}]},
     "scr.ced_release": {"here":true,"steps":[{"npcSpawn":"npc.fernanda","map":"map.alley","at":[18,7],"facing":"down"},{"npcSpawn":"npc.camila","map":"map.alley","at":[19,7],"facing":"down"},{"npcBeside":"npc.fernanda"},{"dialogue":"dlg.ced_release_intro"},{"dialogue":"dlg.camila_release"}]},
     "scr.realtor_tour": {
       "steps": [
@@ -2676,6 +2676,35 @@
           }
         },
         {
+          "npcSpawn": "npc.camila",
+          "map": "map.street",
+          "at": [
+            23,
+            10
+          ],
+          "facing": "left",
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
+          "npcWalk": "npc.camila",
+          "to": [
+            19,
+            10
+          ],
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
+          "npcFace": "npc.camila",
+          "facing": "up",
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
           "playerWalk": [
             17,
             9
@@ -2974,6 +3003,35 @@
           }
         },
         {
+          "npcSpawn": "npc.camila",
+          "map": "map.cafe_main",
+          "at": [
+            14,
+            10
+          ],
+          "facing": "up",
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
+          "npcWalk": "npc.camila",
+          "to": [
+            14,
+            7
+          ],
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
+          "npcFace": "npc.camila",
+          "facing": "left",
+          "when": {
+            "flag": "met.camila"
+          }
+        },
+        {
           "wait": 500
         },
         {
@@ -3012,6 +3070,12 @@
           "dialogue": "dlg.inaug_jacque",
           "when": {
             "flag": "met.jacque"
+          }
+        },
+        {
+          "dialogue": "dlg.inaug_camila",
+          "when": {
+            "flag": "met.camila"
           }
         },
         {
@@ -3057,6 +3121,12 @@
           "npcLeave": "npc.jacque",
           "when": {
             "flag": "met.jacque"
+          }
+        },
+        {
+          "npcLeave": "npc.camila",
+          "when": {
+            "flag": "met.camila"
           }
         }
       ]

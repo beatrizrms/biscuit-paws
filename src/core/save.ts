@@ -18,6 +18,8 @@ import { newFestivals, type ActivityResult, type FestivalsState } from './festiv
 import type { ReputationState } from './reputation';
 import { normalizeStats } from './stats';
 import type { MilestonesState } from './milestones';
+import { normalizeAchievements } from './achievements';
+import { normalizeRecipeBook } from './recipeBook';
 import type { SantaRecord, SantaResult } from './secretSanta';
 import type { HalloweenRecord, HalloweenResult } from './halloween';
 import { newClinic, type Aftercare, type CatClinicStage, type ClinicState } from './clinic';
@@ -28,10 +30,10 @@ import type { Crowdfund } from './crowdfund';
 import type { CatRepro } from './repro';
 import type { FriendState, GiftReaction, SocialState } from './friendship';
 
-export const SAVE_SCHEMA_VERSION = 44;
+export const SAVE_SCHEMA_VERSION = 45;
 
-export interface SaveV44 extends GameState {
-  schemaVersion: 44;
+export interface SaveV45 extends GameState {
+  schemaVersion: 45;
   savedAt: string;
 }
 
@@ -216,6 +218,8 @@ const MIGRATIONS: Record<number, (save: RawSave) => RawSave> = {
     const player = (save.player ?? {}) as { appearance?: object | null };
     return { ...save, schemaVersion: 44, player: { ...player, appearance: player.appearance ? { ...player.appearance, body: 'female' } : null } };
   },
+  /** v44 -> v45: conquistas colecionáveis (as que já valem entram juntas ao abrir) e o livro de receitas (a ideia vem na próxima vez no salão). */
+  44: (save) => ({ ...save, schemaVersion: 45, achievements: { earned: {}, counts: {}, partySeasons: [], catchUp: true }, recipeBook: { startedOn: null } }),
 };
 
 const REACTIONS = new Set(['loved', 'liked', 'neutral', 'disliked']);
@@ -245,7 +249,7 @@ function normalizeSocial(raw: unknown): SocialState {
 const OLD_VARIANTS: Record<string, string> = {"biscuit": "siames", "custard": "creme", "domino": "frajola", "freckle": "red_point", "hazel": "tigrado", "marmalade": "ruivo", "midnight": "preto", "misty": "cinza", "patches": "tricolor", "pebble": "lynx_point", "snowdrop": "branco", "toffee": "escaminha"};
 
 export function serializeSave(state: GameState, now: Date): string {
-  const save: SaveV44 = { schemaVersion: 44, savedAt: now.toISOString(), ...state };
+  const save: SaveV45 = { schemaVersion: 45, savedAt: now.toISOString(), ...state };
   return JSON.stringify(save);
 }
 
@@ -283,6 +287,8 @@ export interface KnownIds {
   festivals?: ReadonlySet<string>;
   /** Selos de data/milestones.json (o que sumiu é esquecido). */
   milestones?: ReadonlySet<string>;
+  /** Conquistas de data/achievements.json (a que sumiu é esquecida). */
+  achievements?: ReadonlySet<string>;
 }
 
 /** Lê um save de qualquer versão conhecida e devolve o estado atual. */
@@ -299,7 +305,7 @@ export function parseSave(json: string, known: KnownIds): LoadResult {
   }
 
   const migrated = (save as { pantry?: unknown }).pantry === null;
-  const v2 = save as unknown as Partial<SaveV44>;
+  const v2 = save as unknown as Partial<SaveV45>;
   // Gatos gerados pelas chegadas: a definição vem no próprio save e conta como gato conhecido.
   const catDefs = normalizeCatDefs(v2.catDefs);
   const knownCat = (id: string) => known.cats.has(id) || !!catDefs[id];
@@ -491,6 +497,8 @@ export function parseSave(json: string, known: KnownIds): LoadResult {
     reputation: normalizeReputation(v2.reputation, known.reputationStart ?? 0),
     stats: normalizeStats(v2.stats, (id) => known.items.has(id)),
     milestones: normalizeMilestones(v2.milestones, known.milestones),
+    achievements: normalizeAchievements(v2.achievements, known.achievements),
+    recipeBook: normalizeRecipeBook(v2.recipeBook),
     // Vitrines: só as de móveis posicionados, com receitas que existem e fatias inteiras.
     // Caixa de Natal: só itens que existem, em quantidades inteiras.
     secretSanta: normalizeSanta(v2.secretSanta, known.items),
@@ -737,6 +745,7 @@ export function knownIds(content: {
   arrivals?: { arrivals: { id: string }[] };
   festivals?: { id: string }[];
   milestones?: { milestones: { id: string }[] };
+  achievements?: { achievements: { id: string }[] };
 }): KnownIds {
   return {
     items: new Set(Object.keys(content.items)),
@@ -754,6 +763,7 @@ export function knownIds(content: {
     ...(content.arrivals ? { arrivals: new Set(content.arrivals.arrivals.map((a) => a.id)) } : {}),
     ...(content.festivals ? { festivals: new Set(content.festivals.map((f) => f.id)) } : {}),
     ...(content.milestones ? { milestones: new Set(content.milestones.milestones.map((m) => m.id)) } : {}),
+    ...(content.achievements ? { achievements: new Set(content.achievements.achievements.map((a) => a.id)) } : {}),
     notInBag: new Set(Object.entries(content.items).filter(([, i]) => (i as { inBag?: boolean }).inBag === false).map(([id]) => id)),
     ingredients: new Set(Object.entries(content.items).filter(([, i]) => (i as { tags?: string[] }).tags?.includes('ingredient')).map(([id]) => id)),
   };

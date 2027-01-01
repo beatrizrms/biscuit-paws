@@ -112,7 +112,9 @@ export class CustomerSprite {
    * a cadeira está chegada à mesa (px); ele vai junto.
    */
   sit(dir: Facing, chairBase: number, tuck: [number, number] = [0, 0]): void {
-    if (this.seated === dir || !this.sprite.sit(dir)) return;
+    if (this.seated === dir) return;
+    // PLACEHOLDER(arte): sem o desenho sentada (a Camila), fica em pé no lugar, virada para a mesa.
+    if (!this.sprite.sit(dir)) return this.sprite.face(dir);
     this.seated = dir;
     this.sprite.setPosition(this.sprite.x + tuck[0], this.sprite.y + tuck[1]);
     this.sprite.setDepth(chairBase + (dir === 'up' ? -1 : 1));

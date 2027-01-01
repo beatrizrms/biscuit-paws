@@ -348,6 +348,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
   private progressBars = new Map<string, Phaser.GameObjects.Image>();
   private customerViews = new Map<string, CustomerSprite>();
   private customersFresh = true;
+  /** De onde o convidado sai andando para a mesa (onde a conversa com ele acabou). */
+  private guestFrom: Cell | null = null;
   private carriedImages: Phaser.GameObjects.Image[] = [];
   /** Caixas que chegaram e ainda não foram deixadas pela entregadora (animação na rua). */
   private arriving = 0;
@@ -550,6 +552,12 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     this.onAction('phone', openPhone);
     // O losango de atalhos (Tab, Y no controle, Menu no toque): celular, mochila, cardápio e metas num lugar só.
     // Com uma janela aberta, fecha a janela (o mesmo botão entra e sai).
+    const openRecipeBook = () => {
+      if (this.ui.isBusy()) return this.ui.isPanelOpen() && this.ui.closeShop();
+      if (!this.session.recipeBookOpen()) return this.ui.toast(uiText.recipeBook.notYet);
+      this.ui.openRecipeBook();
+    };
+    this.onAction('recipeBook', openRecipeBook);
     const quick = { phone: openPhone, backpack: openBackpack, menuBoard: openMenuBoard, market: openMarket, goals: () => this.ui.toggleGoals() };
     this.onAction('quickMenu', () => {
       if (this.ui.isQuickMenuOpen()) return this.ui.closeQuickMenu();
@@ -4703,10 +4711,10 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       alive.add(c.id);
       let view = this.customerViews.get(c.id);
       if (!view) {
-        const def = this.session.content.npcs[cfg.customerLooks[c.look % cfg.customerLooks.length]!];
+        const def = this.session.content.npcs[c.npc ?? cfg.customerLooks[c.look % cfg.customerLooks.length]!];
         if (!def) continue;
         // Recém-chegado entra pela porta; ao abrir o café (trocar de mapa), já aparece no lugar.
-        view = new CustomerSprite(this, def, this.customersFresh ? c.spot : door, ts, (from, to) => {
+        view = new CustomerSprite(this, def, this.customersFresh ? c.spot : (c.npc && this.guestFrom) || door, ts, (from, to) => {
           const path = findPath(this.map.solid, from, to);
           return path ? smoothPath(this.map.solid, path) : null;
         });
@@ -4755,6 +4763,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       view.update();
     }
     this.customersFresh = false;
+    this.guestFrom = null;
     this.syncCustomerSolids(inPlace);
     for (const [id, view] of this.customerViews) {
       if (alive.has(id) || view.leaving) {
@@ -5211,6 +5220,14 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       });
     }
     if (s.state.construction.askPending) this.moments.add({ key: 'builder', ready: inCafe, run: () => this.heldScene(() => this.builderAsk()) });
+    // A Camila visita o café e dá o livro de receitas (decisão 397). Interrompida antes de o livro chegar, volta ao carregar.
+    if (!s.recipeBookOpen()) {
+      this.moments.add({
+        key: 'recipe-book',
+        ready: () => inCafe() && s.roomAt(this.feetCell())?.id === 'room.hall' && !this.ui.hasUnlocksPending() && s.recipeBookPending(),
+        run: () => this.heldScene(() => this.recipeBookVisit()),
+      });
+    }
     // Adoção on-line (decisão 291): a ideia de anunciar e o interessado que vem buscar o gato (com ela no café, no horário).
     const online = s.adoptionOnline;
     if (online && s.state.adoptionOnline.stage === 'idea') this.moments.add({ key: 'adopt:idea', ready: inCafe, run: () => this.heldScene(() => this.adoptionIdea()) });
@@ -5281,6 +5298,45 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       if (free(at)) return { at, facing };
     }
     return null;
+  }
+
+  /**
+   * A Camila entra com fome, conversa, dá o livro (a receita mais nova é escrita na hora) e vira cliente: senta, pede,
+   * paga e vai embora. Sem mesa livre, ela espera na fila; o jogo segue.
+   */
+  private async recipeBookVisit(): Promise<void> {
+    const s = this.session;
+    const { visit } = s.content.recipeBook;
+    const talk = async (id: string) => {
+      s.say(id);
+      await this.untilScreenFree();
+    };
+    await this.wait(400);
+    const door = this.map.doors.find((d) => s.content.world.goHomeDoors.includes(d.id))?.at ?? [14, 10];
+    this.spawnNpc(visit.npc, [door[0], door[1]], 'up');
+    await this.npcBeside(visit.npc);
+    await this.npcs.get(visit.npc)?.act('acenar', 1000);
+    await this.npcBeside(visit.npc);
+    if (s.holds(visit.known)) await talk(visit.dialogues.helloKnown);
+    else {
+      await talk(visit.dialogues.hello);
+      await talk(visit.dialogues.cafe);
+    }
+    await talk(visit.dialogues.book);
+    s.startRecipeBook();
+    this.ui.openRecipeBook(s.learnedRecipes().recipes[0]?.id, true);
+    while (this.ui.isPanelOpen()) await this.wait(200);
+    const now = s.service.guestPreview(visit.order);
+    await talk(now.wanted ? visit.dialogues.order : visit.dialogues.menu);
+    if (!now.seat) await talk(visit.dialogues.wait);
+    const npc = this.npcs.get(visit.npc);
+    const ts = this.map.tileSize;
+    this.guestFrom = npc ? [Math.floor(npc.x / ts), Math.floor((npc.y - 1) / ts)] : null;
+    this.npcs.delete(visit.npc);
+    npc?.destroy();
+    s.service.addGuest(visit.npc, visit.order);
+    this.syncCustomers();
+    this.ui.toast(uiText.recipeBook.where, 4500);
   }
 
   /** A ideia de anunciar os gatos na SocialVilla (decisão 291): a fala dela, e os anúncios começam. */

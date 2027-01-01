@@ -243,6 +243,7 @@
     },
     "prep": {
       "title": "Ceia de Natal",
+      "long": "dia 25",
       "extrasTitle": "Para a ceia · opcionais, deixam a turma mais feliz",
       "pointsPerStep": 10,
       "steps": [

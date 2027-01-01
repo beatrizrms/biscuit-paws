@@ -36,6 +36,8 @@ export function readRawContent(): RawContent {
     adoption: read('data/adoption.json'),
     reputation: read('data/reputation.json'),
     milestones: read('data/milestones.json'),
+    achievements: read('data/achievements.json'),
+    recipeBook: read('data/recipe_book.json'),
     festive: read('data/festive.json'),
     requests: read('data/requests.json'),
     catProfiles: read('data/cat_profiles.json'),

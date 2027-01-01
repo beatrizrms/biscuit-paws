@@ -241,7 +241,7 @@
     },
     {
       "npc": "npc.camila",
-      "known": { "flag": "seen.scr.ced_meet" },
+      "known": { "any": [{ "flag": "met.camila" }, { "flag": "seen.scr.ced_meet" }] },
       "loves": ["recipe.apple_pie_slice", "recipe.iced_berry_tea", "item.vase_lavender", "item.hw_scarecrow", "item.xmas_candle"],
       "likes": ["recipe.orange_juice", "recipe.black_tea", "item.bedroom_picture_flowers"],
       "dislikes": ["recipe.lemonade", "recipe.black_coffee"],

@@ -34,13 +34,15 @@ export class MenuBoardPanel {
     private onChange: () => void,
     private onProblem: (reason: string) => void,
     private onToast: (text: string) => void = () => {},
+    onBook: () => void = () => {},
   ) {
     this.el = document.createElement('section');
     this.el.className = 'panel catalog menu-board';
-    this.el.innerHTML = `<header><h2>${uiText.menuBoard.title}</h2><button class="menu-btn small tertiary close">${uiText.menuBoard.close}</button></header><div class="list"></div>`;
+    this.el.innerHTML = `<header><h2>${uiText.menuBoard.title}</h2><button class="menu-btn small to-book" hidden><img src="assets/ui/book/icon.png" alt="" />${uiText.recipeBook.open}</button><button class="menu-btn small tertiary close">${uiText.menuBoard.close}</button></header><div class="list"></div>`;
     root.appendChild(this.el);
     this.body = this.el.querySelector('.list') as HTMLElement;
     (this.el.querySelector('.close') as HTMLElement).addEventListener('click', () => this.close());
+    this.el.querySelector('.to-book')!.addEventListener('click', onBook);
     session.bus.onAny(() => this.render());
   }
 
@@ -53,6 +55,7 @@ export class MenuBoardPanel {
     // Quadro vazio: a primeira receita já vem aberta, com o "pôr no quadro" à vista.
     this.openId = this.session.state.menu.length === 0 ? this.firstRecipe() : null;
     this.render();
+    this.el.querySelector<HTMLElement>('.to-book')!.hidden = !this.session.recipeBookOpen();
     this.el.classList.add('open');
     this.body.scrollTop = 0; // abre sempre no quadro, em cima (depois de visível: escondido, o navegador ignora)
     this.onChange();

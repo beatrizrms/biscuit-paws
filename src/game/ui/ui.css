@@ -620,7 +620,6 @@ html.dev-notes-off .hud-goals .dev { display: none; }
 
 /* Balão: rotina do dia e pedido */
 .hud-goals.empty { display: none; }
-.hud-goals h4 { margin: 4px 0 1px; font-size: var(--t1); letter-spacing: 0; text-transform: uppercase; color: var(--c-ink3); }
 .hud-goals .chores li.job { color: var(--c-ink2); }
 
 /* Jornal (celular) e mural */
@@ -1017,8 +1016,6 @@ html.pad-mode .m-scroll { scroll-padding: 8px 0; }
 .hud-goals:not(.open) ul,
 .hud-goals:not(.open) h4 { display: none; }
 .hud-goals:not(.open) h3 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-goals.open .peek { display: none; }
-.hud-goals .peek { margin: 0; font-size: var(--t1); color: var(--grey2); }
 .hud-goals:not(.open):has(li.warn) h2::after { content: "!"; display: inline-grid; place-items: center; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--berry); color: var(--c-white); font-size: var(--t1); font-weight: bold; font-style: normal; vertical-align: 1px; }
 
 /* Ícones desenhados (Horário: relógio; Calendário: folhinha com o dia) */
@@ -1206,8 +1203,14 @@ html.pad-mode .m-scroll { scroll-padding: 8px 0; }
    do pensamento somem enquanto está aberto (a rolagem cortaria elas). */
 .hud-goals.open { max-height: 268px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .hud-goals.open::before, .hud-goals.open::after { display: none; }
-.hud-goals h4 { margin: 5px 0 2px; font-size: var(--t1); letter-spacing: 0; text-transform: lowercase; color: var(--c-ink3); }
-.hud-goals .g-card { padding: 3px 5px 4px; background: var(--c-white); border: 1px solid var(--c-cafe-pale); border-radius: 6px; }
+/* As partes (Hoje e Metas): embaixo do título geral, com uma linha. Tudo no mesmo fundo, sem cartões de outra cor. */
+.hud-goals h4 { margin: 7px 0 4px; padding-bottom: 1px; border-bottom: 1px solid var(--c-sand); font-size: var(--t1); letter-spacing: 0; color: var(--c-green-dark); }
+.hud-goals .g-card { margin-bottom: 4px; }
+.hud-goals .g-fold { width: 100%; margin: 0; padding: 1px 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.hud-goals .g-fold h3 { flex: 1; }
+.hud-goals .g-fold h3::before { content: "▾"; display: inline-block; width: 10px; color: var(--c-ink3); text-shadow: none; }
+.hud-goals .g-card.folded .g-fold h3::before { content: "▸"; }
+.hud-goals .g-card.folded > :not(.g-head) { display: none; }
 .hud-goals .g-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 /* Título em negrito como as palavras-chave (.g-word): a Monogram não tem negrito, a letra é desenhada meio px ao lado. */
 .hud-goals .g-head h3 { margin: 0; font-size: var(--t1); color: var(--ink); text-shadow: 0.5px 0 0 currentColor; }
@@ -1226,9 +1229,8 @@ html.pad-mode .m-scroll { scroll-padding: 8px 0; }
 .hud-goals li.done-sum { color: var(--grey2); font-size: var(--t1); }
 .hud-goals li.done-sum::before { content: none; }
 .hud-goals .g-card ul { margin-top: 3px; font-size: var(--t1); color: var(--c-ink2); }
-.hud-goals .g-alert { margin-top: 5px; padding: 3px 5px; border: 1px solid var(--c-sand); border-radius: 6px; background: var(--c-paper); color: var(--c-terra-dark); font-size: var(--t1); line-height: 1; }
+.hud-goals .g-alert { margin-top: 5px; padding: 3px 5px; border: 1px solid var(--c-sand); border-radius: 6px; color: var(--c-terra-dark); font-size: var(--t1); line-height: 1; }
 .hud-goals .g-alert b { display: block; font-size: var(--t1); }
-.hud-goals:not(.open) .g-card { padding: 0; background: none; border: 0; }
 .hud-goals:not(.open) .g-now, .hud-goals:not(.open) .g-detail, .hud-goals:not(.open) .g-progress, .hud-goals:not(.open) .g-sum, .hud-goals:not(.open) .g-alert { display: none; }
 .hud-goals:not(.open):has(.g-alert) h2::after { content: "!"; display: inline-grid; place-items: center; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--berry); color: var(--c-white); font-size: var(--t1); font-weight: bold; vertical-align: 1px; }
 
@@ -1473,7 +1475,7 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
 .hud-goals .g-extras { margin: 6px 0 2px; padding-top: 4px; border-top: 1px dashed var(--c-sand); font-size: var(--t1); letter-spacing: 0; color: var(--c-ink3); }
 .hud-goals .g-extra-list li.optional { color: var(--ink2); }
 .hud-goals .g-extra-list li.done { color: var(--grey2); }
-.hud-goals .g-tag.daily { background: var(--c-paper); color: var(--c-ink3); }
+.hud-goals .g-tag.daily { background: none; color: var(--c-ink3); }
 
 /* ---------- Subconsciente: ícone no canto, painel no centro (decisão 242) ---------- */
 /* Fechado: só o ícone, a mesma arte e o mesmo tamanho do menu de atalhos (com o "!" vermelho quando tem aviso importante). */
@@ -1489,7 +1491,7 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
 .hud-goals:not(.open)::before, .hud-goals:not(.open)::after { display: none; }
 /* Aberto: o painel no centro da tela, por cima de tudo; o título com o × fecha. */
 .hud-goals.open {
-  left: 50%; top: 50%; transform: translate(-50%, -50%); width: 280px; max-width: calc(100% - 40px); max-height: 300px; z-index: 60;
+  left: 50%; top: 50%; transform: translate(-50%, -50%); width: 280px; max-width: calc(100% - 40px); max-height: 300px; z-index: 60; background: var(--c-paper);
   box-shadow: 0 0 0 999px color-mix(in srgb, var(--c-shadow) 33%, transparent), 0 3px 0 var(--c-paper3); cursor: default;
 }
 /* Palavra-chave (data/glossary.json): destacada na frase; clicada, abre a explicação por cima das metas. A Monogram não
@@ -1502,7 +1504,7 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
 .confirm-layer.g-term { z-index: 70; }
 .g-term .confirm { width: 230px; }
 .g-term .confirm h2 { margin: 0; font-size: var(--t2); color: var(--c-cafe-dark); }
-.hud-goals.open h2 { display: flex; justify-content: space-between; cursor: pointer; font-size: var(--t1); }
+.hud-goals.open h2 { display: flex; justify-content: space-between; cursor: pointer; align-items: center; font-size: var(--t3); line-height: 1.1; text-transform: none; color: var(--ink); }
 .hud-goals.open .toggle::after { content: "✕"; font-size: var(--t1); }
 .hud-goals.new:not(.open) { animation: thought 0.9s ease-out; }
 /* Tem coisa que ela ainda não leu: o ícone fica pulando, com o "!", até ela abrir. */
@@ -1606,3 +1608,109 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
 .qm-slot.on, .qm-slot:hover { border-color: var(--c-green); outline: 2px solid var(--c-butter); outline-offset: 1px; z-index: 1; }
 .qm-hint { margin: 0; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--c-ink) 80%, transparent); color: var(--c-paper); font-size: var(--t1); }
 .hint .kh-or, .area-select-hint .kh-or { font-style: normal; margin: 0 1px; opacity: 0.8; }
+
+/* ---------- Conquistas (decisão 396) ---------- */
+/* A medalha: a moldura de 64 px (na metade) com o desenho de 32 no meio. */
+.medal { position: relative; flex: none; display: block; width: 32px; height: 32px; background: url(/assets/ui/achievements/frame_gold.png) 0 0 / 32px 32px; image-rendering: pixelated; color: var(--c-cafe-dark); }
+.medal.silver { background-image: url(/assets/ui/achievements/frame_silver.png); }
+.medal.bronze { background-image: url(/assets/ui/achievements/frame_bronze.png); }
+.medal img { position: absolute; left: 8px; top: 8.5px; width: 16px; height: 16px; image-rendering: pixelated; }
+.medal b { position: absolute; left: 8px; top: 8px; width: 16px; text-align: center; font-size: var(--t2); line-height: 17px; }
+.medal:is(.missing, .secret) { filter: grayscale(1); opacity: 0.5; }
+.p-icon.achievements { background: var(--c-terra); }
+.phone-ui[data-app='achievements'] .phone-body { display: flex; flex-direction: column; overflow: hidden; padding: 4px 0 0; }
+.a-top { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 7px 3px; font-size: var(--t1); color: var(--ink); }
+.a-top .bar, .a-progress .bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--cream3); overflow: hidden; }
+.a-top .fill, .a-progress .fill { position: absolute; inset: 0 auto 0 0; background: var(--c-butter-dark); }
+.a-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 7px 6px; scroll-padding: 18px 0 6px; }
+.a-scroll h3:first-child { margin-top: 0; }
+.a-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.a-item { display: grid; place-items: center; padding: 3px 0; border: 1px solid transparent; border-radius: 6px; background: none; font: inherit; cursor: pointer; }
+.a-item.on { background: var(--c-paper); border-color: var(--c-butter-dark); }
+.a-card { flex: none; display: flex; align-items: center; gap: 6px; min-height: 50px; box-sizing: border-box; padding: 5px 7px; border-top: 1px solid var(--cream3); background: var(--c-paper); font-size: var(--t1); color: var(--ink2); }
+.a-card > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.a-card strong { color: var(--ink); }
+.a-when { color: var(--c-green-dark); }
+.a-progress { display: flex; align-items: center; gap: 4px; }
+.a-progress i { font-style: normal; color: var(--ink); }
+/* O aviso no canto de baixo, à esquerda (à direita fica o celular e o virar a página do livro); por cima das janelas, sem receber clique. */
+.ach-toast { position: absolute; left: 8px; bottom: 44px; z-index: 9; display: flex; align-items: center; gap: 7px; max-width: 230px; padding: 5px 12px 5px 6px; border: 2px solid var(--c-butter-dark); border-radius: 8px; background: var(--c-paper); box-shadow: 0 2px 0 var(--c-shadow); color: var(--ink); opacity: 0; translate: -16px 0; transition: opacity 0.25s, translate 0.25s; pointer-events: none; }
+.ach-toast.show { opacity: 1; translate: 0 0; }
+.ach-toast > div { display: flex; flex-direction: column; }
+.ach-toast small { font-size: var(--t1); color: var(--c-gold-dark); }
+.ach-toast strong { font-size: var(--t1); }
+.u-buttons { display: flex; gap: 12px; justify-content: center; }
+.u-book { background: var(--c-olive); }
+
+.menu-board .to-book { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.menu-board .to-book[hidden] { display: none; }
+.menu-board .to-book img { width: 16px; height: 16px; image-rendering: pixelated; }
+
+/* ---------- Livro de receitas (decisão 397) ---------- */
+/* As páginas: o papel do PixelLab (384 x 488) esticado pelo miolo; os cantos e a moldura ficam do tamanho certo. */
+.catalog.recipe-book { --panel-fill: var(--c-terra-dark); --panel-edge: var(--c-terra); --panel-edge-dark: var(--c-cafe-dark); left: 58px; right: 58px; top: 14px; bottom: 14px; width: auto; padding: 0; }
+#ui:has(.recipe-book.open) > .hotbar { display: none; }
+.rb-pages { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); font-size: var(--t2); line-height: 1; }
+.rb-page { position: relative; box-sizing: border-box; min-width: 0; min-height: 0; overflow: hidden; border: solid transparent; border-width: 20px 26px 17px; border-image: url(/assets/ui/book/page_right.png) 60 fill / 30px; image-rendering: pixelated; display: flex; flex-direction: column; }
+.rb-page.left { border-image-source: url(/assets/ui/book/page_left.png); }
+.recipe-book h2 { text-align: center; font-size: var(--t2); color: var(--c-terra-dark); }
+.recipe-book h3 { margin: 4px 0 3px; padding-bottom: 2px; border-bottom: 1px solid var(--c-cafe-light); font-size: var(--t1); color: var(--c-terra-dark); }
+.recipe-book h3:first-child { margin-top: 0; }
+.recipe-book h3 small { font-size: var(--t1); color: var(--ink2); }
+.rb-total { margin: 2px 0 10px; text-align: center; color: var(--ink2); }
+.rb-chapters { display: flex; flex-direction: column; gap: 6px; }
+.rb-chapters button, .rb-row { display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; background: none; font: inherit; font-size: var(--t1); color: var(--ink); text-align: left; cursor: pointer; }
+.rb-chapters button, .rb-page .rb-row { font-size: var(--t2); }
+.rb-chapters button span { flex: 1; }
+.rb-chapters i { font-style: normal; color: var(--ink2); }
+.rb-chapters button.on { background: var(--c-terra-pale); border-color: var(--c-terra-light); }
+.rb-list { grid-auto-rows: max-content; padding: 3px; margin: -3px; display: grid; grid-template-columns: 1fr; gap: 0; align-content: start; flex: 1; min-height: 0; overflow-y: auto; }
+.rb-row { box-sizing: border-box; min-height: 24px; line-height: 1; padding: 2px 4px; border-bottom: 1px dotted var(--c-cafe-light); border-radius: 0; }
+.rb-row:hover { background: var(--c-cafe-pale); }
+.rb-row.blank { cursor: default; color: var(--c-cafe-light); }
+.rb-row.blank:hover { background: none; }
+.rb-row.blank b { width: 16px; text-align: center; }
+.rb-photo { align-self: center; display: grid; place-items: center; width: 112px; height: 112px; margin: 6px 0 8px; border: 2px solid var(--c-cafe-light); border-radius: 4px; background: var(--c-butter-pale); }
+.rb-page.left p { margin: 3px 0 0; text-align: center; color: var(--ink2); }
+.rb-page.left .rb-total { margin-bottom: 10px; }
+.rb-page ul { margin: 0 0 4px; padding: 0; list-style: none; }
+.rb-page li { display: flex; align-items: center; gap: 5px; min-height: 20px; }
+.rb-page li i { margin-left: auto; font-style: normal; color: var(--ink2); }
+.rb-facts { margin-top: auto; border-top: 1px solid var(--c-cafe-light); padding-top: 3px; }
+.rb-fact { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 1px 0; }
+.rb-fact b { color: var(--c-terra-dark); font-weight: normal; }
+.rb-fact span { display: flex; align-items: center; text-align: right; }
+.rb-fact .coin-img { width: 8px; height: 8px; margin-right: 2px; image-rendering: pixelated; }
+.recipe-book .rb-nav :is(.p-back, .close) { color: var(--c-paper); }
+.rb-nav { flex: none; display: flex; align-items: center; gap: 8px; height: 24px; color: var(--c-paper); font-size: var(--t1); }
+.rb-hint { flex: 1; display: flex; gap: 8px; }
+.rb-hint .kh-item { display: inline-flex; align-items: center; gap: 3px; }
+.rb-steps { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.rb-num { min-width: 44px; padding: 1px 4px; border-radius: 4px; text-align: center; }
+.rb-turn { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: var(--c-paper); color: var(--c-terra-dark); font: inherit; line-height: 1; cursor: pointer; }
+.rb-turn[disabled] { opacity: 0.35; cursor: default; }
+/* O carimbo de patinha: uma almofada e quatro dedinhos. */
+.rb-stamp { position: absolute; right: 4px; bottom: 5px; width: 32px; height: 32px; rotate: 14deg; opacity: 0.75; background: url(/assets/ui/book/stamp.png) 0 0 / 32px 32px; image-rendering: pixelated; }
+/* Ela anotando: as linhas aparecem uma a uma. */
+@keyframes rb-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.rb-pages.writing :is(.rb-ink, .rb-page.right > *) { animation: rb-write 0.7s steps(14) both; }
+.rb-pages.writing .rb-page.right > :nth-child(1) { animation-delay: 0.6s; }
+.rb-pages.writing .rb-page.right > :nth-child(2) { animation-delay: 1s; }
+.rb-pages.writing .rb-page.right > :nth-child(3) { animation-delay: 1.5s; }
+.rb-pages.writing .rb-page.right > :nth-child(4) { animation-delay: 1.9s; }
+.rb-pages.writing .rb-page.right > :nth-child(5) { animation-delay: 2.4s; }
+@media (prefers-reduced-motion: reduce) { .rb-pages.writing * { animation: none !important; } }
+/* A folha virando (RecipeBookPanel.flip): em passos, como o resto da animação em pixel art. */
+.rb-flip { position: absolute; inset: 0; z-index: 2; pointer-events: none; perspective: 1400px; }
+.rb-flip .rb-page { position: absolute; top: 0; bottom: 0; width: 50%; box-sizing: border-box; }
+.rb-flip .rb-page.left { left: 0; }
+.rb-flip .rb-page.right { left: 50%; }
+.rb-leaf { position: absolute; inset: 0; transform-style: preserve-3d; animation: rb-turn-next 0.45s steps(12) both; }
+.rb-flip.prev .rb-leaf { animation-name: rb-turn-prev; }
+.rb-leaf .rb-page { backface-visibility: hidden; }
+.rb-leaf .rb-page:last-child { transform: rotateY(180deg); }
+/* O verso gira em torno da lombada: a página fica do outro lado do eixo. */
+.rb-leaf .rb-page.left { transform-origin: 100% 50%; }
+.rb-leaf .rb-page.right { transform-origin: 0 50%; }
+@keyframes rb-turn-next { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes rb-turn-prev { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }

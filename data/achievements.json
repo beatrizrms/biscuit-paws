@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Conquistas colecionáveis (src/core/achievements.ts, decisão 396): só para colecionar, sem prêmio; cada uma sai uma vez. Não confundir com as Metas do café (data/milestones.json), que liberam coisas. stat: o número que conta (ACHIEVEMENT_STATS); at: quanto precisa; share (só em recipes): a parte das receitas do jogo (1 = todas). hint: o que fazer, sem dizer onde. secret: aparece como ??? até sair. image: o desenho 64 x 64 (sem ele, o ícone icon de data/icons.json). Os ids nunca mudam: serão os mesmos na Steam.",
+  "groups": [
+    { "id": "cats", "name": "Gatos" },
+    { "id": "cafe", "name": "Café" },
+    { "id": "recipes", "name": "Receitas" },
+    { "id": "village", "name": "Vila" },
+    { "id": "parties", "name": "Festas" },
+    { "id": "secret", "name": "Secretas" }
+  ],
+  "achievements": [
+    { "id": "achievement.first_friend", "frame": "bronze", "image": "assets/ui/achievements/first_friend.png", "group": "cats", "name": "Primeiro amigo", "hint": "Abrigar o primeiro gato.", "stat": "sheltered", "at": 1 },
+    { "id": "achievement.full_house", "frame": "silver", "image": "assets/ui/achievements/full_house.png", "group": "cats", "name": "Casa de bigodes", "hint": "Abrigar 10 gatos ao todo.", "stat": "sheltered", "at": 10 },
+    { "id": "achievement.cat_heart", "frame": "gold", "image": "assets/ui/achievements/cat_heart.png", "group": "cats", "name": "Coração de gato", "hint": "Chegar a 10 corações com um gato.", "stat": "catHearts", "at": 10 },
+    { "id": "achievement.new_home", "frame": "bronze", "image": "assets/ui/achievements/new_home.png", "group": "cats", "name": "Novo lar", "hint": "Achar uma família para um gato.", "stat": "adoptions", "at": 1 },
+    { "id": "achievement.ten_homes", "frame": "gold", "image": "assets/ui/achievements/ten_homes.png", "group": "cats", "name": "Álbum de despedidas", "hint": "Achar família para 10 gatos.", "stat": "adoptions", "at": 10 },
+    { "id": "achievement.steady_hand", "frame": "silver", "image": "assets/ui/achievements/steady_hand.png", "group": "cats", "name": "Mão firme", "hint": "Curar 5 gatos doentes.", "stat": "cured", "at": 5 },
+    { "id": "achievement.treat_time", "frame": "bronze", "image": "assets/ui/achievements/treat_time.png", "group": "cats", "name": "Ronrom garantido", "hint": "Dar 20 petiscos.", "stat": "treats", "at": 20 },
+    { "id": "achievement.open_doors", "frame": "bronze", "image": "assets/ui/achievements/open_doors.png", "group": "cafe", "name": "Portas abertas", "hint": "Atender o primeiro cliente.", "stat": "served", "at": 1 },
+    { "id": "achievement.ribbon_cut", "frame": "silver", "image": "assets/ui/achievements/ribbon_cut.png", "group": "cafe", "name": "Fita cortada", "hint": "Inaugurar o café.", "stat": "inaugurated", "at": 1 },
+    { "id": "achievement.hundred_cups", "frame": "silver", "image": "assets/ui/achievements/hundred_cups.png", "group": "cafe", "name": "Cem xícaras", "hint": "Atender 100 clientes.", "stat": "served", "at": 100 },
+    { "id": "achievement.thousand_cups", "frame": "gold", "image": "assets/ui/achievements/thousand_cups.png", "group": "cafe", "name": "Mil xícaras", "hint": "Atender 1.000 clientes.", "stat": "served", "at": 1000 },
+    { "id": "achievement.five_stars", "frame": "silver", "image": "assets/ui/achievements/five_stars.png", "group": "cafe", "name": "Cinco estrelas", "hint": "Receber 20 avaliações de 5 estrelas.", "stat": "fiveStars", "at": 20 },
+    { "id": "achievement.shiny_sink", "frame": "silver", "image": "assets/ui/achievements/shiny_sink.png", "group": "cafe", "name": "Pia brilhando", "hint": "Lavar 100 louças.", "stat": "dishes", "at": 100 },
+    { "id": "achievement.first_page", "frame": "bronze", "image": "assets/ui/achievements/first_page.png", "group": "recipes", "name": "Primeira página", "hint": "Começar o livro de receitas.", "stat": "bookStarted", "at": 1 },
+    { "id": "achievement.half_book", "frame": "silver", "image": "assets/ui/achievements/half_book.png", "group": "recipes", "name": "Meio livro", "hint": "Anotar metade das receitas.", "stat": "recipes", "share": 0.5 },
+    { "id": "achievement.full_book", "frame": "gold", "image": "assets/ui/achievements/full_book.png", "group": "recipes", "name": "Livro completo", "hint": "Anotar todas as receitas.", "stat": "recipes", "share": 1 },
+    { "id": "achievement.good_neighbors", "frame": "silver", "image": "assets/ui/achievements/good_neighbors.png", "group": "village", "name": "Boa vizinhança", "hint": "Chegar a 5 corações com 3 pessoas da vila.", "stat": "goodNeighbors", "at": 3 },
+    { "id": "achievement.best_friend", "frame": "gold", "image": "assets/ui/achievements/best_friend.png", "group": "village", "name": "Alma gêmea", "hint": "Chegar a 10 corações com alguém da vila.", "stat": "neighborHearts", "at": 10 },
+    { "id": "achievement.village_kittens", "frame": "silver", "image": "assets/ui/achievements/village_kittens.png", "group": "village", "name": "Gatinhos da vila", "hint": "Fazer uma campanha de castração.", "stat": "cedCampaigns", "at": 1 },
+    { "id": "achievement.fair_day", "frame": "silver", "image": "assets/ui/achievements/fair_day.png", "group": "village", "name": "Dia de feira", "hint": "Fazer uma feira de adoção.", "stat": "fairsHeld", "at": 1 },
+    { "id": "achievement.round_year", "frame": "gold", "image": "assets/ui/achievements/round_year.png", "group": "parties", "name": "Ano redondo", "hint": "Ir a uma festa em cada estação.", "stat": "partySeasons", "at": 4 },
+    { "id": "achievement.happy_new_year", "frame": "bronze", "image": "assets/ui/achievements/happy_new_year.png", "group": "parties", "name": "Feliz Ano Novo", "hint": "Ver os fogos da virada.", "stat": "newYears", "at": 1 },
+    { "id": "achievement.four_paws", "frame": "bronze", "image": "assets/ui/achievements/four_paws.png", "group": "secret", "name": "Cliente de quatro patas", "hint": "Dar ao Joca algo feito no café.", "stat": "jocaTreats", "at": 1, "secret": true },
+    { "id": "achievement.sleepless", "frame": "bronze", "image": "assets/ui/achievements/sleepless.png", "group": "secret", "name": "Noite em claro", "hint": "Ficar de pé até as 2h da manhã.", "stat": "lateNights", "at": 1, "secret": true }
+  ]
+}

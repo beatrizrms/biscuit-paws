@@ -13,6 +13,7 @@
     "notas": "assets/ui/phone/ui_phone_app_notes.png",
     "numeros": "assets/ui/phone/ui_phone_app_stats.png",
     "socialvilla": "assets/ui/phone/ui_phone_app_social.png",
-    "catpay": "assets/ui/phone/ui_phone_app_catpay.png"
+    "catpay": "assets/ui/phone/ui_phone_app_catpay.png",
+    "conquistas": "assets/ui/phone/ui_phone_app_achievements.png"
   }
 }

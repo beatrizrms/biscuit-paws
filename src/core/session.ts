@@ -19,6 +19,8 @@ import { catLook, cleanCatName, suggestCatName, type CatDef } from './cats';
 import { addPoints, hearts, PLAYER } from './relationships';
 import { AdoptionOnlineFlow } from './adoptionOnline';
 import { CedCampaign } from './cedCampaign';
+import { achievementViews, newlyEarned, type AchievementCounter, type AchievementValues } from './achievements';
+import type { BookPage, BookView } from './recipeBook';
 import { activePerks, pendingRewards, RECIPE_FALLBACK_TIMES, taughtFlag, weeklyItemsOn, type FriendPerk, type FriendReward } from './friendRewards';
 import { findPost, giftKey, giftKindOf, giftWeekFull, noteGift, postReveals, publishDay, reactionOf, thanksLine, togoItemId, togoRecipe, weekOf, type FriendDef, type FriendState, type GiftReaction } from './friendship';
 import { acceptVisit, completeRequest, countRequest, maybeNewRequest, visitMinute, type FriendRequestDef } from './requests';
@@ -410,7 +412,7 @@ export class GameSession {
     this.bus.on('customer.served', ({ customerId }) => {
       const c = this.state.service.customers.find((x) => x.id === customerId);
       const looks = this.content.service.customerLooks;
-      if (c && looks.length > 0) this.ced.customerPaid(looks[c.look % looks.length]!, customerId);
+      if (c && looks.length > 0) this.ced.customerPaid(c.npc ?? looks[c.look % looks.length]!, customerId);
     });
     const online = content.adoption.online;
     this.adoptionOnline = online
@@ -481,6 +483,7 @@ export class GameSession {
         this.spendEnergy(cost * ('count' in e && typeof e.count === 'number' ? e.count : 1));
       });
     }
+    this.countForAchievements();
     // Lista de compras: o que ela compra sai da lista (no caixa ou um a um).
     this.bus.on('item.bought', ({ itemId }) => {
       this.state.shoppingList = this.state.shoppingList.filter((id) => id !== itemId);
@@ -612,6 +615,7 @@ export class GameSession {
     this.announceMarketStages(true);
     this.bus.emit('game.started', { isNew });
     if (this.repairedItems.length > 0) this.bus.emit('save.repaired', { itemIds: [...this.repairedItems] });
+    this.catchUpAchievements();
     this.replayInterruptedScene();
     this.advanceStory();
   }
@@ -4296,6 +4300,7 @@ export class GameSession {
     return {
       beatId: 'xmas.party_prep',
       title: prep.title,
+      ...(prep.long !== undefined ? { long: prep.long } : {}),
       extrasTitle: prep.extrasTitle,
       steps: prep.steps.map((s) => {
         const progress = progressOf(s.when, this.state, ctx);
@@ -5106,6 +5111,148 @@ export class GameSession {
       m.effects?.forEach((e) => this.applyEffect(e));
       this.bus.emit('milestone.reached', { milestoneId: m.id });
     }
+  }
+
+  // ---------- Conquistas colecionáveis (achievements.ts) ----------
+
+  /** Os contadores próprios: o que o resto do save não guarda. */
+  private countForAchievements(): void {
+    const s = this.state.achievements;
+    const add = (k: AchievementCounter, n = 1) => {
+      s.counts[k] = (s.counts[k] ?? 0) + n;
+      this.checkAchievements();
+    };
+    const party = (season = this.season()) => {
+      if (!s.partySeasons.includes(season)) s.partySeasons.push(season);
+      this.checkAchievements();
+    };
+    this.bus.on('cat.adopted', ({ leftCafe }) => leftCafe && add('adoptions'));
+    this.bus.on('ced.cat_adopted', () => add('adoptions'));
+    this.bus.on('adoption_online.adopted', ({ cats }) => add('adoptions', cats.length));
+    this.bus.on('cat.cured', () => add('cured'));
+    this.bus.on('cat.treated', () => add('treats'));
+    this.bus.on('customer.left', ({ stars }) => stars === 5 && add('fiveStars'));
+    this.bus.on('dish.washed', ({ count }) => add('dishes', count));
+    // Foi para casa na última hora possível (2h da manhã, véspera de folga) ou desmaiou de sono.
+    this.bus.on('day.ended', ({ reason }) => (reason === 'tired' || reason === 'passOut') && add('lateNights'));
+    for (const name of ['festival.finished', 'gathering.done', 'xmas.santa_exchanged', 'halloween.exchanged', 'newyear.started'] as const) this.bus.on(name, () => party());
+  }
+
+  /** Os números das conquistas agora. */
+  achievementValues(): AchievementValues {
+    const st = this.state;
+    const c = st.achievements.counts;
+    const milestones = this.milestoneValues();
+    const neighbors = this.content.friendship.friends.map((f) => hearts(st, this.content.relationships, PLAYER, f.npc));
+    return {
+      sheltered: this.catsEverSheltered(),
+      catHearts: Math.max(0, ...Object.keys(st.cats).map((id) => this.catHearts(id))),
+      adoptions: c.adoptions ?? 0,
+      cured: c.cured ?? 0,
+      treats: c.treats ?? 0,
+      served: st.service.served,
+      inaugurated: st.business === 'inaugurated' ? 1 : 0,
+      fiveStars: c.fiveStars ?? 0,
+      dishes: c.dishes ?? 0,
+      bookStarted: st.recipeBook.startedOn !== null ? 1 : 0,
+      // As receitas contam quando estão no livro.
+      recipes: st.recipeBook.startedOn !== null ? this.learnedRecipes().recipes.length : 0,
+      goodNeighbors: neighbors.filter((n) => n >= 5).length,
+      neighborHearts: Math.max(0, ...neighbors),
+      cedCampaigns: milestones.cedCampaigns,
+      fairsHeld: milestones.fairsHeld,
+      partySeasons: st.achievements.partySeasons.length,
+      newYears: Object.keys(st.flags).filter((k) => k.startsWith('newyear.seen.') && st.flags[k]).length,
+      jocaTreats: Object.keys(st.friends['npc.joca']?.tastes ?? {}).filter((k) => k.startsWith('recipe.')).length,
+      lateNights: c.lateNights ?? 0,
+    };
+  }
+
+  /** O álbum: as conquistas por grupo, com o dia ou o progresso. */
+  achievementAlbum(): { earned: number; total: number; groups: ReturnType<typeof achievementViews> } {
+    const data = this.content.achievements;
+    return {
+      earned: data.achievements.filter((a) => this.state.achievements.earned[a.id] !== undefined).length,
+      total: data.achievements.length,
+      groups: achievementViews(data, this.state.achievements, this.achievementValues(), this.learnedRecipes().total),
+    };
+  }
+
+  private checkAchievements(): void {
+    const s = this.state.achievements;
+    if (s.catchUp) return; // save antigo: espera o start, que junta tudo num aviso
+    const met = newlyEarned(this.content.achievements, s, this.achievementValues(), this.learnedRecipes().total);
+    for (const a of met) s.earned[a.id] = this.state.day;
+    for (const a of met) this.bus.emit('achievement.earned', { achievementId: a.id });
+  }
+
+  /** Save de antes das conquistas: as que já valem entram sem o dia e num aviso só. As festas saem do que o save lembra. */
+  private catchUpAchievements(): void {
+    const s = this.state.achievements;
+    if (!s.catchUp) return;
+    delete s.catchUp;
+    const gatherings = this.content.festive.gatherings ?? [];
+    const seen = [
+      ...Object.entries(this.state.gatherings).filter(([, g]) => g.stage === 'done').map(([id]) => gatherings.find((g) => g.id === id)?.season),
+      this.state.secretSanta?.result ? this.content.festive.secretSanta.season : undefined,
+      this.state.halloween?.result ? this.content.festive.halloween.season : undefined,
+    ];
+    for (const x of seen) if (x && !s.partySeasons.includes(x)) s.partySeasons.push(x);
+    const met = newlyEarned(this.content.achievements, s, this.achievementValues(), this.learnedRecipes().total);
+    for (const a of met) s.earned[a.id] = 0;
+    if (met.length > 0) this.bus.emit('achievements.caught_up', { count: met.length });
+  }
+
+  // ---------- Livro de receitas (recipeBook.ts) ----------
+
+  /** Ela já tem o livro (a tela e os botões aparecem). */
+  recipeBookOpen(): boolean {
+    return this.state.recipeBook.startedOn !== null;
+  }
+
+  /**
+   * A visita de quem dá o livro pode acontecer agora: as condições dos dados, o café aberto e nenhuma outra cena ou gato
+   * novo no dia. Só vale quando o livro chega (startRecipeBook): interrompida antes, a visita volta.
+   */
+  recipeBookPending(): boolean {
+    if (this.recipeBookOpen() || !this.service.isOpen() || this.adoptionVisitHeld()) return false;
+    // A inauguração (notHeld) fica semanas em andamento sem prender ninguém: não conta.
+    if (activeBeats(this.content.story, this.state, this.storyContext()).some((b) => b.exclusive && !b.notHeld)) return false;
+    if (this.state.arrivals.active?.startedOn === this.state.day) return false;
+    return evaluate(this.content.recipeBook.visit.when, this.state, this.storyContext());
+  }
+
+  /** O livro chega: vai para a mochila, e os dois já se conhecem. */
+  startRecipeBook(): void {
+    if (this.recipeBookOpen()) return;
+    this.state.recipeBook.startedOn = this.state.day;
+    this.state.flags[this.content.recipeBook.visit.met] = true;
+    this.receiveItem(this.content.recipeBook.item);
+    this.bus.emit('recipe_book.started', { day: this.state.day });
+    this.checkAchievements();
+  }
+
+  /** As páginas do livro, por capítulo. */
+  recipeBook(): BookView {
+    const data = this.content.recipeBook;
+    const st = this.state;
+    const teacher = (id: string): string | null => {
+      if (!st.flags[taughtFlag(id)]) return null;
+      return data.teachers[id] ?? this.content.friendship.friends.find((f) => f.rewards?.some((r) => r.recipe === id))?.npc ?? null;
+    };
+    const page = (id: string): BookPage => {
+      const known = !!st.flags[`recipe.known.${id}`];
+      const served = st.stats.totals.recipes?.[id] ?? 0;
+      return {
+        recipeId: id, known, day: st.recipesOn[id] ?? null, taughtBy: known ? teacher(id) : null, served, stamped: known && served >= data.stampAt,
+        lovedBy: known ? Object.keys(st.friends).filter((npc) => st.friends[npc]!.tastes[id] === 'loved') : [],
+      };
+    };
+    const chapters = data.chapters.map((c) => {
+      const pages = c.recipes.map(page);
+      return { id: c.id, name: c.name, known: pages.filter((p) => p.known).length, pages };
+    });
+    return { known: chapters.reduce((n, c) => n + c.known, 0), total: chapters.reduce((n, c) => n + c.pages.length, 0), chapters };
   }
 
   // ---------- Reputação felina ----------
@@ -6771,6 +6918,19 @@ export class GameSession {
     return [...currentGoals(this.content.story, this.state, this.storyContext()), ...(prep ? [prep] : [])];
   }
 
+  /** Meta longa já vista com o subconsciente aberto: fica recolhida. Com passo novo (outra quantidade), abre de novo uma vez. */
+  goalFolded(g: GoalView): boolean {
+    return g.long !== undefined && !!this.state.flags[this.goalSeenFlag(g)];
+  }
+
+  goalSeen(g: GoalView): void {
+    if (g.long !== undefined) this.state.flags[this.goalSeenFlag(g)] = true;
+  }
+
+  private goalSeenFlag(g: GoalView): string {
+    return `goal.seen.${g.beatId}.${g.steps.length}`;
+  }
+
   /** Se a meta ativa só espera o relógio (ex.: a Gabi chegar), o momento em que ela conclui. */
   waitTarget(): number | undefined {
     for (const g of this.goals()) for (const s of g.steps) if (!s.done && s.waitUntil !== undefined) return s.waitUntil;
@@ -7191,6 +7351,7 @@ export class GameSession {
     this.watchGoalSteps();
     this.feedLateCats();
     this.checkMilestones();
+    this.checkAchievements();
     this.checkRequests();
     this.maybeStartFestivals();
     this.arrivals?.tick(); // (o construtor chama a história antes de criar o sistema)

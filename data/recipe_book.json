@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Livro de receitas (src/core/recipeBook.ts, decisão 397). chapters: cada receita do cardápio aparece em um capítulo só, na ordem das páginas (as especiais, como a da ceia, ficam de fora). stampAt: quantas vezes servida para ganhar o carimbo de patinha. teachers: quem ensina as receitas da história (as da amizade vêm de data/friendship.json). item: o livro na mochila. visit: a visita em que o npc dá o livro (when: quando pode acontecer, com o café aberto; known: já se conhecem; dialogues: as falas; order: o que o npc pede, na ordem de preferência) e depois vira cliente.",
+  "stampAt": 50,
+  "teachers": { "recipe.antonio_bread": "npc.neusa" },
+  "item": "item.recipe_book",
+  "visit": {
+    "npc": "npc.camila",
+    "met": "met.camila",
+    "when": { "all": [
+      { "flag": "prologue.done" }, { "flag": "recipe.known.recipe.black_tea" }, { "day": { "gte": 14 } },
+      { "clock": { "gte": "10:00" } }, { "not": { "clock": { "gte": "17:00" } } },
+      { "not": { "weekday": [5] } }, { "not": { "eventDay": true } },
+      { "any": [{ "not": { "day": { "gte": 18 } } }, { "day": { "gte": 19 } }] },
+      { "any": [{ "not": { "beat": "story.first_poster" } }, { "nextDay": "story.jacque_meet_poster" }, { "all": [{ "beat": "story.inauguration" }, { "not": { "beat": "story.jacque_meet_poster" } }] }] },
+      { "any": [{ "not": { "day": { "gte": 24 } } }, { "nextDay": "story.inauguration" }] }
+    ] },
+    "known": { "flag": "seen.scr.ced_meet" },
+    "dialogues": { "hello": "dlg.camila_visit_hello", "helloKnown": "dlg.camila_visit_hello_known", "cafe": "dlg.camila_visit_cafe", "book": "dlg.camila_visit_book", "order": "dlg.camila_visit_tea", "menu": "dlg.camila_visit_menu", "wait": "dlg.camila_visit_wait" },
+    "order": ["recipe.black_tea"]
+  },
+  "chapters": [
+    { "id": "hot", "name": "Bebidas quentes", "recipes": ["recipe.black_coffee", "recipe.black_tea", "recipe.cafe_latte", "recipe.green_tea", "recipe.hot_chocolate", "recipe.chamomile_honey", "recipe.pumpkin_latte"] },
+    { "id": "cold", "name": "Bebidas geladas", "recipes": ["recipe.orange_juice", "recipe.strawberry_juice", "recipe.lemonade", "recipe.iced_berry_tea", "recipe.iced_lemon_tea", "recipe.coconut_water"] },
+    { "id": "savory", "name": "Salgados", "recipes": ["recipe.cheese_bread", "recipe.bread", "recipe.antonio_bread", "recipe.croissant", "recipe.fish_crackers", "recipe.sausage_croissant", "recipe.beef_croissant", "recipe.chicken_croissant"] },
+    { "id": "sweet", "name": "Doces", "recipes": ["recipe.cake_slice", "recipe.paw_cookie", "recipe.strawberry_cake_slice", "recipe.cookie", "recipe.pain_au_chocolat", "recipe.almond_croissant", "recipe.fish_cookies_glazed", "recipe.fish_cookies_pink", "recipe.matcha_cake_slice", "recipe.lemon_cake_slice", "recipe.cat_cupcake", "recipe.vanilla_cupcake", "recipe.macarons", "recipe.cat_macarons", "recipe.strawberry_tart_slice", "recipe.apple_pie_slice", "recipe.strawberry_ice_cream", "recipe.honey_cake"] },
+    { "id": "party", "name": "Festas", "recipes": ["recipe.macaron_tower", "recipe.pumpkin_cake_slice", "recipe.ghost_cookies", "recipe.web_cupcake", "recipe.pumpkin_coconut_sweet", "recipe.candy_apple", "recipe.panettone_slice", "recipe.rabanada"] }
+  ]
+}

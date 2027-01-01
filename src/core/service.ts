@@ -43,6 +43,10 @@ export interface Customer {
   /** Recebeu o pedido premium: a nota ganha review.premium (meia estrela). */
   premium?: boolean;
   waits?: Waits;
+  /** Alguém com nome que veio tomar algo (a Camila na visita do livro): a paciência não corre. */
+  npc?: string;
+  /** Do convidado: o que pede, na ordem de preferência. */
+  order?: string[];
 }
 
 /** Uma etapa sendo feita num equipamento posicionado. */
@@ -943,6 +947,7 @@ export class CafeService {
         ? passed * (1 - Math.min(1, Math.max(0, this.cfg.awayPatienceRate ?? 1)))
         : 0;
     if (slack > 0) for (const c of sv.customers) if (c.stage === 'queue' || c.stage === 'waiting') c.until += slack;
+    for (const c of sv.customers) if (c.npc && c.stage !== 'drinking') c.until = now + this.cfg.patienceMinutes;
     // Gatos perto de quem espera o pedido (decisão 310): feliz, a espera dura mais; mal cuidado, menos.
     const bonus = this.cfg.catBonus;
     if (bonus && passed > slack && this.h.catsNear) {
@@ -1015,8 +1020,11 @@ export class CafeService {
     // Fechou: quem estava na fila vai embora (sem bronca: o café fechou). Quem já está no lugar termina.
     if (!this.isOpen()) for (const c of sv.customers.filter((x) => x.stage === 'queue')) this.leave(c, true);
     // Fila: quem esperava ganha um lugar livre (se ainda cabe gente: lugares e louça).
+    // O convidado que já pediu e não foi atendido também vai, sem avaliar (senão, seguraria ela no café).
+    if (!this.isOpen()) for (const c of sv.customers.filter((x) => x.npc && x.stage === 'waiting')) this.leave(c, true);
     for (const c of sv.customers.filter((x) => x.stage === 'queue')) {
-      const spot = this.isFull() ? undefined : this.usableSpot();
+      const spot = this.isFull() ? undefined : c.npc ? this.guestSpot() : this.usableSpot();
+      if (!spot && c.npc) continue;
       if (!spot) break;
       this.seat(c, spot);
     }
@@ -1042,7 +1050,7 @@ export class CafeService {
     const pref = this.cfg.preferences;
     const start = queueFree[0] ?? this.cfg.queue[0]!;
     // O visual: um que não esteja no café agora (a mesma pessoa duas vezes só com todos os visuais já lá dentro).
-    const inUse = new Set(sv.customers.map((x) => x.look % this.cfg.customerLooks.length));
+    const inUse = new Set(sv.customers.filter((x) => !x.npc).map((x) => x.look % this.cfg.customerLooks.length));
     const free = this.cfg.customerLooks.map((_, i) => i).filter((i) => !inUse.has(i));
     const look = free.length > 0 ? free[rng.int(0, free.length - 1)]! : rng.int(0, this.cfg.customerLooks.length - 1);
     const c: Customer = {
@@ -1075,6 +1083,40 @@ export class CafeService {
     return bands.filter((b) => rep >= b.at).pop()?.factor ?? 1;
   }
 
+  /** O lugar do convidado: uma cadeira; em pé, só se o café não tem nenhuma. */
+  private guestSpot(): { kind: ServiceKind; spot: Cell; dishAt: Cell } | undefined {
+    const recipes = this.orderable();
+    const free = this.freeSpots().filter((s) => recipes.some((r) => this.servesAt(r, s.kind)));
+    return free.find((s) => s.kind === 'table') ?? (this.spots().some((s) => s.kind === 'table') ? undefined : free[0]);
+  }
+
+  /** O que o convidado pede: o preferido; sem ele, algo de que não desgosta. */
+  private guestRecipe(c: Customer, options: RecipeDef[]): RecipeDef {
+    const wanted = (c.order ?? []).map((id) => options.find((r) => r.id === id)).find((r) => !!r);
+    const dislikes = this.h.content.friendship.friends.find((f) => f.npc === c.npc)?.dislikes ?? [];
+    return wanted ?? options.find((r) => !dislikes.includes(r.id)) ?? options[0]!;
+  }
+
+  /** Como seria a visita de um convidado agora: tem lugar livre? dá para fazer o que ele quer? */
+  guestPreview(order: string[]): { seat: boolean; wanted: boolean } {
+    return { seat: !this.isFull() && !!this.guestSpot(), wanted: this.orderable().some((r) => order.includes(r.id)) };
+  }
+
+  /** Alguém com nome entra como cliente: senta, pede, paga e vai embora; sem mesa, espera sem perder a paciência. */
+  addGuest(npc: string, order: string[]): void {
+    const sv = this.st.service;
+    const at = this.cfg.queue.find((q) => !sv.customers.some((c) => c.stage === 'queue' && same(c.spot, q))) ?? this.cfg.queue[0]!;
+    const c: Customer = {
+      id: `c${sv.nextCustomerId++}`, look: 0, npc, order, stage: 'queue', kind: 'standing', spot: [...at], dishAt: [...at], recipe: null,
+      until: this.now() + this.cfg.patienceMinutes, favorite: null, wantsPremium: false,
+    };
+    sv.customers.push(c);
+    this.h.bus.emit('customer.entered', { customerId: c.id });
+    const spot = this.isFull() ? undefined : this.guestSpot();
+    if (spot) this.seat(c, spot);
+    else this.h.bus.emit('customer.arrived', { customerId: c.id, recipeId: null });
+  }
+
   /** Vai para o lugar e faz o pedido (do quadro, que dá para fazer, do tipo do lugar; o favorito pesa mais). */
   private seat(c: Customer, spot: { kind: ServiceKind; spot: Cell; dishAt: Cell }): void {
     const options = this.orderable().filter((r) => this.servesAt(r, spot.kind));
@@ -1088,7 +1130,7 @@ export class CafeService {
     c.spot = [...spot.spot];
     c.dishAt = [...spot.dishAt];
     // O favorito pesa mais; o resto, pela procura do momento (quente no inverno e na chuva, gelado no verão).
-    c.recipe = favorite && rng.chance(this.cfg.preferences.favoriteWeight) ? favorite.id : pickWeighted(rng, Object.fromEntries(options.map((r) => [r.id, this.demandWeight(r)])));
+    c.recipe = c.npc ? this.guestRecipe(c, options).id : favorite && rng.chance(this.cfg.preferences.favoriteWeight) ? favorite.id : pickWeighted(rng, Object.fromEntries(options.map((r) => [r.id, this.demandWeight(r)])));
     c.until = this.now() + this.cfg.patienceMinutes;
     this.h.bus.emit('customer.arrived', { customerId: c.id, recipeId: c.recipe });
   }

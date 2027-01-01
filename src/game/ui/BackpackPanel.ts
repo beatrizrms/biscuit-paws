@@ -89,6 +89,7 @@ export class BackpackPanel {
     private onChange: () => void,
     private onProblem: (reason: string) => void,
     private onPlace: (itemId: string) => void,
+    private onBook: () => void,
   ) {
     this.el = document.createElement('section');
     this.el.className = 'panel catalog backpack';
@@ -302,6 +303,8 @@ export class BackpackPanel {
           }
           return this.close();
         }
+        case 'open-book':
+          return this.onBook();
         case 'hold':
           if (id) report(sv.hold(id));
           return;
@@ -472,6 +475,7 @@ export class BackpackPanel {
       if (closed) buttons.push(`<span class="why">${t.boxOpensIn.replace('{season}', (content.seasons.names[festive.opensIn] ?? festive.opensIn).toLowerCase())}</span>`);
       else if (away) buttons.push(`<span class="why">${t.placeAtHome}</span>`);
     }
+    if (item.id === content.recipeBook.item) buttons.unshift(iconButton('open-book', 'book', t.openBook));
     if (item.id === content.carry.tray.item) buttons.push(iconButton('tray', 'tray', st.tray ? t.stowTray : t.useTray));
     return this.detailBox(item, amount, buttons);
   }

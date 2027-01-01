@@ -70,7 +70,7 @@ export interface SecretSantaData {
    * A meta da ceia (todo ano, do sorteio até o fim da ceia): passos opcionais (text com {treat}/{treats}, when). No fim
    * da ceia, cada passo feito vale pointsPerStep de coração para cada convidado.
    */
-  prep?: { title: string; extrasTitle: string; pointsPerStep: number; steps: { text: string; when: Condition }[] };
+  prep?: { title: string; /** Meta longa: a data, na linha recolhida do subconsciente. */ long?: string; extrasTitle: string; pointsPerStep: number; steps: { text: string; when: Condition }[] };
   /** Condição para a ceia começar na hora (ex.: fora do café, ou no salão: o roteiro não a tira de outro cômodo). */
   partyWhen: Condition;
   /** Tag dos presentes (o que ela pode dar). */

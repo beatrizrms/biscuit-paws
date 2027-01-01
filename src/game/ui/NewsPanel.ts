@@ -13,6 +13,7 @@ import { CatPayApp } from './CatPayApp';
 import { MarketApp, type MarketHost } from './MarketApp';
 import { fillNames } from './text';
 import { ScheduleApp } from './ScheduleApp';
+import { AchievementsApp } from './AchievementsApp';
 import { StatsApp } from './StatsApp';
 import { SocialApp } from './SocialApp';
 import { iconHtml } from './ShopPanel';
@@ -20,7 +21,7 @@ import { healthLow } from '../../core/health';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export type PhoneApp = 'home' | 'news' | 'cats' | 'market' | 'schedule' | 'calendar' | 'notes' | 'stats' | 'catpay' | 'social';
+export type PhoneApp = 'home' | 'news' | 'cats' | 'market' | 'schedule' | 'calendar' | 'notes' | 'stats' | 'catpay' | 'social' | 'achievements';
 
 export class NewsPanel {
   /** Mural do mercado. */
@@ -36,6 +37,7 @@ export class NewsPanel {
   private scheduleApp: ScheduleApp;
   private calendarApp: CalendarApp;
   private statsApp: StatsApp;
+  private achievementsApp: AchievementsApp;
   private socialApp: SocialApp;
   private catPayApp: CatPayApp;
 
@@ -84,6 +86,7 @@ export class NewsPanel {
     this.scheduleApp = new ScheduleApp(session, onProblem);
     this.calendarApp = new CalendarApp(session);
     this.statsApp = new StatsApp(session);
+    this.achievementsApp = new AchievementsApp(session);
     this.socialApp = new SocialApp(session);
     this.catPayApp = new CatPayApp(session);
 
@@ -94,6 +97,9 @@ export class NewsPanel {
       session.bus.on(ev, () => {
         if (this.mode === 'phone' && this.app === 'stats') this.render();
       });
+    session.bus.on('achievement.earned', () => {
+      if (this.mode === 'phone' && this.app === 'achievements') this.render();
+    });
     // CatPay aberto: cada doação aparece na hora.
     for (const ev of ['crowdfund.donated', 'crowdfund.completed', 'crowdfund.spent', 'ced.ready'] as const)
       session.bus.on(ev, () => {
@@ -168,6 +174,7 @@ export class NewsPanel {
       calendar: uiText.calendarApp.app,
       notes: uiText.notesApp.app,
       stats: uiText.statsApp.app,
+      achievements: uiText.achievementsApp.app,
       catpay: uiText.catPayApp.app,
       social: uiText.socialApp.app,
     };
@@ -181,6 +188,7 @@ export class NewsPanel {
     if (this.app === 'calendar') return this.calendarApp.render(body);
     if (this.app === 'notes') return this.renderNotes(body);
     if (this.app === 'stats') return this.statsApp.render(body);
+    if (this.app === 'achievements') return this.achievementsApp.render(body);
     if (this.app === 'catpay') return this.catPayApp.render(body);
     if (this.app === 'social') return this.socialApp.render(body);
     if (this.app === 'cats') body.innerHTML = this.catsHtml();
@@ -244,6 +252,7 @@ export class NewsPanel {
       { id: 'calendar', name: uiText.calendarApp.app, icon: `<span class="cal-art"><img src="${phone.apps.calendario}" alt="" /><b>${this.session.seasonDay().day}</b></span>` },
       { id: 'notes', name: uiText.notesApp.app, icon: `<img src="${phone.apps.notas}" alt="" />`, badge: this.session.state.shoppingList.length > 0 },
       { id: 'stats', name: uiText.statsApp.app, icon: `<img src="${phone.apps.numeros}" alt="" />` },
+      { id: 'achievements', name: uiText.achievementsApp.app, icon: `<img src="${phone.apps.conquistas}" alt="" />` },
     ];
     if (this.socialApp.visible()) apps.push({ id: 'social', name: uiText.socialApp.app, icon: `<img src="${phone.apps.socialvilla}" alt="" />`, badge: this.socialApp.hasNew() });
     if (this.session.ced.appVisible()) apps.push({ id: 'catpay', name: uiText.catPayApp.app, icon: `<img src="${phone.apps.catpay}" alt="" />` });

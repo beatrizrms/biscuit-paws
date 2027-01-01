@@ -4,6 +4,8 @@ import { plural } from '../../core/plural';
 import { itemThumbHtml } from './thumbs';
 import { keyHintHtml } from './keyHint';
 import { byInput, keyless, touch } from '../touch';
+import { AchievementToast } from './AchievementToast';
+import { RecipeBookPanel } from './RecipeBookPanel';
 import { QUICK_ART, QuickMenu, type QuickOpens } from './QuickMenu';
 import { fillControls } from '../../core/controls';
 import type { GameSession } from '../../core/session';
@@ -120,6 +122,8 @@ export class GameUi {
   private shop!: ShopPanel;
   private news!: NewsPanel;
   private menuBoard!: MenuBoardPanel;
+  private recipeBook!: RecipeBookPanel;
+  private achievementToast!: AchievementToast;
   private backpack!: BackpackPanel;
   private consult!: ConsultPanel;
   /** Tecla 1 a 8 com a mochila aberta e um item selecionado: põe ele naquele espaço da barra. */
@@ -178,6 +182,14 @@ export class GameUi {
       const word = t.closest<HTMLElement>('.g-word');
       if (word && this.goals.classList.contains('open')) return this.openTerm(word.dataset.term!);
       if (!this.goals.classList.contains('open')) return this.toggleGoals();
+      const fold = t.closest<HTMLElement>('.g-fold');
+      if (fold) {
+        const id = fold.dataset.goal!;
+        if (!this.unfolded.delete(id)) this.unfolded.add(id);
+        fold.closest('.g-card')!.classList.toggle('folded', !this.unfolded.has(id));
+        fold.setAttribute('aria-expanded', String(this.unfolded.has(id)));
+        return;
+      }
       if (t.closest('h2')) this.goals.classList.remove('open');
     });
     window.addEventListener('pointerdown', (e) => {
@@ -221,8 +233,10 @@ export class GameUi {
     this.naming = new NamingBox(root, session, afterOverlay, (reason) => this.problem(reason));
     this.shop = new ShopPanel(root, session, () => this.refresh(), () => this.toast(uiText.shop.paid), (reason) => this.problem(reason as keyof typeof uiText.problems));
     const problem = (reason: string) => this.problem(reason as keyof typeof uiText.problems);
-    this.menuBoard = new MenuBoardPanel(root, session, () => this.refresh(), problem, (text) => this.toast(text, 3500));
-    this.backpack = new BackpackPanel(root, session, () => this.refresh(), problem, (id) => this.handlers.onPlace(id));
+    this.menuBoard = new MenuBoardPanel(root, session, () => this.refresh(), problem, (text) => this.toast(text, 3500), () => this.openRecipeBook());
+    this.recipeBook = new RecipeBookPanel(root, session, () => this.refresh());
+    this.achievementToast = new AchievementToast(root, () => this.inDayTransition);
+    this.backpack = new BackpackPanel(root, session, () => this.refresh(), problem, (id) => this.handlers.onPlace(id), () => this.openRecipeBook());
     this.hotbar = new Hotbar(root, session);
     this.consult = new ConsultPanel(root, session, () => this.refresh(), (reason) => this.problem(reason as keyof typeof uiText.problems), (text) => this.toast(text, 3500));
     this.news = new NewsPanel(root, session, () => this.refresh(), (title) => this.toast(`${uiText.news.accepted}: ${title}`), (reason) => this.problem(reason as keyof typeof uiText.problems), {
@@ -390,6 +404,8 @@ export class GameUi {
     });
     // Selo do café: o nome e o que ele deu (app Café em números, aba Selos).
     bus.on('milestone.reached', ({ milestoneId }) => this.queueUnlock({ milestone: milestoneId }));
+    bus.on('achievement.earned', ({ achievementId }) => this.achievementToast.add(achievementId));
+    bus.on('achievements.caught_up', ({ count }) => this.achievementToast.caughtUp(count));
     // Todo item novo à venda: a tela de novidades (junto com o que mais liberou no mesmo minuto).
     bus.on('item.unlocked', ({ itemId }) => this.queueUnlock({ item: itemId }));
     // Saúde: um gato adoeceu à toa (a doença do dia 6 já tem fala), sarou, e o fiado sendo pago.
@@ -548,7 +564,7 @@ export class GameUi {
 
   /** Falas ou catálogo abertos: a personagem não anda. */
   isBusy(): boolean {
-    return this.isDialogueOpen() || this.quick.isOpen() || this.isCatalogOpen() || this.cutscene.isOpen() || this.naming.isOpen() || this.shop.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || this.backpack.isOpen() || this.consult.isOpen() || this.reveal !== null || this.paused;
+    return this.isDialogueOpen() || this.quick.isOpen() || this.isCatalogOpen() || this.cutscene.isOpen() || this.naming.isOpen() || this.shop.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || this.recipeBook.isOpen() || this.backpack.isOpen() || this.consult.isOpen() || this.reveal !== null || this.paused;
   }
 
   /** O losango de atalhos: escolhida a ponta, quem chamou abre (o celular, a mochila...). */
@@ -573,9 +589,19 @@ export class GameUi {
   toggleGoals(): void {
     if (this.goals.classList.contains('empty')) return;
     this.closeTerm();
+    if (!this.isGoalsOpen()) {
+      // A meta longa abre inteira na primeira vez; depois, numa linha só.
+      const long = this.session.goals().filter((g) => g.long !== undefined);
+      this.unfolded = new Set(long.filter((g) => !this.session.goalFolded(g)).map((g) => g.beatId));
+      for (const g of long) this.session.goalSeen(g);
+      this.refresh();
+    }
     this.goals.classList.toggle('open');
     this.updateUnread();
   }
+
+  /** As metas longas abertas por inteiro agora (as outras ficam numa linha). */
+  private unfolded = new Set<string>();
 
   /** A explicação aberta de uma palavra-chave (data/glossary.json), por cima das metas. */
   private termEl: HTMLElement | null = null;
@@ -647,7 +673,7 @@ export class GameUi {
 
   /** O mundo inteiro para (clientes, gatos, relógio e som) com o menu de atalhos e com tudo o que ele abre: celular, mochila, cardápio e subconsciente (decisão 366). */
   pausesWorld(): boolean {
-    return this.quick.isOpen() || this.backpack.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || (this.isGoalsOpen() && !this.goals.classList.contains('empty'));
+    return this.quick.isOpen() || this.backpack.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || this.recipeBook.isOpen() || (this.isGoalsOpen() && !this.goals.classList.contains('empty'));
   }
 
   isDialogueOpen(): boolean {
@@ -878,10 +904,10 @@ export class GameUi {
   }
 
   /**
-   * Embaixo da meta: "hoje" (rotina, pedidos, chegada, festival; as já feitas viram uma linha), "café" (atendimento,
-   * bandeja, pia, entregas) e os alertas numa faixa no fim (café vazio, gatos doentes).
+   * A parte "Hoje": a rotina, os pedidos, a chegada, o festival (as já feitas viram uma linha) e o café (atendimento,
+   * bandeja, pia, entregas); e os alertas numa faixa no fim (café vazio, gatos doentes).
    */
-  private extrasHtml(): string {
+  private extrasHtml(): { today: string; alert: string } {
     const c = uiText.chores;
     const g = uiText.goals;
     const today: string[] = [];
@@ -1034,7 +1060,7 @@ export class GameUi {
     if (n('carried')) cafe.push(this.row(keyless(d.carried), { icon: 'caixa_entrega_fechada', right: `<span class="count">${n('carried')}</span>` }));
     if (n('inside')) cafe.push(this.row(d.inside, { icon: 'caixa_entrega_aberta', right: `<span class="count">${n('inside')}</span>` }));
 
-    const section = (title: string, items: string[], cls = '') => (items.length ? `<h4>${esc(title)}</h4><ul class="chores ${cls}">${items.join('')}</ul>` : '');
+    const list = (items: string[], cls = '') => (items.length ? `<ul class="chores ${cls}">${items.join('')}</ul>` : '');
     // O alerta: a primeira frase vira o título (até o ":"), o resto é o que fazer.
     const alert = alerts
       .map((a) => {
@@ -1044,7 +1070,7 @@ export class GameUi {
         return `<div class="g-alert"><b>! ${esc(head)}</b>${tail ? `<span>${this.words(tail)}</span>` : ''}</div>`;
       })
       .join('');
-    return section(c.title, today) + section(g.cafe, cafe, 'g-cafe') + alert;
+    return { today: list(today) + list(cafe, 'g-cafe'), alert };
   }
 
   /** Mostra um item grande no centro da tela (ex.: a chave). Resolve quando a jogadora continuar. */
@@ -1159,9 +1185,11 @@ export class GameUi {
     const items = batch.items.filter((i) => !inSeal.has(i));
     if (items.length) groups.push(group(t.newItems, t.itemsReason, rewards('item', items)));
     const hasRecipe = ms.some((m) => m.reward.kind === 'recipe') || loose.length > 0;
+    // Já com o livro: a receita nova abre direto na página dela.
+    const bookRecipe = this.session.recipeBookOpen() ? batch.recipes.find((r) => !content.recipes[r]?.special && known(r)) : undefined;
     const el = document.createElement('div');
     el.className = 'item-reveal unlocks';
-    el.innerHTML = `<div class="rays"></div><div class="u-panel"><h2>${esc(ms.length > 1 ? t.titleMany : ms.length ? t.title : loose.length ? t.titleRecipes : t.titleNew)}</h2><div class="u-groups">${groups.join('')}</div>${hasRecipe ? `<p class="u-tip">${esc(keyless(t.recipeTip))}</p>` : ''}<button class="u-ok">${esc(t.ok)}</button></div>`;
+    el.innerHTML = `<div class="rays"></div><div class="u-panel"><h2>${esc(ms.length > 1 ? t.titleMany : ms.length ? t.title : loose.length ? t.titleRecipes : t.titleNew)}</h2><div class="u-groups">${groups.join('')}</div>${hasRecipe ? `<p class="u-tip">${esc(keyless(t.recipeTip))}</p>` : ''}<div class="u-buttons"><button class="u-ok" data-pad-first>${esc(t.ok)}</button>${bookRecipe ? `<button class="u-ok u-book">${esc(t.seeBook)}</button>` : ''}</div></div>`;
     this.root.appendChild(el);
     requestAnimationFrame(() => el.classList.add('open'));
     return new Promise((resolve) => {
@@ -1187,6 +1215,10 @@ export class GameUi {
       };
       window.setTimeout(() => window.addEventListener('keydown', onKey), 250);
       (el.querySelector('.u-ok') as HTMLElement).addEventListener('click', done);
+      el.querySelector('.u-book')?.addEventListener('click', () => {
+        done();
+        this.openRecipeBook(bookRecipe);
+      });
       this.reveal = { el, done };
     });
   }
@@ -1458,6 +1490,7 @@ ${rep}`;
     this.shop.close();
     this.news.close();
     this.menuBoard.close();
+    this.recipeBook.close();
     this.backpack.close();
     this.consult.close();
   }
@@ -1467,6 +1500,18 @@ ${rep}`;
     this.closeCatalog();
     this.closeShop();
     this.menuBoard.show();
+  }
+
+  /** O livro de receitas (numa receita, ou no índice). `writing`: ela está anotando (a visita em que ganha o livro). */
+  openRecipeBook(recipeId?: string, writing = false): void {
+    this.closeCatalog();
+    this.closeShop();
+    this.recipeBook.show(recipeId, writing);
+  }
+
+  /** A tela de novidades ainda vai aparecer (as cenas que vêm depois dela esperam). */
+  hasUnlocksPending(): boolean {
+    return this.unlockTimer !== null;
   }
 
   openBackpack(): void {
@@ -1490,7 +1535,7 @@ ${rep}`;
   }
 
   isPanelOpen(): boolean {
-    return this.shop.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || this.backpack.isOpen() || this.consult.isOpen();
+    return this.shop.isOpen() || this.news.isOpen() || this.menuBoard.isOpen() || this.recipeBook.isOpen() || this.backpack.isOpen() || this.consult.isOpen();
   }
 
   /** A entregadora ainda está trazendo estas caixas (o balão só conta as que já estão na porta). */
@@ -1703,17 +1748,17 @@ ${rep}`;
       void this.goals.offsetWidth; // reinicia a animação
       this.goals.classList.add("new");
     }
-    const extra = this.extrasHtml();
+    const { today, alert } = this.extrasHtml();
     // Sem meta da história: a meta longa (o próximo selo mais perto), para o jogo sempre ter um rumo.
-    // Em cima, sem título: as metas da história e, em linhas do mesmo nível, a próxima conquista (sem meta da
-    // história) e a de clientes ("Atenda X clientes"), cada uma com o contador à direita.
+    // Duas partes, "Hoje" e "Metas". Nas metas: as da história e, em linhas do mesmo nível, a próxima meta do café (sem
+    // meta da história) e a de clientes ("Atenda X clientes"), cada uma com o contador à direita.
     const rows = (goal ? '' : this.sealRow()) + this.clientsGoalRow();
     const metas = rows ? `<ul class="chores">${rows}</ul>` : '';
-    this.goals.classList.toggle('empty', !goal && !extra && !metas);
-    this.goals.innerHTML = (goal
-      ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${storyGoals.map((g) => this.storyHtml(g, fill)).join('')}${this.session.noMoreJobsForGoal() ? `<p class="g-alert">${esc(uiText.goals.jobsTomorrow)}</p>` : ''}${metas}`
-      : metas ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${metas}`
-      : extra ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2><p class="peek">${byInput(uiText.goalsPeek, uiText.touchText.goalsPeek, uiText.padText.goalsPeek)}</p>` : '') + extra;
+    const story = storyGoals.map((g) => this.storyHtml(g, fill)).join('') + (goal && this.session.noMoreJobsForGoal() ? `<p class="g-alert">${esc(uiText.goals.jobsTomorrow)}</p>` : '');
+    const part = (title: string, html: string) => (html ? `<h4>${esc(title)}</h4>${html}` : '');
+    const body = part(uiText.goals.today, today) + part(uiText.goals.metas, story + metas) + alert;
+    this.goals.classList.toggle('empty', !body);
+    this.goals.innerHTML = body ? `${GOALS_ICON}<h2>${uiText.goalsTitle}<span class="toggle"></span></h2>${body}` : '';
     this.goals.title = this.goals.classList.contains('open') ? byInput(uiText.goalsHide, uiText.touchText.goalsHide, uiText.padText.goalsHide) : byInput(uiText.goalsShow, uiText.touchText.goalsShow, uiText.padText.goalsShow);
 
     this.updateUnread();
@@ -1753,7 +1798,11 @@ ${rep}`;
     const mandatory = goal.steps.filter((s) => !s.optional);
     const done = mandatory.filter((s) => s.done).length;
     const open = goal.steps.filter((s) => !s.done);
-    const sum = done > 0 ? `<span class="g-sum">${esc(g.stepsDone.replace('{n}', String(done)).replace('{total}', String(mandatory.length)))}</span>` : '';
+    // Meta longa: a data e quantos passos, sem contar o próprio dia (o passo em destaque). Só de extras: conta os extras.
+    const long = goal.long !== undefined;
+    const counted = mandatory.length ? mandatory.slice(1) : goal.steps;
+    const count = g.longSum.replace('{n}', String(counted.filter((s) => s.done).length)).replace('{total}', String(counted.length));
+    const sum = long ? `<span class="g-sum">${esc([goal.long, count].filter(Boolean).join(' · '))}</span>` : done > 0 ? `<span class="g-sum">${esc(g.stepsDone.replace('{n}', String(done)).replace('{total}', String(mandatory.length)))}</span>` : '';
     // Passos sem ordem: nenhum em destaque, todos na lista.
     // Os passos extras (opcionais) vão num bloco próprio, embaixo; o passo da vez é o primeiro obrigatório aberto.
     const required = open.filter((s) => !s.optional);
@@ -1780,7 +1829,10 @@ ${rep}`;
     const extrasHtml = extraRows ? `<p class="g-extras">${esc(goal.extrasTitle ?? op.optionalTitle)}</p><ul class="g-extra-list">${extraRows}</ul>` : '';
     // Os passos obrigatórios feitos hoje, riscados (amanhã saem da lista).
     const doneList = goal.steps.filter((s) => s.done && !s.optional && !s.doneBefore).map((s) => this.row(fill(s.text), { cls: 'done' })).join('');
-    return `<div class="g-card"><div class="g-head"><h3>${esc(fill(goal.title))}</h3>${sum}</div>${nowHtml}${others || doneList ? `<ul>${others}${doneList}</ul>` : ''}${extrasHtml}</div>`;
+    const open1 = this.unfolded.has(goal.beatId);
+    const head = `<h3>${esc(fill(goal.title))}</h3>${sum}`;
+    const headHtml = long ? `<button class="g-head g-fold" data-goal="${goal.beatId}" aria-expanded="${open1}">${head}</button>` : `<div class="g-head">${head}</div>`;
+    return `<div class="g-card${long && !open1 ? ' folded' : ''}">${headHtml}${nowHtml}${others || doneList ? `<ul>${others}${doneList}</ul>` : ''}${extrasHtml}</div>`;
   }
 
   private renderHint(): void {

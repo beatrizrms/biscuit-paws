@@ -1793,6 +1793,17 @@
       "orFloor": true
     },
     {
+      "id": "item.recipe_book",
+      "name": "Livro de receitas",
+      "description": "O caderno que a Camila deu. Toda receita aprendida vai para ele.",
+      "price": 0,
+      "kind": "key",
+      "icon": "livro_receitas",
+      "tags": [
+        "recipe_book"
+      ]
+    },
+    {
       "id": "item.xmas_box",
       "name": "Caixa de enfeites de Natal",
       "description": "Os enfeites de Natal guardados. Só abre no inverno: ao abrir, os enfeites saem um por um para você posicionar.",

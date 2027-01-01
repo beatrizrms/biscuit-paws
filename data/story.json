@@ -1135,6 +1135,7 @@
       "exclusive": true,
       "goal": {
         "title": "A inauguração",
+        "long": "dia 26",
         "steps": [
           {
             "text": "Inaugure o café no dia 26",

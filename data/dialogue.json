@@ -8,6 +8,42 @@
       {"speaker":"Camila","npc":"npc.camila","text":"Aí aparece um café que acolhe gato, cuida, faz feira de adoção... Você não tem ideia do quanto isso ajuda a cidade!"},
       {"speaker":"Camila","npc":"npc.camila","text":"E agora a CED! Cada gata castrada hoje é uma ninhada a menos na rua amanhã. É isso que muda tudo."}
     ] },
+    "dlg.camila_meet_known": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Oi, oi, {player}! Que bom te ver aqui!"},
+      {"speaker":"Fernanda","npc":"npc.fernanda","text":"Ah, vocês já se conhecem? Melhor ainda!"},
+      {"speaker":"Camila","npc":"npc.camila","text":"Lá na Camomila, a minha ONG, todo dia chega pedido de gato abandonado, filhote na caixa, gata prenha na rua... e a gente é pouca gente."},
+      {"speaker":"Camila","npc":"npc.camila","text":"O seu café já ajuda demais a cidade. E agora a CED! Cada gata castrada hoje é uma ninhada a menos na rua amanhã."}
+    ] },
+    "dlg.camila_visit_hello": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Oi, oi! Eu vinha da papelaria do centro e me deu uma fome... Vi movimento aqui e resolvi conhecer. Eu sou a Camila!"},
+      {"speaker":"Camila","npc":"npc.camila","text":"Peraí, aquilo ali é um gato?"}
+    ] },
+    "dlg.camila_visit_hello_known": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Oi, oi, {player}! Eu vinha da papelaria do centro e me deu uma fome... Resolvi passar aqui!"}
+    ] },
+    "dlg.camila_visit_cafe": { "lines": [
+      {"speaker":"{player}","text":"É sim! Aqui é um café de gatos. Eles moram aqui e fazem companhia para quem vem."},
+      {"speaker":"Camila","npc":"npc.camila","text":"Que ideia maravilhosa! Eu amo gatos, tenho oito em casa. Tem muita gente na cidade que não gosta deles, sabia? Ver um lugar assim até anima."}
+    ] },
+    "dlg.camila_visit_book": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"E as suas receitas, onde você anota?"},
+      {"speaker":"{player}","text":"Em lugar nenhum. Guardo tudo na cabeça."},
+      {"speaker":"Camila","npc":"npc.camila","text":"Na cabeça?! Olha, comprei dois cadernos iguais por engano. Quer ficar com um?"},
+      {"speaker":"{player}","text":"Quero! Vou anotar tudo nele."}
+    ] },
+    "dlg.camila_visit_tea": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Então já anota o meu pedido: um chá preto bem forte!"}
+    ] },
+    "dlg.camila_visit_menu": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Ficou lindo! Agora deixa eu ver o cardápio, que a fome voltou."}
+    ] },
+    "dlg.camila_visit_wait": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Está cheio? Que bom sinal! Eu espero uma mesa, sem pressa."}
+    ] },
+    "dlg.inaug_camila": { "lines": [
+      {"speaker":"Camila","npc":"npc.camila","text":"Da primeira vez eu entrei aqui só por causa da fome. Olha quanta gente agora!"},
+      {"speaker":"Camila","npc":"npc.camila","text":"Parabéns! Que venha muito gato e muito café!"}
+    ] },
     "dlg.camila_meet_end": { "lines": [
       {"speaker":"{player}","text":"A vila toda ajudou na vaquinha."},
       {"speaker":"Camila","npc":"npc.camila","text":"Melhor ainda! Então bora: eu cuido dos papéis e das fotos, vocês cuidam dos gatos!"}

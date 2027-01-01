@@ -789,6 +789,11 @@
       "row": 18,
       "sheet": "pixellab"
     },
+    "livro_receitas": {
+      "col": 0,
+      "row": 0,
+      "sheet": "livro"
+    },
     "lata_receitas": {
       "col": 5,
       "row": 18,
@@ -806,6 +811,7 @@
     }
   },
   "sheets": {
+    "livro": { "image": "assets/ui/book/icon.png", "columns": 1, "tileSize": 64 },
     "pixellab": {
       "image": "assets/icons/sheets/icon_sheet_pixellab.png",
       "columns": 8,
