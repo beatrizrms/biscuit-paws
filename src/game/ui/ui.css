@@ -956,6 +956,13 @@ html.pad-mode .catalog.backpack .bp-slot.selected { box-shadow: none; background
 /* .m-tab:hover: o visual vem de .menu-btn (decisão 306) */
 /* .m-tab.on: o visual vem de .menu-btn (decisão 306) */
 .m-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 7px 8px; }
+/* Lojas com o controle: "A põe · X tira" (padNav.ts). */
+html:not(.pad-mode) .pad-qty-hint { display: none; }
+.pad-qty-hint { display: flex; gap: 8px; margin: 2px 0; font-size: var(--t1); color: var(--ink2); }
+.pad-qty-hint .kh-item { display: inline-flex; align-items: center; gap: 3px; }
+.phone-ui .pad-qty-hint { flex: none; justify-content: center; margin: 0; padding: 3px 0; border-top: 1px solid var(--c-cafe-pale); }
+/* O destaque do controle não encosta na beira da lista. */
+html.pad-mode .m-scroll { scroll-padding: 8px 0; }
 .m-online, .m-hint { margin: 3px 0 2px; font-size: var(--t1); font-style: italic; color: var(--ink2); }
 .m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .m-cell { display: flex; flex-direction: column; gap: 2px; }
@@ -1566,7 +1573,7 @@ html.touch-mode .catalog.menu-board .m-row { padding: 5px 6px; }
 
 /* Faixa de teclas desenhada (keyHint.ts): tecla em relevo + uma palavra (guia de estilo, seções 6 e 8). */
 .hint .kh-item, .area-select-hint .kh-item { display: inline-flex; align-items: center; gap: 3px; margin: 0 5px; white-space: nowrap; }
-.hint kbd, .area-select-hint kbd {
+.hint kbd, .area-select-hint kbd, .pad-qty-hint kbd {
   display: inline-block; min-width: 1.6em; padding: 0 3px; border: 1px solid var(--c-wood-dark); border-radius: 3px;
   background: var(--c-paper); color: var(--c-ink); box-shadow: 0 1px 0 var(--c-wood-dark);
   font: 1em 'Monogram', monospace; line-height: 1; text-align: center; text-shadow: none;

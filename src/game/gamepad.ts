@@ -199,13 +199,14 @@ class PadInput {
    * O que cada botão faz agora. Janelas, falas e menus têm botões fixos (A escolhe, B volta, LB/RB trocam a aba, o
    * botão do losango fecha a janela); no resto, data/controls.json (pad).
    */
-  private keyFor(i: number, ctx: PadContext): Key[] | 'mouse' | 'mouse2' | 'confirm' | 'back' | 'tab-' | 'tab+' | 'hotbar-' | 'hotbar+' | null {
+  private keyFor(i: number, ctx: PadContext): Key[] | 'mouse' | 'mouse2' | 'confirm' | 'back' | 'less' | 'tab-' | 'tab+' | 'hotbar-' | 'hotbar+' | null {
     const button = BUTTON_OF[i]!;
     const quick = buttonFor('quickMenu');
     if (ctx === 'ui' || ctx === 'panel') {
       if (i === B.A) return 'confirm';
       if (i === B.B) return ctx === 'panel' ? 'back' : [KEYS.ESC];
       if (i === B.START) return [KEYS.ESC];
+      if (i === B.X) return 'less';
       if (i === B.LB || i === B.RB) return i === B.RB ? 'tab+' : 'tab-';
       return i === quick ? keysOf('quickMenu') : null;
     }
@@ -230,6 +231,7 @@ class PadInput {
     if (key === null) return;
     if (key === 'hotbar-' || key === 'hotbar+') return this.onHotbar(key === 'hotbar+' ? 1 : -1);
     if (key === 'tab-' || key === 'tab+') return void padNav.tab(key === 'tab+' ? 1 : -1);
+    if (key === 'less') return padNav.less();
     // B numa janela: no celular, de um app volta para a tela inicial; senão, fecha (Esc).
     if (key === 'back') {
       if (padNav.back()) return;

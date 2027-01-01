@@ -19,6 +19,7 @@
     "menuBoard": { "section": "windows", "label": "Cardápio", "keys": ["M"] },
     "pause": { "section": "windows", "label": "Pausa", "keys": ["ESC"], "labels": { "keys": "Pausa ou fechar" }, "show": { "touch": "❚❚" } },
     "windowPick": { "section": "windows", "label": "Nas janelas: escolher / voltar", "show": { "pad": "A / B" } },
+    "windowQty": { "section": "windows", "label": "Nas lojas: pôr / tirar um", "show": { "pad": "A / X" } },
     "windowTab": { "section": "windows", "label": "Nas janelas: trocar a aba", "show": { "pad": "LB / RB" } },
     "cancel": { "label": "Cancelar", "keys": ["ESC"] },
     "confirm": { "label": "Confirmar", "keys": ["ENTER"] },

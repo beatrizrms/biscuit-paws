@@ -1,5 +1,6 @@
 // Mercado com carrinho: as prateleiras põem itens no carrinho (com quantidade); o caixa mostra o
 // total e cobra. A regra (preço, limites, tudo ou nada) mora na sessão (src/core/cart.ts + session.checkout).
+import { keyHintHtml } from './keyHint';
 import type { GameSession } from '../../core/session';
 import { premiumIn } from '../../core/recipes';
 import type { ItemDef } from '../../core/content';
@@ -51,7 +52,7 @@ export class ShopPanel {
     (this.el.querySelector('.close') as HTMLElement).addEventListener('click', () => this.close());
     // Um só ouvinte para os botões (a lista é redesenhada a cada mudança).
     this.el.addEventListener('click', (e) => this.onClick(e));
-    // Controle: o destaque fica no item inteiro, e os lados põem ou tiram um (padNav).
+    // Controle: o destaque fica no item inteiro; o A (ou a direita) põe um, o X (ou a esquerda) tira (padNav).
     this.el.addEventListener('padqty', (e) => {
       const id = (e.target as HTMLElement).dataset.padQty!;
       this.change(id, (e as CustomEvent<{ step: number }>).detail.step);
@@ -169,7 +170,7 @@ export class ShopPanel {
           return rows ? `<h3>${s.title}</h3>${rows}` : '';
         })
         .join('') + ids.filter((id) => !sectionOf(id)).map(row).join('');
-    this.bar.innerHTML = `<span class="total">${this.cartLine()}</span><span class="cart-hint">${uiText.shop.payAtCashier}</span>`;
+    this.bar.innerHTML = `<span class="total">${this.cartLine()}</span><span class="cart-hint">${uiText.shop.payAtCashier}</span><span class="pad-qty-hint">${keyHintHtml(uiText.padText.quantity)}</span>`;
   }
 
   private renderCheckout(): void {

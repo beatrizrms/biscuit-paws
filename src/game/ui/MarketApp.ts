@@ -2,6 +2,7 @@
 // Pet, Móveis, Eletro, Natal (só quando tem itens da estação), Decor e Construção (data/ui_text.json: market.tabs). Cada item é um cartão com a miniatura do móvel.
 // Construção também tem as obras dos cômodos e o pintor. Quem decide (preço, limites, entrega) é a sessão.
 // Como no mercado, nada é comprado no toque: o item vai para o pedido (session.orderCart) e só sai ao confirmar.
+import { keyHintHtml } from './keyHint';
 import { groupByColor, hiddenVariant, type ColorGroup } from '../../core/variants';
 import { swatchesHtml, swatchHtml } from './colorSwatches';
 import { daysText, workName } from './constructionText';
@@ -88,7 +89,7 @@ export class MarketApp {
     const old = body.querySelector<HTMLElement>('.m-scroll');
     const keep = old && body.dataset.marketTab === tab.id ? old.scrollTop : 0;
     body.dataset.marketTab = tab.id;
-    body.innerHTML = `<nav class="m-tabs">${tabs}</nav><div class="m-scroll"><p class="m-online">${esc(m.online)}</p>${content || `<p class="empty">${esc(m.empty)}</p>`}</div>${this.orderBarHtml()}`;
+    body.innerHTML = `<nav class="m-tabs">${tabs}</nav><div class="m-scroll"><p class="m-online">${esc(m.online)}</p>${content || `<p class="empty">${esc(m.empty)}</p>`}</div>${content.includes('data-pad-qty') ? `<p class="pad-qty-hint">${keyHintHtml(uiText.padText.quantity)}</p>` : ''}${this.orderBarHtml()}`;
     (body.querySelector('.m-scroll') as HTMLElement).scrollTop = keep;
     hoverTips(body);
     body.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
@@ -98,7 +99,7 @@ export class MarketApp {
       }),
     );
     body.querySelectorAll<HTMLButtonElement>('.m-card[data-item]').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.item!, body)));
-    // Controle: os lados põem ou tiram um do pedido (padNav), na cor à mostra.
+    // Controle: o A põe e o X tira um do pedido (padNav), na cor à mostra.
     body.querySelectorAll<HTMLButtonElement>('.m-card[data-pad-qty]').forEach((b) =>
       b.addEventListener('padqty', (e) => {
         const id = b.dataset.item!;

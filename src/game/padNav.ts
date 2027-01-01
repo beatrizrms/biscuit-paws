@@ -40,7 +40,7 @@ function targets(layer: HTMLElement): HTMLElement[] {
   if (only) return [...layer.querySelectorAll<HTMLElement>(only)].filter(visible);
   const out: HTMLElement[] = [];
   for (const el of layer.querySelectorAll<HTMLElement>('*')) {
-    // O − e o + de um item: o destaque fica no item inteiro (data-pad-qty) e os lados mudam a quantidade.
+    // O − e o + de um item: o destaque fica no item inteiro (data-pad-qty); o A põe um e o X tira.
     if (el.matches('[data-pad-skip]')) continue;
     const item = el.closest('[data-pad-qty]');
     if (item && item !== el) continue;
@@ -125,16 +125,25 @@ class PadNav {
   move(dir: Dir): void {
     if (!this.layer || !this.current) return;
     if ((dir === 'left' || dir === 'right') && this.sideways(this.current, dir === 'right' ? 1 : -1)) return;
-    if (this.inFlow(this.current) && this.flowMove(dir)) return;
     const at = this.current.getBoundingClientRect();
     const from = center(at);
     const sideways = dir === 'left' || dir === 'right';
+    const cards = this.inFlow(this.current);
+    // De um cartão para o lado: o cartão vizinho, e não as cores embaixo dele.
+    const item = this.isItem(this.current);
+    // As abas em cima e a barra do pedido embaixo ficam paradas enquanto os cartões rolam por trás: para cima e para
+    // baixo, primeiro os outros cartões, mesmo fora da vista; e de fora, só os cartões à vista.
+    const all = targets(this.layer);
+    const list = scroller(this.layer);
+    const more = cards && !sideways ? all.filter((el) => list?.contains(el) && this.beyond(el, at, dir)) : [];
+    const view = list?.getBoundingClientRect();
     let best: HTMLElement | null = null;
     let bestScore = Infinity;
-    for (const el of targets(this.layer)) {
+    for (const el of more.length > 0 ? more : all) {
       if (el === this.current || el.contains(this.current) || this.current.contains(el)) continue;
       const r = el.getBoundingClientRect();
       const to = center(r);
+      if (!cards && view && this.inFlow(el) && (to.y < view.top || to.y > view.bottom)) continue;
       const dx = to.x - from.x;
       const dy = to.y - from.y;
       const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
@@ -142,7 +151,9 @@ class PadNav {
       // Para os lados, o que está na mesma linha ganha sempre (o botão do lado, e não o campo largo de cima); para cima e
       // para baixo, a mesma coluna vale mais, mas a linha seguinte ganha de um botão distante.
       const inLine = sideways ? r.top < at.bottom - 1 && r.bottom > at.top + 1 : r.left < at.right - 1 && r.right > at.left + 1;
-      const score = along + (inLine ? 0.2 : sideways ? 3 : 1) * Math.abs(sideways ? dy : dx) + (sideways && !inLine ? 1e4 : 0);
+      // Nos cartões, para os lados só o da mesma linha: na beirada, o destaque fica parado.
+      if (sideways && cards && !inLine) continue;
+      const score = along + (inLine ? 0.2 : sideways ? 3 : 1) * Math.abs(sideways ? dy : dx) + (sideways && !inLine ? 1e4 : 0) + (sideways && cards && item && !this.isItem(el) ? 1e3 : 0);
       if (score < bestScore) {
         bestScore = score;
         best = el;
@@ -159,48 +170,22 @@ class PadNav {
         if (sc.scrollTop !== before || !best) return;
       }
     }
-    if (best) this.set(this.inFlow(best) ? this.rowStart(best) : best);
+    if (best) this.set(best);
   }
 
+  private isItem(el: HTMLElement): boolean {
+    return el.dataset.padQty !== undefined;
+  }
+
+  /** Está numa linha de baixo (ou de cima) desta. */
+  private beyond(el: HTMLElement, at: DOMRect, dir: Dir): boolean {
+    const r = el.getBoundingClientRect();
+    return dir === 'down' ? r.top > at.top + 4 && r.bottom > at.bottom + 4 : r.top < at.top - 4 && r.bottom < at.bottom - 4;
+  }
+
+  /** Cartões em colunas (o Market, data-pad-flow): os lados andam entre eles; a quantidade é no A e no X. */
   private inFlow(el: HTMLElement): boolean {
     return el.closest('[data-pad-flow]') !== null;
-  }
-
-  /** Os pontos dos cartões em duas colunas (data-pad-flow), na ordem de leitura; as cores de um item contam como um só. */
-  private flowStops(): HTMLElement[] {
-    return targets(this.layer!).filter((el) => {
-      if (!this.inFlow(el)) return false;
-      const group = el.closest('.swatches');
-      return !group || el === (group.querySelector('.swatch.on') ?? group.querySelector('button'));
-    });
-  }
-
-  /**
-   * Nos cartões do Market os lados mudam a quantidade, então para cima e para baixo passam por todos, na ordem de
-   * leitura. Nas cores (e no Devolver), os lados ficam dentro do mesmo item. false: saiu dos cartões (vale a regra geral).
-   */
-  private flowMove(dir: Dir): boolean {
-    const cur = this.current!;
-    if (dir === 'left' || dir === 'right') {
-      const row = cur.closest('.swatches');
-      const all = row ? [...row.querySelectorAll<HTMLElement>('button')] : [];
-      const next = all[all.indexOf(cur) + (dir === 'right' ? 1 : -1)];
-      if (next) this.set(next);
-      return true;
-    }
-    const stops = this.flowStops();
-    const group = cur.closest('.swatches');
-    const i = stops.findIndex((el) => el === cur || (group !== null && el.closest('.swatches') === group));
-    const next = stops[i + (dir === 'down' ? 1 : -1)];
-    if (i < 0 || !next) return false;
-    this.set(next);
-    return true;
-  }
-
-  /** Entrou nos cartões vindo de fora: começa pelo primeiro da linha. */
-  private rowStart(el: HTMLElement): HTMLElement {
-    const top = el.getBoundingClientRect().top;
-    return this.flowStops().find((x) => Math.abs(x.getBoundingClientRect().top - top) < 4) ?? el;
   }
 
   /** Pede à janela mais um (ou menos um) deste item. */
@@ -216,7 +201,7 @@ class PadNav {
       el.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     }
-    if (el.dataset.padQty !== undefined) {
+    if (el.dataset.padQty !== undefined && !this.inFlow(el)) {
       this.quantity(el, step);
       return true;
     }
@@ -237,10 +222,15 @@ class PadNav {
     const el = this.current;
     // Campo de texto: não há teclado no controle, então abre o da tela.
     if (isTextField(el)) openPadKeyboard(el);
-    // A linha de um item (não é botão): o A põe mais um.
-    else if (el.dataset.padQty !== undefined && !(el instanceof HTMLButtonElement)) this.quantity(el, 1);
+    // Um item da loja: o A põe mais um.
+    else if (el.dataset.padQty !== undefined) this.quantity(el, 1);
     else el.click();
     return true;
+  }
+
+  /** O X: tira um do item destacado (Market, mercado e caixa). */
+  less(): void {
+    if (this.current?.dataset.padQty !== undefined) this.quantity(this.current, -1);
   }
 
   /** LB/RB: a aba anterior ou a seguinte (as abas são os [data-tab]), quando a janela tem abas. */

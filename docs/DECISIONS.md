@@ -1946,3 +1946,10 @@ Decisão:
 
 - Na meta "Uma boa faxina", as teias, a varrida e o balde ficam no mesmo nível (`together`, como em "Mesa e cadeira"). A ordem não importa, e o destaque na primeira fazia parecer que varrer era parte de tirar as teias.
 - O título da meta no subconsciente fica em negrito, como as palavras-chave, para separar do que é tarefa.
+
+## 383. Market no controle: o direcional anda, o A põe e o X tira (01/01/2027)
+
+- **Por quê:** o Market tem itens lado a lado, e os lados mudavam a quantidade (decisão 376): não dava para ir ao vizinho.
+- **Market do celular:** o direcional anda entre os cartões nas quatro direções; o A põe um no pedido e o X tira. No controle, o A também pede mais um do item que ela já tem (pôr no café fica pela mochila); no mouse e no toque, nada muda.
+- **Mercado e caixa:** uma coluna só, então os lados continuam mudando a quantidade, e o X também tira.
+- A dica "A põe · X tira" aparece nas lojas só com o controle em uso, e está no Como jogar.
