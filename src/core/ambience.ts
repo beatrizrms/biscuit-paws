@@ -3,6 +3,7 @@
 // partir do mapa; quem desenha é src/game/AmbienceLayer.ts. Números em data/daynight.json: ambience.
 // Puro: sem Phaser, DOM ou window.
 import type { MapData } from './map';
+import type { WallShadowConfig } from './wallShadow';
 import { frameOf, sheetResolution, type TileCatalog, type TileDef } from './tiles';
 
 export interface AmbienceConfig {
@@ -27,6 +28,8 @@ export interface AmbienceConfig {
   windowAlpha: number;
   /** Escurecido macio nas bordas da tela (0 = sem). */
   vignetteAlpha: number;
+  /** Sombra do que está pendurado ou encostado na parede, nos interiores (wallShadow.ts). */
+  wallShadow: WallShadowConfig;
 }
 
 /**

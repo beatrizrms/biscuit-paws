@@ -98,6 +98,7 @@ import {
   type DirtSpot,
   type Facing,
   type MapData,
+  type MapTrim,
   type MapDoor,
   type MapInteraction,
   type SurfaceDef,
@@ -5438,7 +5439,7 @@ export class GameSession {
     const builder = this.builderAt(base.id);
     const npcs = [...(base.npcs ?? []), ...(builder ? [{ npc: this.content.construction.npc, at: builder.at, facing: builder.facing, anim: 'martelando' }] : [])];
     const patches = this.winterPatches(base, { ...legend, ...works.legend }, [...base.objects, ...works.objects]);
-    return this.withSnowCaps(withPlaced({ ...base, layers: works.layers, legend: { ...legend, ...works.legend }, objects: [...patches, ...base.objects, ...works.objects], npcs, dirt: this.visibleDirt() }, this.state.placed, this.content.items, this.content.world.counterLift ?? 0, (uid) => (this.state.displays[uid]?.length ?? 0) > 0, this.footprint(), (t) => {
+    return this.withSnowCaps(withPlaced({ ...base, trims: [...base.trims, ...works.trims], layers: works.layers, legend: { ...legend, ...works.legend }, objects: [...patches, ...base.objects, ...works.objects], npcs, dirt: this.visibleDirt() }, this.state.placed, this.content.items, this.content.world.counterLift ?? 0, (uid) => (this.state.displays[uid]?.length ?? 0) > 0, this.footprint(), (t) => {
       // Planta da estação: `<estação>_<tile>` quando existe (o tile sem prefixo é o do inverno).
       const name = `${this.season()}_${t}`;
       return this.content.catalog.tiles[name] ? name : t;
@@ -6727,8 +6728,9 @@ export class GameSession {
   }
 
   /** O que a obra põe no mapa do café hoje: o acabamento por célula e a área isolada (fita). */
-  private constructionMapParts(base: MapData): { layers: MapData['layers']; legend: Record<string, string>; objects: MapData['objects'] } {
+  private constructionMapParts(base: MapData): { layers: MapData['layers']; legend: Record<string, string>; objects: MapData['objects']; trims: MapTrim[] } {
     const legend: Record<string, string> = {};
+    const trims: MapTrim[] = [];
     const layers = { ...base.layers, floor: [...base.layers.floor], walls: [...base.layers.walls] };
     const cells = this.state.construction.cells;
     const surfaces = base.surfaces ?? [];
@@ -6748,6 +6750,8 @@ export class GameSession {
         letterOf.set(finish.tile, ch);
         legend[ch] = finish.tile;
       }
+      // Sem lambri, a parede continua com rodapé.
+      if (surface.baseboard && finish.kind === 'wall') trims.push({ id: `trim.baseboard.${c}_${r}`, tile: surface.baseboard, at: [c, r] });
       const layer = surface.kind === 'floor' ? layers.floor : layers.walls;
       layer[r] = layer[r]!.slice(0, c) + ch + layer[r]!.slice(c + 1);
     }
@@ -6762,7 +6766,7 @@ export class GameSession {
     // O cone (e a fita dos reparos) em volta dele, só onde ficar livre.
     for (const o of objects) blocked.add(cellKey(o.at));
     objects.push(...this.siteMarkerObjects(base, blocked));
-    return { layers, legend, objects };
+    return { layers, legend, objects, trims };
   }
 
 

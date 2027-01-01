@@ -17,7 +17,16 @@
     "windowSkew": 40,
     "windowColor": "#ffe0a6",
     "windowAlpha": 0.18,
-    "vignetteAlpha": 0.22
+    "vignetteAlpha": 0.22,
+    "wallShadow": {
+      "color": "#4a2c20",
+      "alpha": 0.32,
+      "hung": [2, 3],
+      "standing": [4, 1],
+      "trims": ["trim_ivy", "trim_pillar", "trim_pillar_old"],
+      "crown": { "tiles": ["trim_crown", "trim_crown_old"], "top": 5, "height": 5, "alpha": 0.2 },
+      "skipWalls": ["yard_"]
+    }
   },
   "keyframes": [
     {

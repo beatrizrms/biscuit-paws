@@ -13,7 +13,7 @@ import { PNG } from 'pngjs';
 import { BUBBLE_BROWN, flatOutline, selfOutline } from './art/self-outline';
 import { pillBowl } from './art/pill-bowl';
 import * as walls from './art/cafe-walls';
-import * as papers from './art/cafe-wallpapers';
+import * as surfaces from './art/cafe-surfaces';
 import { signCells, signSize } from '../src/core/signs';
 import { alleyFront, alleySnow, facade, facadeSnow, parkFront, parkSnow } from './art/facades';
 
@@ -48,6 +48,8 @@ interface Piece {
   mirror?: boolean;
   /** Uma troca ou várias (cada pixel usa a primeira faixa em que cai, olhando a cor original). */
   recolor?: Recolor | Recolor[];
+  /** Acabamento depois da troca de cor (clarear o lambri, o piso em tons pastel). */
+  after?: (png: PNG) => PNG;
   /** Outros nomes com a mesma imagem (ex.: as versões por estação, quando a arte é a mesma o ano todo). */
   aliases?: string[];
   over?: { file: string; dx: number; dy: number };
@@ -148,14 +150,14 @@ const SHEETS: Sheet[] = [
     columns: 6,
     auto: true,
     layout: {
-      floor_wood_a: { file: 'cafe_superficies/tile_0.png', w: 1, h: 1 },
-      floor_wood_b: { file: 'cafe_superficies/tile_1.png', w: 1, h: 1 },
-      floor_check_pink: { file: 'cafe_superficies/tile_2.png', w: 1, h: 1 },
-      floor_tile_mint: { file: 'cafe_superficies/tile_3.png', w: 1, h: 1 },
-      wall_stripe_pink: { file: '', w: 1, h: 1, build: () => papers.stripes(creamWall(), [226, 184, 172]) },
-      wall_dots_cream: { file: '', w: 1, h: 1, build: () => papers.dots(creamWall()) },
-      wall_mint: { file: '', w: 1, h: 1, build: () => papers.lozenges(creamWall()) },
-      wall_wainscot: { file: '', w: 1, h: 1, build: () => papers.varnished() },
+      floor_wood_a: { file: 'cafe_superficies/tile_0.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [204, 160, 112], [238, 206, 160]) },
+      floor_wood_b: { file: '', w: 1, h: 1, build: () => surfaces.planks() },
+      floor_check_pink: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [238, 207, 199], [243, 232, 211]) },
+      floor_tile_mint: { file: 'cafe_superficies/tile_3.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [186, 214, 196], [226, 240, 229]) },
+      wall_stripe_pink: { file: '', w: 1, h: 1, build: () => surfaces.stripes([236, 205, 196]) },
+      wall_dots_cream: { file: '', w: 1, h: 1, build: () => surfaces.dots() },
+      wall_mint: { file: '', w: 1, h: 1, build: () => surfaces.mint() },
+      wall_wainscot: { file: '', w: 1, h: 1, build: () => surfaces.varnished() },
       floor_wood_old: { file: 'cafe_superficies/tile_0.png', w: 1, h: 1, wear: true, variants: 4 },
       floor_check_old: { file: 'cafe_superficies/tile_2.png', w: 1, h: 1, wear: true, variants: 4 },
       wall_stripe_old: { file: 'cafe_superficies/tile_4.png', w: 1, h: 1, wear: true, variants: 4 },
@@ -171,37 +173,38 @@ const SHEETS: Sheet[] = [
     columns: 8,
     auto: true,
     layout: {
-      floor_oak: { file: 'cafe_superficies_neutras/tile_0.png', w: 1, h: 1 },
-      floor_walnut: { file: 'cafe_superficies_neutras/tile_1.png', w: 1, h: 1 },
-      floor_herringbone: { file: 'cafe_superficies_neutras/tile_2.png', w: 1, h: 1 },
-      floor_terracotta: { file: 'cafe_superficies_neutras/tile_3.png', w: 1, h: 1 },
-      floor_hydraulic_olive: { file: 'cafe_superficies_neutras/tile_4.png', w: 1, h: 1 },
-      floor_hydraulic_blue: { file: 'cafe_superficies_neutras/tile_4.png', w: 1, h: 1, recolor: { from: [50, 80], hue: 205, sat: 0.9 } },
-      floor_hydraulic_terra: { file: 'cafe_superficies_neutras/tile_4.png', w: 1, h: 1, recolor: { from: [50, 80], hue: 16, sat: 1.2 } },
-      floor_check_cafe: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1 },
-      floor_check_sage: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, recolor: { from: [0, 60], hue: 95, setSat: 0.16, light: 0.12, maxLight: 0.55 } },
-      floor_check_black: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, recolor: { from: [0, 60], hue: 30, setSat: 0.05, light: -0.18, maxLight: 0.55 } },
-      floor_concrete: { file: 'cafe_superficies_neutras/tile_6.png', w: 1, h: 1 },
-      floor_tile_sage: { file: 'cafe_superficies_neutras/tile_7.png', w: 1, h: 1 },
-      floor_tile_blue: { file: 'cafe_superficies_neutras/tile_7.png', w: 1, h: 1, recolor: { from: [50, 95], hue: 200, sat: 0.9 } },
-      wall_plaster_cream: { file: '', w: 1, h: 1, build: () => creamWall() },
-      wall_plaster_sage: { file: '', w: 1, h: 1, build: () => plaster([196, 208, 182], 12) },
-      wall_plaster_olive: { file: '', w: 1, h: 1, build: () => plaster([150, 156, 104], 13) },
-      wall_plaster_latte: { file: '', w: 1, h: 1, build: () => plaster([214, 190, 160], 14) },
-      wall_plaster_bluegrey: { file: '', w: 1, h: 1, build: () => plaster([184, 198, 206], 15) },
-      wall_plaster_terra: { file: '', w: 1, h: 1, build: () => plaster([210, 150, 122], 16) },
-      wall_brick: { file: '', w: 1, h: 1, build: () => papers.blocks(creamWall(), [196, 128, 98], [182, 114, 86], [222, 200, 170], 0.22, 0.18) },
-      wall_stripe_cafe: { file: '', w: 1, h: 1, build: () => papers.stripes(creamWall(), [204, 176, 142]) },
-      wall_stripe_sage: { file: '', w: 1, h: 1, build: () => papers.stripes(creamWall(), [178, 190, 154]) },
-      wall_stripe_blue: { file: '', w: 1, h: 1, build: () => papers.stripes(creamWall(), [168, 188, 200]) },
-      wall_sprig_olive: { file: '', w: 1, h: 1, build: () => papers.sprigs(creamWall(), [160, 168, 118], [138, 147, 98], [140, 122, 84]) },
-      wall_sprig_terra: { file: '', w: 1, h: 1, build: () => papers.sprigs(creamWall(), [214, 156, 126], [194, 132, 104], [150, 124, 88]) },
-      wall_slats: { file: '', w: 1, h: 1, build: () => papers.slats(creamWall()) },
-      wall_subway: { file: '', w: 1, h: 1, build: () => papers.blocks(creamWall(), [240, 232, 214], [234, 224, 204], [212, 198, 174], 0.55, 0.1) },
-      wall_plaid_sage: { file: '', w: 1, h: 1, build: () => papers.plaid(creamWall(), [150, 166, 124]) },
+      floor_oak: { file: 'cafe_superficies_neutras/tile_0.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [212, 174, 128], [242, 216, 178]) },
+      floor_walnut: { file: 'cafe_superficies_neutras/tile_1.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [146, 116, 96], [192, 162, 138]) },
+      floor_herringbone: { file: '', w: 1, h: 1, build: () => surfaces.chevron() },
+      floor_terracotta: { file: 'cafe_superficies_neutras/tile_3.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [210, 164, 134], [246, 229, 206]) },
+      floor_hydraulic_olive: { file: '', w: 1, h: 1, build: () => surfaces.hydraulic() },
+      floor_hydraulic_blue: { file: '', w: 1, h: 1, build: () => surfaces.hydraulic([184, 203, 216]) },
+      floor_hydraulic_terra: { file: '', w: 1, h: 1, build: () => surfaces.hydraulic([226, 186, 164]) },
+      floor_check_cafe: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [205, 180, 154], [243, 232, 211]) },
+      floor_check_sage: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [194, 208, 174], [243, 232, 211]) },
+      floor_check_black: { file: 'cafe_superficies_neutras/tile_5.png', w: 1, h: 1, after: (p) => surfaces.pastel(p, [168, 160, 154], [243, 232, 211]) },
+      floor_concrete: { file: '', w: 1, h: 1, build: () => surfaces.concrete() },
+      floor_tile_sage: { file: '', w: 1, h: 1, build: () => surfaces.mosaic() },
+      floor_tile_blue: { file: '', w: 1, h: 1, build: () => surfaces.mosaic([184, 203, 214]) },
+      wall_plaster_cream: { file: '', w: 1, h: 1, build: () => surfaces.paint() },
+      wall_plaster_sage: { file: '', w: 1, h: 1, build: () => surfaces.paint([212, 222, 198]) },
+      wall_plaster_olive: { file: '', w: 1, h: 1, build: () => surfaces.paint([204, 206, 168]) },
+      wall_plaster_latte: { file: '', w: 1, h: 1, build: () => surfaces.paint([228, 210, 186]) },
+      wall_plaster_bluegrey: { file: '', w: 1, h: 1, build: () => surfaces.paint([206, 217, 223]) },
+      wall_plaster_terra: { file: '', w: 1, h: 1, build: () => surfaces.paint([234, 200, 182]) },
+      wall_brick: { file: '', w: 1, h: 1, build: () => surfaces.brick() },
+      wall_stripe_cafe: { file: '', w: 1, h: 1, build: () => surfaces.stripes() },
+      wall_stripe_sage: { file: '', w: 1, h: 1, build: () => surfaces.stripes([201, 211, 182]) },
+      wall_stripe_blue: { file: '', w: 1, h: 1, build: () => surfaces.stripes([197, 212, 220]) },
+      wall_sprig_olive: { file: '', w: 1, h: 1, build: () => surfaces.sprigs() },
+      wall_sprig_terra: { file: '', w: 1, h: 1, build: () => surfaces.sprigs([232, 188, 164]) },
+      wall_slats: { file: '', w: 1, h: 1, build: () => surfaces.slats() },
+      wall_subway: { file: '', w: 1, h: 1, build: () => surfaces.subway() },
+      wall_plaid_sage: { file: '', w: 1, h: 1, build: () => surfaces.plaid() },
       // O café do começo: tábua de carvalho e reboco creme, gastos (4 variações de desgaste, como os antigos).
       floor_oak_old: { file: 'cafe_superficies_neutras/tile_0.png', w: 1, h: 1, wear: true, variants: 4 },
       wall_plaster_old: { file: '', w: 1, h: 1, build: () => plaster([232, 220, 196], 11, 0.08), wear: true, variants: 4 },
+      floor_concrete_old: { file: '', w: 1, h: 1, build: (v) => surfaces.concrete(v), wear: true, variants: 4 },
     },
   },
   {
@@ -211,10 +214,10 @@ const SHEETS: Sheet[] = [
     columns: 8,
     auto: true,
     layout: {
-      wall_wainscot_sage: { file: '', w: 1, h: 1, build: () => walls.wainscot() },
+      wall_wainscot_sage: { file: '', w: 1, h: 1, build: () => walls.wainscot(), after: (p) => surfaces.softPanel(p, [232, 240, 222], 0.4) },
       wall_wainscot_cream: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 40, sat: 2.2, light: 0.3 } },
-      wall_wainscot_blue: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 205, sat: 1.5, light: 0.03 } },
-      wall_wainscot_terra: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 14, sat: 2, light: 0.02 } },
+      wall_wainscot_blue: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 205, sat: 1.5, light: 0.03 }, after: (p) => surfaces.softPanel(p, [236, 240, 240], 0.4) },
+      wall_wainscot_terra: { file: '', w: 1, h: 1, build: () => walls.wainscot(), recolor: { from: [62, 170], hue: 14, sat: 2, light: 0.02 }, after: (p) => surfaces.softPanel(p, [250, 232, 220], 0.45) },
       wall_wainscot_sage_old: { file: '', w: 1, h: 1, build: (v) => walls.wainscot(true, v), wear: true, variants: 4 },
       trim_crown: { file: '', w: 1, h: 1, build: () => walls.crown() },
       trim_crown_old: { file: '', w: 1, h: 1, build: (v) => walls.crown(true, v), wear: true, variants: 4 },
@@ -237,6 +240,7 @@ const SHEETS: Sheet[] = [
       trim_pillar: { file: '', w: 1, h: 3, build: () => walls.pillar() },
       trim_pillar_old: { file: '', w: 1, h: 3, build: () => walls.pillar(true), wear: true },
       trim_ivy: { file: '', w: 1, h: 2, build: () => walls.ivy() },
+      trim_baseboard: { file: '', w: 1, h: 1, build: () => walls.baseboard() },
     },
   },
   {
@@ -2298,6 +2302,7 @@ function load(p: Piece, variant = 0): PNG {
   }
   if (p.rows) png = pickRows(png, p.rows);
   if (p.recolor) recolor(png, p.recolor);
+  if (p.after) png = p.after(png);
   if (p.wear) wear(png, 7 + variant * 101);
   if (p.over) {
     const o = PNG.sync.read(readFileSync(`${SRC}/${p.over.file}`));
@@ -2313,12 +2318,9 @@ function load(p: Piece, variant = 0): PNG {
   return png;
 }
 
-/** O reboco creme, que dá a textura dos papéis de parede. */
-const creamWall = (): PNG => plaster([240, 228, 204], 11);
-
 /**
  * Reboco (parede lisa) desenhado no código: a cor de base com uma textura bem leve de manchas e pontinhos, que emenda
- * nos quatro lados (o ruído é de uma grade que dá a volta). As cores das paredes lisas saem daqui (decisão 244).
+ * nos quatro lados (o ruído é de uma grade que dá a volta). Hoje só a parede gasta do começo sai daqui; as novas são de art/cafe-surfaces.ts.
  */
 function plaster([r, g, b]: [number, number, number], seed: number, blotch = 0.025): PNG {
   const out = blank(TS, TS);

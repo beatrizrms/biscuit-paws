@@ -3,6 +3,7 @@
 // As formas vêm do núcleo (src/core/ambience.ts); aqui só se desenha. Fica acima do piso e abaixo dos objetos.
 import Phaser from 'phaser';
 import { drawnFoot, type Ambience, type AmbienceConfig, type DrawnFoot } from '../core/ambience';
+import type { WallShadows } from '../core/wallShadow';
 import { hexToRgb, rgbToHex } from '../core/time';
 import { content } from './content';
 import { ensureShadowTexture, FLOOR_FX_DEPTH, placeShadow, SHADOW_TEXTURE, type GroundShadow } from './groundShadow';
@@ -11,16 +12,23 @@ import { fixedScreenRect } from './screen';
 const VIGNETTE_TEXTURE = 'ambience-vignette';
 /** Abaixo da cor do dia/noite (150 000): a vinheta escurece junto com a noite. */
 const VIGNETTE_DEPTH = 149_000;
+/** Acima do papel de parede e do lambri (1), embaixo dos acabamentos (1.1) e do que está pendurado (1.5). */
+const WALL_SHADOW_DEPTH = 1.05;
+/** Pixels da sombra por pixel do mundo: os mesmos da arte de 64 px. */
+const WALL_SHADOW_SCALE = 2;
 /** Camadas da luz da janela (de fora para dentro): mais camadas = borda mais macia. */
 const WINDOW_STEPS = 4;
 
 export class AmbienceLayer {
   private statics: Phaser.GameObjects.GameObject[] = [];
   private windowGfx: Phaser.GameObjects.Graphics | null = null;
+  private wallShadow: { image: Phaser.GameObjects.Image; key: string; shape: string } | null = null;
   private actorShadows: Phaser.GameObjects.Image[] = [];
   private vignette: Phaser.GameObjects.Image;
   /** Base desenhada de cada peça (medida na arte uma vez): onde a sombra encosta. */
   private feet = new Map<string, DrawnFoot | null>();
+  /** Vãos fechados de cada quadro que joga sombra na parede (medidos uma vez). */
+  private holes = new Map<string, HTMLCanvasElement | null>();
   /** Pixels de cada folha (lidos uma vez), para medir as bases. */
   private pixels = new Map<string, { data: Uint8ClampedArray; width: number } | null>();
 
@@ -104,6 +112,105 @@ export class AmbienceLayer {
   }
 
   /**
+   * Sombra na parede: a silhueta do que está pendurado ou encostado nela, deslocada, e a faixa embaixo da moldura do
+   * teto. Uma imagem só, pintada fora da tela: onde duas silhuetas se cruzam, não escurece em dobro.
+   */
+  setWallShadows(w: WallShadows | null): void {
+    const shape = w ? JSON.stringify(w) : '';
+    if (shape === (this.wallShadow?.shape ?? '')) return;
+    this.clearWallShadow();
+    if (!w || w.walls.length === 0) return;
+    const cfg = this.cfg.wallShadow;
+    const ts = content.catalog.tileSize;
+    const k = WALL_SHADOW_SCALE;
+    const x0 = Math.min(...w.walls.map((c) => c.x)), y0 = Math.min(...w.walls.map((c) => c.y));
+    const width = (Math.max(...w.walls.map((c) => c.x)) + ts - x0) * k, height = (Math.max(...w.walls.map((c) => c.y)) + ts - y0) * k;
+    const shadow = document.createElement('canvas');
+    shadow.width = width;
+    shadow.height = height;
+    const ctx = shadow.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    for (const s of w.shapes) {
+      const frame = this.scene.textures.exists(s.sheet) ? this.scene.textures.get(s.sheet).get(s.frame) : null;
+      if (!frame) continue;
+      ctx.save();
+      ctx.translate((s.x - x0 + (s.flipX ? ts : 0)) * k, (s.y - y0) * k);
+      if (s.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, ts * k, ts * k);
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = cfg.color;
+    ctx.fillRect(0, 0, width, height);
+    // Peça vazada (o cartaz com moldura): a sombra não aparece por dentro dela.
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const s of w.shapes) {
+      const holes = this.holesOf(s.sheet, s.frame);
+      if (!holes) continue;
+      ctx.save();
+      ctx.translate((s.x - s.shift[0] - x0 + (s.flipX ? ts : 0)) * k, (s.y - s.shift[1] - y0) * k);
+      if (s.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(holes, 0, 0, ts * k, ts * k);
+      ctx.restore();
+    }
+
+    const key = `ambience-wall-shadow-${Phaser.Math.RND.uuid()}`;
+    const texture = this.scene.textures.createCanvas(key, width, height)!;
+    const out = texture.getContext();
+    out.beginPath();
+    for (const c of w.walls) out.rect((c.x - x0) * k, (c.y - y0) * k, ts * k, ts * k);
+    out.clip();
+    out.globalAlpha = cfg.alpha;
+    out.drawImage(shadow, 0, 0);
+    out.globalAlpha = cfg.crown.alpha;
+    out.fillStyle = cfg.color;
+    for (const c of w.crowns) out.fillRect((c.x - x0) * k, (c.y - y0) * k, ts * k, c.h * k);
+    texture.refresh();
+    const image = this.scene.add.image(x0, y0, key).setOrigin(0).setScale(1 / k).setDepth(WALL_SHADOW_DEPTH);
+    this.wallShadow = { image, key, shape };
+  }
+
+  /** Os vãos fechados de um quadro (transparente que não chega à borda), pintados. null = não tem. */
+  private holesOf(sheet: string, index: number): HTMLCanvasElement | null {
+    const id = `${sheet}:${index}`;
+    if (this.holes.has(id)) return this.holes.get(id)!;
+    const texture = this.scene.textures.exists(sheet) ? this.scene.textures.get(sheet) : null;
+    const px = texture && this.sheetPixels(sheet, texture);
+    let out: HTMLCanvasElement | null = null;
+    if (texture && px) {
+      const { cutX, cutY, cutWidth: w, cutHeight: h } = texture.get(index);
+      const empty = (x: number, y: number) => (px.data[((cutY + y) * px.width + cutX + x) * 4 + 3] ?? 0) < 40;
+      const outside = new Uint8Array(w * h);
+      const todo: number[] = [];
+      const visit = (x: number, y: number) => {
+        if (x < 0 || y < 0 || x >= w || y >= h || outside[y * w + x] || !empty(x, y)) return;
+        outside[y * w + x] = 1;
+        todo.push(x, y);
+      };
+      for (let x = 0; x < w; x++) { visit(x, 0); visit(x, h - 1); }
+      for (let y = 0; y < h; y++) { visit(0, y); visit(w - 1, y); }
+      while (todo.length) {
+        const y = todo.pop()!, x = todo.pop()!;
+        visit(x + 1, y); visit(x - 1, y); visit(x, y + 1); visit(x, y - 1);
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (outside[y * w + x] || !empty(x, y)) continue;
+        if (!out) { out = document.createElement('canvas'); out.width = w; out.height = h; }
+        out.getContext('2d')!.fillRect(x, y, 1, 1);
+      }
+    }
+    this.holes.set(id, out);
+    return out;
+  }
+
+  private clearWallShadow(): void {
+    if (!this.wallShadow) return;
+    this.wallShadow.image.destroy();
+    this.scene.textures.remove(this.wallShadow.key);
+    this.wallShadow = null;
+  }
+
+  /**
    * A cada quadro: sombras de quem anda (personagem, gatos, NPCs, clientes) e a luz das janelas pela hora
    * (`daylight`: 1 de dia, 0 à noite).
    */
@@ -156,6 +263,7 @@ export class AmbienceLayer {
 
   destroy(): void {
     this.statics.forEach((o) => o.destroy());
+    this.clearWallShadow();
     this.actorShadows.forEach((o) => o.destroy());
     this.windowGfx?.destroy();
     this.vignette.destroy();

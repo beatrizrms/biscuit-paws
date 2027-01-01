@@ -39,6 +39,16 @@ describe('paredes do salão (decisão 328)', () => {
     }
   });
 
+  it('a parede sem lambri tem rodapé; com lambri, não precisa (ele já tem o dele)', () => {
+    const state = newGameState(500, HOME, 10 * 60);
+    state.construction.repaired = ['inside'];
+    Object.assign(state.finishes, content.construction.repairs.inside.finishes);
+    const row = content.map.layers.walls.findIndex((line) => line[5] === 'R');
+    Object.assign(state.construction.cells, { [`5,${row}`]: 'finish.wallpaper_mint', [`5,${row - 1}`]: 'finish.wallpaper_mint', [`6,${row}`]: 'finish.wainscot_blue' });
+    const map = new GameSession(content, state).mapData(HOME);
+    expect(map.trims!.filter((t) => t.tile === 'trim_baseboard').map((t) => t.at)).toEqual([[5, row]]);
+  });
+
   it('os acabamentos são só desenho: não mudam onde dá para andar', () => {
     const map = hall(true);
     const { catalog } = content;

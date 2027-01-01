@@ -1999,4 +1999,19 @@ Decisão:
 
 - Os 12 papéis antigos (listras, menta, bolinhas, raminhos, ripado, tijolinho, azulejo metrô e xadrez) e o lambri envernizado destoavam das paredes da decisão 328: miúdos, com muito contraste ou com emenda aparente.
 - **Agora:** motivos maiores e calmos, nas cores dos móveis, sobre a mesma textura das pinturas lisas. O envernizado tem os mesmos painéis dos outros lambris, em madeira cor de mel.
-- São desenhados no código (`scripts/art/cafe-wallpapers.ts`), sem gerar arte. IDs, nomes e preços não mudaram. As paredes gastas do começo também não.
+- Eram desenhados no código, sem gerar arte; a decisão 394 trocou esses desenhos. IDs, nomes e preços não mudaram. As paredes gastas do começo também não.
+- **Rodapé sempre:** onde ela tira o lambri e põe papel de parede, a parede ganha o mesmo rodapé de madeira (`trim_baseboard`, ligado à superfície por `baseboard` no mapa). O lambri já tem o dele.
+
+## 394. Paredes e pisos do salão em tons pastel, e o café começa com um piso só (01/01/2027)
+
+- Os papéis desenhados no código (393) tinham tons demais e não pareciam pixel art ao lado do resto. Agora 14 desenhos vêm do PixelLab (84 gerações), com os do código como molde, em `assets/_pixellab/papeis_parede`.
+- `scripts/art/cafe-surfaces.ts` transforma cada um em tile de 64 px: poucas cores chapadas, a emenda acertada e as variações de cor por código. As bolinhas são desenhadas ali. Carvalho, nogueira, taco, terracota, azulejo menta e os xadrezes só clarearam.
+- Lambris sálvia, azul, terracota e envernizado mais claros; o creme ficou igual. Tudo mais pastel. IDs e preços não mudaram; "Xadrez preto e creme" virou "Xadrez cinza e creme".
+- **Piso do começo:** cimento queimado gasto no salão e no balcão (`floor_concrete_old`), e a reforma do Tião devolve o mesmo cimento, novo, nos dois. Quem já reformou continua com o piso que tem.
+- Os tiles de chão são vistos retos de cima e os de parede retos de frente; o 3/4 vem do que tem altura e das sombras.
+
+## 395. Sombra na parede (01/01/2027)
+
+- Nos interiores (café, mercado e clínica), o que está pendurado ou encostado na parede joga uma sombra curta para a direita e para baixo (a luz da arte vem de cima, à esquerda). A moldura do teto sombreia a faixa logo embaixo.
+- `src/core/wallShadow.ts` diz onde vai cada silhueta; `AmbienceLayer` pinta todas numa imagem só, sem escurecer em dobro onde se cruzam. Cor, força e distância em `data/daynight.json`: `ambience.wallShadow`.
+- Só vale na parede vista de frente: a divisória, as laterais e a sebe do quintal ficam de fora. Peça vazada (os cartazes da clínica) não mostra a sombra por dentro.

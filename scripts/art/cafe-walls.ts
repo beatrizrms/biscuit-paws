@@ -76,6 +76,14 @@ export function wainscot(old = false, v = 0): PNG {
   return aged(soften(out), old, v, [2, 4, 6, 3][v % 4]!, true);
 }
 
+/** Só o rodapé do lambri (o resto fica vazio e mostra a parede): para a parede sem lambri. */
+export function baseboard(): PNG {
+  const src = wainscot();
+  const out = blank(TS, TS);
+  for (let y = 47; y < TS; y++) for (let x = 0; x < TS; x++) copy(src, x, y, out, x, y);
+  return out;
+}
+
 /** Moldura do teto (só as linhas de cima; o resto do tile fica vazio e mostra o papel de parede). */
 export function crown(old = false, v = 0): PNG {
   const src = read('final_parede_256x192.png');
