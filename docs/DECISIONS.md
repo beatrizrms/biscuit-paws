@@ -1941,3 +1941,8 @@ Decisão:
 - **Pescaria:** a margem de lá tem os telhados da vila, a sebe e árvores, na estação. **Montar a feira:** o gramado do jardim (decisão 352), na cor da estação.
 - **Esconderijos com a arte atual:** a caixa, a lixeira e o arbusto antigos (32 px ampliados, de 5 a 8 cores) deram lugar aos tiles do catálogo, na estação e com a neve deles (`hideoutTiles`). Na fuga, `peekTiles` e `peekFrames` dizem o desenho com o gato espiando.
 - **Gerado (4 imagens, edição das nossas peças):** os olhos do gato na lixeira, com a tampa levantada, e no arbusto em cada estação (`chase/hide_peek.png`). Só os olhos, porque o gato que foge muda de cor. O resto é arte que já existia.
+
+## 382. Faxina sem tarefa em destaque (01/01/2027)
+
+- Na meta "Uma boa faxina", as teias, a varrida e o balde ficam no mesmo nível (`together`, como em "Mesa e cadeira"). A ordem não importa, e o destaque na primeira fazia parecer que varrer era parte de tirar as teias.
+- O título da meta no subconsciente fica em negrito, como as palavras-chave, para separar do que é tarefa.

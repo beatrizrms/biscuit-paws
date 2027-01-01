@@ -1202,7 +1202,8 @@ html.pad-mode .catalog.backpack .bp-slot.selected { box-shadow: none; background
 .hud-goals h4 { margin: 5px 0 2px; font-size: var(--t1); letter-spacing: 0; text-transform: lowercase; color: var(--c-ink3); }
 .hud-goals .g-card { padding: 3px 5px 4px; background: var(--c-white); border: 1px solid var(--c-cafe-pale); border-radius: 6px; }
 .hud-goals .g-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
-.hud-goals .g-head h3 { margin: 0; font-size: var(--t1); color: var(--ink2); }
+/* Título em negrito como as palavras-chave (.g-word): a Monogram não tem negrito, a letra é desenhada meio px ao lado. */
+.hud-goals .g-head h3 { margin: 0; font-size: var(--t1); color: var(--ink); text-shadow: 0.5px 0 0 currentColor; }
 .hud-goals .g-sum { flex: none; font-size: var(--t1); color: var(--grey2); }
 .hud-goals .g-now { display: flex; align-items: center; gap: 3px; margin-top: 3px; font-size: var(--t1); font-weight: bold; color: var(--ink); }
 .hud-goals .g-detail { margin: 1px 0 0 15px; font-size: var(--t1); line-height: 1; color: var(--grey2); }

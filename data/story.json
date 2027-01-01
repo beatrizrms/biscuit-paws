@@ -73,6 +73,7 @@
       ],
       "goal": {
         "title": "Uma boa faxina",
+        "together": true,
         "steps": [
           {
             "text": "Tire as teias dos cantos",
