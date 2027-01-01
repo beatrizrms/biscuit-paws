@@ -487,11 +487,11 @@
     {
       "id": "npc.fernanda",
       "name": "Fernanda",
-      "sheet": "assets/characters/npcs/v64/npc_fernanda.png",
+      "sheet": "assets/characters/npcs/v64/npc_fernanda_v2.png",
       "portrait": "assets/characters/npcs/v64/npc_fernanda_portrait.png",
       "frameWidth": 112,
       "frameHeight": 128,
-      "columns": 5,
+      "columns": 8,
       "fps": 8,
       "walk": {
         "down": 0,
@@ -500,6 +500,8 @@
         "up": 3
       },
       "extras": {},
+      "walkFrames": { "down": 8, "left": 8, "right": 8, "up": 8 },
+      "walkSeconds": 0.6,
       "resolution": 2
     },
     {
