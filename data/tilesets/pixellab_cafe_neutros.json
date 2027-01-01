@@ -184,6 +184,13 @@
    "w_tiles": 1,
    "h_tiles": 1,
    "variants": 4
+  },
+  "floor_concrete_old": {
+   "col": 4,
+   "row": 4,
+   "w_tiles": 1,
+   "h_tiles": 1,
+   "variants": 4
   }
  }
 }

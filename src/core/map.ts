@@ -225,6 +225,8 @@ export interface SurfaceDef {
   name: string;
   legend: string;
   kind: SurfaceKind;
+  /** Lambri: o rodapé desenhado por cima quando a célula fica com papel de parede (o lambri já tem o dele). */
+  baseboard?: string;
 }
 
 /** Uma célula de 32 x 32 pronta para desenhar. */
@@ -381,6 +383,7 @@ export function validateMap(map: MapData, catalog: TileCatalog): string[] {
     ids.add(t.id);
     if (!catalog.tiles[t.tile]) err(`acabamento "${t.id}": tile inexistente "${t.tile}"`);
   }
+  for (const s of map.surfaces ?? []) if (s.baseboard && !catalog.tiles[s.baseboard]) err(`superfície "${s.id}": rodapé inexistente "${s.baseboard}"`);
   for (const [old, renewed] of Object.entries(map.renewed ?? {})) {
     const [a, b] = [catalog.tiles[old], catalog.tiles[renewed]];
     if (!a || !b) err(`renewed: tile inexistente em "${old}" -> "${renewed}"`);

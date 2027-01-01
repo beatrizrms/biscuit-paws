@@ -152,7 +152,7 @@
     },
     {
       "id": "finish.floor_check_black",
-      "name": "Xadrez preto e creme",
+      "name": "Xadrez cinza e creme",
       "tile": "floor_check_black",
       "kind": "floor",
       "price": 70
@@ -333,8 +333,8 @@
         "finishes": {
           "surface.wallpaper": "finish.wall_plaster_cream",
           "surface.wainscot": "finish.wainscot_sage",
-          "surface.hall_floor": "finish.floor_oak",
-          "surface.counter_floor": "finish.wood_parquet"
+          "surface.hall_floor": "finish.floor_concrete",
+          "surface.counter_floor": "finish.floor_concrete"
         },
         "site": {
           "at": [

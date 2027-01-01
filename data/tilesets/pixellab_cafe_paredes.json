@@ -163,6 +163,12 @@
    "row": 5,
    "w_tiles": 1,
    "h_tiles": 2
+  },
+  "trim_baseboard": {
+   "col": 6,
+   "row": 5,
+   "w_tiles": 1,
+   "h_tiles": 1
   }
  }
 }

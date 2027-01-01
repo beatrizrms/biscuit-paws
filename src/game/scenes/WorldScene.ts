@@ -52,6 +52,7 @@ import { pageWasReloaded } from '../../platform/navigation';
 import { t } from '../i18n';
 import { darkness, formatClock, tintAt } from '../../core/time';
 import { ambienceOf } from '../../core/ambience';
+import { wallShadowsOf } from '../../core/wallShadow';
 import { AmbienceLayer } from '../AmbienceLayer';
 import { SceneryLayer } from '../SceneryLayer';
 import { catShadow, personShadow } from '../groundShadow';
@@ -1222,7 +1223,8 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const indoorMap = content.maps[this.map.id]?.lighting === 'indoor';
     const glass = indoorMap ? this.map.sprites.filter((s) => s.obj && content.dayNight.ambience.windowTiles.includes(s.tile)) : [];
     this.dayNight.setWindowGlass(glass.map((s) => ({ x: s.col * ts, y: s.row * ts - (s.dy ?? 0), sheet: s.sheet, frame: s.frame })));
-    this.ambience?.setAmbience(ambienceOf(this.session.mapData(mapId), content.catalog, content.dayNight.ambience, content.maps[this.map.id]?.lighting === 'indoor'));
+    this.ambience?.setAmbience(ambienceOf(this.session.mapData(mapId), content.catalog, content.dayNight.ambience, indoorMap));
+    this.ambience?.setWallShadows(indoorMap ? wallShadowsOf(this.map, this.session.mapData(mapId), content.catalog, content.dayNight.ambience.wallShadow) : null);
 
     this.solidCollider?.destroy();
     this.solids?.destroy(true);

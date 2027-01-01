@@ -810,6 +810,7 @@
         "wall_plaid_sage": { "layer": "wall", "solid": true },
         "wall_plaster_old": { "layer": "wall", "solid": true },
         "floor_oak_old": { "variantWeights": [16, 4, 1, 1] },
+        "floor_concrete_old": { "variantWeights": [1, 1, 1, 1] },
         "wall_plaster_old": { "layer": "wall", "solid": true, "variantWeights": [14, 1, 1, 2] }
       }
     },

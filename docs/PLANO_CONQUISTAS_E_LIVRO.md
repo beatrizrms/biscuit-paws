@@ -105,6 +105,6 @@ Uma opção por item. Antes de gerar, cada tamanho é medido na tela do jogo, co
 ## Situação
 
 Tudo pronto, com a arte (decisões 396 e 397). Falta a Camila sentada e o som de virar a página.
-gerações espera o ok) e o som da página virando. Medidas na tela de 1280x720: a medalha ocupa 64x64 px, um pixel de
+Medidas na tela de 1280x720: a medalha ocupa 64x64 px, um pixel de
 arte por pixel da tela; cada página do livro ocupa 500x552 hoje e passa a 500x524, porque o gerador vai até 262.144 px
 de área.

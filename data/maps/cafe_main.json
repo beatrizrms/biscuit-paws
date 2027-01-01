@@ -9,8 +9,8 @@
   "legend": {
     "P": "wall_plaster_old",
     "R": "wall_wainscot_sage_old",
-    "X": "floor_wood_old",
-    "M": "floor_oak_old",
+    "X": "floor_concrete_old",
+    "M": "floor_concrete_old",
     "D": "trim_divider_old",
     "q": "ph_basement_wall",
     "w": "ph_basement_wall",
@@ -1025,7 +1025,8 @@
       "id": "surface.wainscot",
       "name": "Lambri",
       "legend": "R",
-      "kind": "wainscot"
+      "kind": "wainscot",
+      "baseboard": "trim_baseboard"
     },
     {
       "id": "surface.hall_floor",
@@ -1055,7 +1056,8 @@
       "id": "surface.back_room_wainscot",
       "name": "Rodapé do porão",
       "legend": "w",
-      "kind": "wainscot"
+      "kind": "wainscot",
+      "baseboard": "trim_baseboard"
     }
   ]
 }
