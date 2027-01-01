@@ -636,7 +636,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
       const spot = this.session.builderAt(map);
       if (working && spot) {
         this.spawnNpc(npcId, spot.at, spot.facing);
-        this.npcs.get(npcId)?.loop('martelando');
+        this.npcs.get(npcId)?.loopAt('martelando', spot.at, this.map.tileSize);
       } else if (!working) {
         // Fim do expediente: ele anda até a saída (a porta da rua, no café) e some lá, em vez de sumir no lugar.
         const npc = this.npcs.get(npcId);
@@ -1017,7 +1017,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
         this.roamers.set(n.npc, { sprite, roam: n.roam, home: { at: n.at, facing: n.facing ?? 'down' }, summoned: false });
         void this.roamLoop(n.npc, sprite);
       }
-      if (n.anim) this.npcs.get(n.npc)?.loop(n.anim); // o Tião martelando na obra
+      if (n.anim) this.npcs.get(n.npc)?.loopAt(n.anim, n.at, this.map.tileSize); // o Tião martelando na obra
       // A atendente do mercado: mexe à toa com pausas e, com ela no caixa, passa as compras.
       if (n.idle || n.busy) this.npcs.get(n.npc)?.attend(n.idle, n.busy, () => this.session.interactionAt(this.playerCells())?.id === n.busy?.interaction);
     }
@@ -1185,8 +1185,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     const npc = this.npcs.get(this.session.content.construction.npc);
     const spot = npc?.active && !this.moments.has('builder') && !this.scripts.isRunning() ? this.session.builderAt(this.map.id) : null;
     if (!npc || !spot || npc.heading) return;
-    const ts = this.map.tileSize;
-    npc.setPosition(spot.at[0] * ts + ts / 2, (spot.at[1] + 1) * ts - 4).updateDepth();
+    npc.loopAt('martelando', spot.at, this.map.tileSize);
   }
 
   private buildMap(mapId = this.session.location()): void {
@@ -4629,7 +4628,7 @@ export class WorldScene extends Phaser.Scene implements ScriptStage {
     if (!spot) return;
     const ts = this.map.tileSize;
     const npc = new NpcSprite(this, def, spot[0] * ts + ts / 2, (spot[1] + 1) * ts - 4, ts);
-    npc.loop('martelando');
+    npc.loopAt('consertando', spot, ts);
     this.repairNpcs.set(uid, npc);
   }
 

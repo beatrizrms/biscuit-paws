@@ -94,6 +94,8 @@ export interface NpcDef {
   extras: Record<string, number[]>;
   /** Quadros por segundo das animações extras (padrão 3). */
   extrasFps?: number;
+  /** Quanto o NPC sai do centro do quadrado (px do mapa) numa animação extra: o Tião recua para as ferramentas no chão não passarem da parede. */
+  extrasShift?: Record<string, number>;
   /** Sentado (clientes na mesa): linha da folha para cada direção, `sitFrames` quadros cada (padrão 3). */
   sit?: Record<Facing, number>;
   sitFrames?: number;

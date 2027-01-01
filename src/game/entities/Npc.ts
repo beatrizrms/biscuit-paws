@@ -150,6 +150,12 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
     if (this.active) this.play(`${npcTexture(this.def.id)}-${anim}`, true);
   }
 
+  /** Repete a animação no quadrado dado, com o recuo dela (npcs.json: extrasShift). */
+  loopAt(anim: string, [c, r]: readonly [number, number], tileSize: number): void {
+    this.setPosition(c * tileSize + tileSize / 2 + (this.def.extrasShift?.[anim] ?? 0), (r + 1) * tileSize - 4).updateDepth();
+    this.loop(anim);
+  }
+
   /**
    * Parada no posto (a atendente no caixa): com `near()` verdadeiro, repete a animação de atender; senão, toca a
    * animação à toa uma vez e fica parada um tempo sorteado. Só visual (o sorteio não mexe em regra do jogo).

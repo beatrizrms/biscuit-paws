@@ -18,6 +18,16 @@ describe('caminhada dos NPCs', () => {
     }
   });
 
+  it('o Tião trabalha na obra numa cena só: começa e termina em pé, com o martelo, e usa todos os quadros', () => {
+    const tiao = all.find((n) => n.id === 'npc.builder')!;
+    const scene = tiao.extras.martelando!;
+    expect(scene.at(-1)).toBe(32); // em pé com o martelo: emenda com a volta seguinte
+    expect(new Set(scene).size).toBe(24);
+    // No conserto de equipamento, só martela: nenhum quadro da cena com o rolo.
+    expect(tiao.extras.consertando!.filter((f) => scene.includes(f))).toEqual([]);
+    expect(Math.min(...scene)).toBeGreaterThanOrEqual(4 * tiao.columns); // nunca um quadro da caminhada
+  });
+
   it('avisa quando os quadros não cabem na folha ou a duração é inválida', () => {
     expect(all.flatMap(validateNpcWalk)).toEqual([]);
     expect(validateNpcWalk({ ...redone, columns: 5 })).toHaveLength(4);

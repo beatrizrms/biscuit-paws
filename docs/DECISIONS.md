@@ -2049,3 +2049,11 @@ Decisão:
 - **Como:** a frente sai do desenho atual (o rosto original, sem redesenhar, numa cabeça menor); o PixelLab gira e anima; os passos de frente e as poses sentadas seguem o esqueleto da protagonista. NPC não tem caminhada na diagonal.
 - **Folha nova** `npc_customer_04_v2.png` (8 colunas), pronta em `assets/_pixellab/personagens/npcs_proporcao/pronto` e copiada por `npm run npcs`. O ID não mudou.
 - **Caminhada com mais quadros** (`data/npcs.json`): `walkFrames` diz quantos em cada direção (padrão 4) e `walkSeconds` a duração de um ciclo, igual em todas. A dela dura 0,6 s, medida pela passada, para o pé escorregar pouco na velocidade dos NPCs.
+
+## 400. O Tião na proporção da protagonista, com uma cena de obra contínua (01/01/2027)
+
+- Segundo NPC refeito (decisão 399). A frente tem retoques à mão da Beatriz. Folha nova `npc_builder_v2.png` (144x128, 8 colunas); o ID não mudou. O retrato das conversas continua o de antes.
+- **Cena da obra** (`extras.martelando`): martela, abaixa, troca o martelo pelo rolo, pinta, abaixa e troca de volta. São 24 quadros e 18,5 s, em duas voltas com números diferentes de marteladas e passadas, para não ficar repetitivo.
+- **Conserto de equipamento** (`extras.consertando`): só o martelo, sem rolo; pintar o fogão não faz sentido.
+- **Recuo** (`extrasShift`): trabalhando, ele fica 8 px para trás do centro do quadrado, para as ferramentas no chão não passarem por cima da parede.
+- Sem aceno por enquanto: `acenar` e `segurando` são ele parado de frente.
