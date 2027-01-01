@@ -5,10 +5,13 @@ import Phaser from 'phaser';
 import { fishingOutcome, rollFish, startReel, stepReel, type FishDef, type FishingParams, type ReelState } from '../../core/fishing';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
+import { seasonalTile } from '../../core/calendar';
+import { frameOf } from '../../core/tiles';
 import { content, uiText } from '../content';
 import { Player } from '../entities/Player';
 import { services } from '../services';
 import { GAME_HEIGHT, GAME_WIDTH } from '../screen';
+import { addTileImage } from '../tileArt';
 import { ART_SCALE, CHASE, ensurePlaceholders, FISHING, loadSheets } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { byInput } from '../touch';
@@ -18,6 +21,9 @@ export const FISHING_SCENE = 'MiniGame.fishing';
 
 /** Linha d'água (y lógico) e de onde a jogadora pesca (a ponta do cais). */
 const WATER_TOP = 168;
+/** A margem de lá: o fundo da praça e as árvores (tile, x). Longe do cais e da barra de puxar. */
+const FAR_SKY = 'yard_fundo_ceu_telhados';
+const FAR_TREES: [string, number][] = [['prop_arvore_media', 176], ['prop_arvore_fina', 262], ['prop_arvore_media_b', 392], ['prop_arvore_fina', 474], ['prop_arvore_media_c', 560]];
 /** Os pés em cima do deck, perto da ponta (cais do PixelLab: tábuas nas linhas 22 a 70 da arte, postes até a 100). */
 const PLAYER_AT = { x: 104, y: 152 };
 /** Canto do cais (meia escala): a frente do deck (linha 70) encosta na linha da água e os postes entram nela. */
@@ -69,8 +75,8 @@ export class FishingScene extends MiniGameScene {
     this.fish = null;
     this.reel = null;
 
-    // Céu, água animada (64 px desenhados na metade = um tile de 32) e o cais com a jogadora na ponta.
-    this.cameras.main.setBackgroundColor('#a9d4ea');
+    // O outro lado da água, a água animada (64 px desenhados na metade = um tile de 32) e o cais com a jogadora na ponta.
+    this.drawFarBank();
     if (!this.anims.exists('mg.fishing.water')) {
       this.anims.create({ key: 'mg.fishing.water', frames: this.anims.generateFrameNumbers(FISHING.water.key, { start: 0, end: 3 }), frameRate: 3, repeat: -1 });
     }
@@ -78,6 +84,9 @@ export class FishingScene extends MiniGameScene {
     for (let y = WATER_TOP; y < GAME_HEIGHT; y += tile) {
       for (let x = 0; x < GAME_WIDTH; x += tile) this.add.sprite(x, y, FISHING.water.key, 0).setOrigin(0).setScale(ART_SCALE).play({ key: 'mg.fishing.water', startFrame: Math.floor(x / tile + y / tile) % 4 });
     }
+    // A beira: a terra da margem e a sombra dela na água.
+    this.add.rectangle(0, WATER_TOP - 2, GAME_WIDTH, 3, 0x7a5c48).setOrigin(0).setDepth(5);
+    this.add.rectangle(0, WATER_TOP + 1, GAME_WIDTH, 6, 0x2c2850, 0.22).setOrigin(0).setDepth(5);
     this.add.image(PIER_AT.x, PIER_AT.y, FISHING.pier.key, 0).setOrigin(0).setScale(ART_SCALE).setDepth(10);
     this.player = new Player(this, PLAYER_AT.x, PLAYER_AT.y);
     this.player.face('right');
@@ -92,6 +101,27 @@ export class FishingScene extends MiniGameScene {
 
     // Lançar: E/Espaço lança no ponto padrão; clique na água, onde clicou. Fisgar também é E/clique.
     this.controls.onAction((world) => this.onAction(world));
+  }
+
+  /** A margem de lá, na estação do mundo: o céu com os telhados da vila e a sebe, como no fundo da praça, e árvores. */
+  private drawFarBank(): void {
+    const { catalog, seasons } = content;
+    const { season } = this.launch;
+    const ts = catalog.tileSize;
+    const draw = (name: string, x: number, bottom: number, depth: number) => {
+      const t = catalog.tiles[name];
+      if (!t) return;
+      for (let dy = 0; dy < t.h; dy++) for (let dx = 0; dx < t.w; dx++) addTileImage(this, x + dx * ts, bottom - (t.h - dy) * ts, t.sheet, frameOf(catalog, t, dx, dy)).setDepth(depth);
+    };
+    const inSeason = (tile: string) => seasonalTile(seasons.maps['map.praca']!, season, seasons.base, tile, (n) => !!catalog.tiles[n]) ?? tile;
+    const sky = seasons.tileVariants?.tiles[FAR_SKY]?.day?.[season] ?? FAR_SKY;
+    const def = catalog.tiles[sky]!;
+    // O céu acima dos telhados continua na cor do alto do desenho.
+    const top = this.textures.getPixel(4, 0, def.sheet, frameOf(catalog, def));
+    this.cameras.main.setBackgroundColor(top ? top.rgba : '#a9d4ea');
+    for (let x = 0; x < GAME_WIDTH; x += def.w * ts) draw(sky, x, WATER_TOP - ts, 1);
+    for (let x = 0; x < GAME_WIDTH; x += ts) draw(inSeason('parque_sebe_topo'), x, WATER_TOP, 2);
+    for (const [tile, x] of FAR_TREES) draw(inSeason(tile), x, WATER_TOP, 3);
   }
 
   protected startGame(): void {

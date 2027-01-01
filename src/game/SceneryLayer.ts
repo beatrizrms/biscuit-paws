@@ -56,7 +56,12 @@ export class SceneryLayer {
   private region: Region = { c: 0, r: 0, cols: 0, rows: 0 };
   private tileSize = 32;
 
-  constructor(private scene: Phaser.Scene) {}
+  /** `tag`: separa as imagens geradas de quem usa ao mesmo tempo (o mundo fica parado atrás dos mini games). */
+  constructor(private scene: Phaser.Scene, private tag = '') {}
+
+  private key(name: string, mapId = ''): string {
+    return name + this.tag + mapId;
+  }
 
   /**
    * Refaz com o mapa. `restored`: o cômodo está reformado? (acabamento só de um cômodo). Devolve que peças do piso ele
@@ -81,12 +86,12 @@ export class SceneryLayer {
     if (!this.paint(map, data, season, cfg)) return null;
     this.active = true;
     const [x0, y0] = [this.region.c * map.tileSize, this.region.r * map.tileSize];
-    this.things.push(this.scene.add.image(x0, y0, GROUND + map.id).setOrigin(0).setScale(1 / RES).setDepth(GROUND_DEPTH));
+    this.things.push(this.scene.add.image(x0, y0, this.key(GROUND, map.id)).setOrigin(0).setScale(1 / RES).setDepth(GROUND_DEPTH));
     // Um móvel posto em cima da planta: ela some até ele sair.
     const taken = new Set(map.sprites.filter((s) => s.obj && s.depth >= STANDING).map((s) => `${s.col},${s.row}`));
     const shown = this.plants.map((p) => !p.yields || !taken.has(`${Math.floor(p.x / map.tileSize)},${Math.floor((p.y - 1) / map.tileSize)}`));
     this.plants.forEach((p, i) => {
-      if (shown[i]) this.things.push(this.scene.add.image(Math.round(p.x * RES - p.w / 2) / RES, p.y - p.h / RES, PLANTS + map.id, i).setOrigin(0).setScale(1 / RES).setDepth(p.y));
+      if (shown[i]) this.things.push(this.scene.add.image(Math.round(p.x * RES - p.w / 2) / RES, p.y - p.h / RES, this.key(PLANTS, map.id), i).setOrigin(0).setScale(1 / RES).setDepth(p.y));
     });
     this.castShadows(map, cfg, this.plants.filter((_, i) => shown[i]));
     this.addGlow();
@@ -102,7 +107,7 @@ export class SceneryLayer {
 
   private paint(map: ResolvedMap, data: MapData, season: string, cfg: MapScenery): boolean {
     const { region } = this;
-    const [ground$, plants$] = [GROUND + map.id, PLANTS + map.id];
+    const [ground$, plants$] = [this.key(GROUND, map.id), this.key(PLANTS, map.id)];
     const floor = map.sprites.filter((s) => s.depth <= DEPTH.floorOverlay && this.inRegion(s));
     // As peças entram na chave só pelo lugar das que seguram plantas ou os anéis.
     const anchors = [...new Set([...cfg.plants, ...(cfg.beds?.list ?? []), ...(cfg.ground.rings ? [cfg.ground.rings] : [])].flatMap((p) => p.of ?? []))].map((id) => baseOf(data, content.catalog, id)?.join(',') ?? '-');
@@ -259,8 +264,8 @@ export class SceneryLayer {
     // Nada de sombra no céu e na sebe do fundo.
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, canvas.width, horizon - oy);
-    this.replaceTexture(SHADOWS, canvas);
-    this.shadows = this.scene.add.image(ox / RES, oy / RES, SHADOWS).setOrigin(0).setScale(1 / RES).setDepth(SUN_DEPTH);
+    this.replaceTexture(this.key(SHADOWS), canvas);
+    this.shadows = this.scene.add.image(ox / RES, oy / RES, this.key(SHADOWS)).setOrigin(0).setScale(1 / RES).setDepth(SUN_DEPTH);
     this.things.push(this.shadows);
   }
 
@@ -318,6 +323,17 @@ export class SceneryLayer {
       w.box.setPosition(s.x, a.y + a.h * 0.2).setAlpha(sun.alpha * on * s.alpha).setVisible(true);
     }
     for (; n < this.walkers.length; n++) this.walkers[n]!.box.setVisible(false);
+  }
+
+  /** Fim da cena: solta as imagens geradas (as do mundo ficam: ele volta ao mesmo mapa). */
+  destroy(): void {
+    this.active = false;
+    this.things.forEach((o) => o.destroy());
+    this.walkers.forEach((w) => w.box.destroy());
+    this.glow?.destroy();
+    [this.things, this.walkers, this.shadows, this.glow] = [[], [], null, null];
+    for (const key of [this.key(SHADOWS), ...[...this.painted.keys()].flatMap((id) => [this.key(GROUND, id), this.key(PLANTS, id)])]) if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    this.painted.clear();
   }
 
   // ---------- Água ----------

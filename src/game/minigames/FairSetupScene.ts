@@ -233,6 +233,46 @@ export class FairSetupScene extends MiniGameScene {
 
   // ---------- Desenho ----------
 
+  /** O gramado pintado (data/scenery.json: o do jardim), uma vez por estação. */
+  private lawnTexture(cols: number, rows: number): string | null {
+    const cfg = content.scenery.maps['map.cafe_main']?.ground.lawn;
+    const color = cfg?.color[this.launch.season];
+    const t = cfg && content.catalog.tiles[cfg.tile];
+    if (!cfg || !color || !t) return null;
+    const key = `fair-lawn:${this.launch.season}`;
+    if (this.textures.exists(key)) return key;
+    const f = this.textures.getFrame(t.sheet, frameOf(content.catalog, t));
+    const size = f?.cutWidth ?? 0;
+    const out = f && this.textures.createCanvas(key, cols * size, rows * size);
+    if (!out) return null;
+    const ctx = out.getContext();
+    const [w, h] = [t.w * size, t.h * size];
+    for (let y = 0; y < rows * size; y += h) for (let x = 0; x < cols * size; x += w) ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, x, y, w, h);
+    const image = ctx.getImageData(0, 0, out.width, out.height);
+    const px = image.data;
+    for (let c = 0; c < 3; c++) {
+      let sum = 0;
+      for (let i = c; i < px.length; i += 4) sum += px[i]!;
+      const mean = sum / (px.length / 4);
+      for (let i = c; i < px.length; i += 4) px[i] = color[c]! + (px[i]! - mean) * cfg.contrast;
+    }
+    // As pedras do portão, sem a grama antiga em volta delas.
+    const stone = content.catalog.tiles[content.fairSetup.board.gateFloor];
+    const s = stone && this.textures.getFrame(stone.sheet, frameOf(content.catalog, stone));
+    for (const [c, r] of s ? content.fairSetup.board.gate : []) {
+      ctx.drawImage(s!.source.image as CanvasImageSource, s!.cutX, s!.cutY, size, size, c * size, r * size, size, size);
+      const cell = ctx.getImageData(c * size, r * size, size, size).data;
+      for (let i = 0; i < cell.length; i += 4) {
+        if (cell[i + 1]! >= cell[i]!) continue; // verde: fica o gramado novo
+        const to = ((r * size + Math.floor(i / 4 / size)) * out.width + c * size + ((i / 4) % size)) * 4;
+        px.set(cell.subarray(i, i + 4), to);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    out.refresh();
+    return key;
+  }
+
   private redraw(): void {
     this.view.removeAll(true);
     const data = content.fairSetup;
@@ -240,9 +280,12 @@ export class FairSetupScene extends MiniGameScene {
     const { cols, rows } = data.board;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => (this.view.add(o), o);
     const { floor, gateFloor } = data.board;
-    // Gramado sorteado por célula, mas sempre igual (a conta não usa o rng: a tela não muda a cada redesenho).
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.tileImages(floor[(c * 7 + r * 13) % floor.length]!, BOARD.x + c * CELL, BOARD.y + (r + 1) * CELL).forEach(add);
-    for (const [c, r] of data.board.gate) this.tileImages(gateFloor, BOARD.x + c * CELL, BOARD.y + (r + 1) * CELL).forEach(add);
+    // O gramado do jardim, na cor da estação; sem a arte dele, um tile por célula, sempre igual (a conta não usa o rng:
+    // a tela não muda a cada redesenho).
+    const lawn = this.lawnTexture(cols, rows);
+    if (lawn) add(this.add.image(BOARD.x, BOARD.y, lawn).setOrigin(0).setDisplaySize(cols * CELL, rows * CELL));
+    else for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) this.tileImages(floor[(c * 7 + r * 13) % floor.length]!, BOARD.x + c * CELL, BOARD.y + (r + 1) * CELL).forEach(add);
+    if (!lawn) for (const [c, r] of data.board.gate) this.tileImages(gateFloor, BOARD.x + c * CELL, BOARD.y + (r + 1) * CELL).forEach(add);
     const [gc, gr] = data.board.gate[0]!;
     add(this.add.text(BOARD.x + (gc + data.board.gate.length / 2) * CELL, BOARD.y + (gr + 1) * CELL + 1, t.gate, textStyle(7, '#5c3428', true)).setOrigin(0.5, 0));
     for (const d of data.board.decor) {

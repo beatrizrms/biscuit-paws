@@ -2,33 +2,27 @@
   "schemaVersion": 1,
   "id": "map.minigame_chase",
   "tileSize": 32,
-  "size": {
-    "cols": 32,
-    "rows": 12
-  },
+  "size": { "cols": 32, "rows": 15 },
   "background": "#a9d4ea",
   "lighting": "outdoor",
-  "legend": {
-    "A": "street_calcada_a",
-    "B": "street_calcada_b",
-    "C": "street_meio_fio",
-    "D": "street_asfalto_a",
-    "E": "street_asfalto_b"
-  },
+  "legend": {"A":"street_calcada_a","B":"street_calcada_b","C":"street_meio_fio","D":"street_asfalto_a","E":"street_asfalto_b","a":"snow_street_calcada_a","b":"snow_street_calcada_b","c":"snow_street_meio_fio","d":"snow_street_asfalto_a","e":"snow_street_asfalto_b"},
   "layers": {
     "floor": [
-      "BAAAABAAAABAAAABAAAABAAAABAAAABA",
-      "ABAAAABAAAABAAAABAAAABAAAABAAAAB",
-      "AABAAAABAAAABAAAABAAAABAAAABAAAA",
-      "AAABAAAABAAAABAAAABAAAABAAAABAAA",
-      "AAAABAAAABAAAABAAAABAAAABAAAABAA",
-      "BAAAABAAAABAAAABAAAABAAAABAAAABA",
-      "ABAAAABAAAABAAAABAAAABAAAABAAAAB",
-      "AABAAAABAAAABAAAABAAAABAAAABAAAA",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "ABAABABAABABAABABAABABAABABAABBA",
+      "BABABAABABBABABAABABAABBABABAABA",
+      "ABABAABABAABABAABABAABABAABBAABA",
+      "AABABBABABAABABAABBABABAABABABAB",
       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
-      "EDDEDDEDDEDDEDDEDDEDDEDDEDDEDDED",
-      "DDEDDEDDEDDEDDEDDEDDEDDEDDEDDEDD",
-      "DEDDEDDEDDEDDEDDEDDEDDEDDEDDEDDE"
+      "DDEDEDDEDEDDEDEDDEDEDDEDEDDEDEED",
+      "EDDEDEDDEDEDDEDEDDEDEDDEDEEDDDED"
     ],
     "walls": [
       "................................",
@@ -42,119 +36,46 @@
       "................................",
       "................................",
       "................................",
+      "................................",
+      "................................",
+      "................................",
       "................................"
+    ],
+    "overlay": [
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "abaababaababaababaababaababaabba",
+      "bababaababbababaababaabbababaaba",
+      "ababaababaababaababaababaabbaaba",
+      "aababbababaababaabbababaabababab",
+      "cccccccccccccccccccccccccccccccc",
+      "ddededdededdededdededdededdedeed",
+      "eddededdededdededdededdedeeddded"
     ]
   },
   "objects": [
-    {
-      "id": "obj.chase_lamp_1",
-      "tile": "prop_poste",
-      "at": [
-        9,
-        4
-      ]
-    },
-    {
-      "id": "obj.chase_lamp_2",
-      "tile": "prop_poste",
-      "at": [
-        22,
-        4
-      ]
-    },
-    {
-      "id": "obj.chase_bench_1",
-      "tile": "prop_banco",
-      "at": [
-        3,
-        4
-      ]
-    },
-    {
-      "id": "obj.chase_bench_2",
-      "tile": "prop_banco",
-      "at": [
-        27,
-        4
-      ]
-    },
-    {
-      "id": "obj.chase_tree_1",
-      "tile": "prop_arvore",
-      "at": [
-        3,
-        1
-      ]
-    },
-    {
-      "id": "obj.chase_tree_2",
-      "tile": "prop_arvore",
-      "at": [
-        27,
-        1
-      ]
-    },
-    {
-      "id": "obj.chase_planter_1",
-      "tile": "prop_vaso_planta",
-      "at": [
-        2,
-        3
-      ]
-    },
-    {
-      "id": "obj.chase_planter_2",
-      "tile": "prop_vaso_planta",
-      "at": [
-        5,
-        3
-      ]
-    },
-    {
-      "id": "obj.chase_planter_3",
-      "tile": "prop_vaso_planta",
-      "at": [
-        26,
-        3
-      ]
-    },
-    {
-      "id": "obj.chase_planter_4",
-      "tile": "prop_vaso_planta",
-      "at": [
-        29,
-        3
-      ]
-    },
-    {
-      "id": "obj.chase_crate_1",
-      "tile": "prop_caixote_macas",
-      "at": [
-        29,
-        5
-      ]
-    },
-    {
-      "id": "obj.chase_crate_2",
-      "tile": "prop_caixote_laranjas",
-      "at": [
-        30,
-        5
-      ]
-    },
-    {
-      "id": "obj.chase_bin",
-      "tile": "prop_lixeira",
-      "at": [
-        5,
-        5
-      ]
-    }
+    {"id":"obj.facade_house_a","tile":"facade_casa_a","at":[0,0],"overlay":"snow_facade_casa_a"},
+    {"id":"obj.facade_furniture","tile":"facade_loja_moveis","at":[4,0],"overlay":"snow_facade_loja_moveis"},
+    {"id":"obj.facade_house_b","tile":"facade_casa_b","at":[10,0],"overlay":"snow_facade_casa_b"},
+    {"id":"obj.facade_alley","tile":"facade_beco","at":[14,0],"overlay":"snow_facade_beco"},
+    {"id":"obj.facade_house_c","tile":"facade_casa_c","at":[18,0],"overlay":"snow_facade_casa_c"},
+    {"id":"obj.facade_vet","tile":"facade_veterinaria","at":[22,0],"overlay":"snow_facade_veterinaria"},
+    {"id":"obj.facade_praca","tile":"facade_praca","at":[28,0],"overlay":"snow_facade_praca"},
+    {"id":"obj.chase_lamp_1","tile":"prop_poste","at":[2,8],"overlay":"snow_prop_poste"},
+    {"id":"obj.chase_lamp_2","tile":"prop_poste","at":[10,8],"overlay":"snow_prop_poste"},
+    {"id":"obj.chase_lamp_3","tile":"prop_poste","at":[20,8],"overlay":"snow_prop_poste"},
+    {"id":"obj.chase_lamp_4","tile":"prop_poste","at":[28,8],"overlay":"snow_prop_poste"},
+    {"id":"obj.chase_bench_1","tile":"prop_banco","at":[5,7],"overlay":"snow_prop_banco","nudge":[16,0]},
+    {"id":"obj.chase_mailbox","tile":"prop_caixa_correio","at":[0,7],"overlay":"snow_prop_caixa_correio"},
+    {"id":"obj.chase_tree_1","tile":"prop_arvore_rua_copada","at":[10,2]},
+    {"id":"obj.chase_plant_1","tile":"decor_planta_alta_b","at":[24,6],"nudge":[0,16]},
+    {"id":"obj.chase_christmas_tree","tile":"prop_abeto_natal","at":[21,6],"overlay":"snow_prop_abeto_natal","nudge":[0,16]}
   ],
-  "spawn": {
-    "player": [
-      3,
-      7
-    ]
-  }
+  "spawn": { "player": [3, 10] }
 }

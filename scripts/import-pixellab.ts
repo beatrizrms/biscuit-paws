@@ -2872,6 +2872,16 @@ const ICON_SKIP = new Set(['casinha_gato', 'cama_ao_sol', 'mato', 'porta_fechada
   console.log(`${dir}: 3 esconderijos`);
 }
 
+// ---------- O gato espiando da lixeira e do arbusto (mini game da fuga), 64 px ----------
+// Quadros (data/minigames.json: chase.peekFrames): lixeira, arbusto no inverno, na primavera e no verão, no outono.
+{
+  const out = new PNG({ width: 256, height: 64 });
+  ['trash', 'bush_winter', 'bush_summer', 'bush_autumn'].forEach((n, i) => PNG.bitblt(readPng(`${SRC}/minigames/hide/peek_${n}.png`), out, 0, 0, 64, 64, i * 64, 0));
+  mkdirSync('public/assets/minigames/chase', { recursive: true });
+  writeFileSync('public/assets/minigames/chase/hide_peek.png', PNG.sync.write(out));
+  console.log('public/assets/minigames/chase/hide_peek.png: o gato espiando');
+}
+
 // ---------- Folha caindo (clima de vento) e bolinha de patê (remédio escondido), 64 px, recortadas no contorno ----------
 // WeatherLayer usa a folha (o jogo pinta com as cores de data/seasons.json: weatherFx.wind.colors); PillScene, o patê.
 {

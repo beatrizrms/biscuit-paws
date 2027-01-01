@@ -3,15 +3,21 @@
 // A interface (instruções, cronômetro, pausa, resultado) é HTML por cima do canvas, com a mesma moldura dos menus,
 // para não depender do zoom da câmera (decisão 052) e ficar nítida em qualquer escala.
 import Phaser from 'phaser';
+import { mapInSeason, seasonalTile } from '../../core/calendar';
+import { resolveMap, type ResolvedMap } from '../../core/map';
 import { Countdown, makeResult, type MiniGameParams, type MiniGameResult, type Outcome } from '../../core/minigame';
 import { createRng, type Rng } from '../../core/rng';
-import { frameOf } from '../../core/tiles';
+import { rgbToHex, tintAt } from '../../core/time';
+import { frameOf, type TileDef } from '../../core/tiles';
 import { content, uiText } from '../content';
 import { GAME_HEIGHT, GAME_WIDTH, setupCamera } from '../screen';
-import { addTileImage } from '../tileArt';
+import { addMapSprite, addTileImage, tileScale } from '../tileArt';
+import type { GroundShadow } from '../groundShadow';
+import { SceneryLayer } from '../SceneryLayer';
 import { iconHtml } from '../ui/ShopPanel';
 import { isDebugOn } from '../debug';
 import { startPerfMeter } from './perfMeter';
+import { ART_SCALE, type SheetSpec } from './assets';
 import { MiniGameControls } from './controls';
 import { byInput, keyless, touch } from '../touch';
 import { pad } from '../gamepad';
@@ -34,6 +40,10 @@ type Phase = 'intro' | 'playing' | 'paused' | 'result';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** Mini games na rua: a luz das 8h30, por cima do cenário e abaixo dos balões, setas e barras. */
+const OUTDOOR_TIME = 8.5 * 60;
+const OUTDOOR_LIGHT_DEPTH = 90_000;
+
 export abstract class MiniGameScene extends Phaser.Scene {
   protected launch!: MiniGameLaunch;
   protected controls!: MiniGameControls;
@@ -42,6 +52,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
   protected phase: Phase = 'intro';
   /** Jogo de mouse (mirar, arrastar, desenhar): no controle de videogame, o analógico move um cursor. */
   protected usesPointer = false;
+  /** O acabamento do mapa ao ar livre (drawOutdoorMap). */
+  protected scenery: SceneryLayer | null = null;
   private layer: HTMLElement | null = null;
   private hud: HTMLElement | null = null;
   private result: MiniGameResult | null = null;
@@ -135,6 +147,62 @@ export abstract class MiniGameScene extends Phaser.Scene {
         img.setScale(img.scaleX * k);
       }
     }
+  }
+
+  /** O tile de um esconderijo na estação do mundo (def.hideoutTiles / peekTiles). */
+  protected hideoutTile(name: string | undefined): TileDef | undefined {
+    const { catalog, seasons } = content;
+    const cfg = seasons.maps[this.def.map ?? ''];
+    const tile = name && cfg ? (seasonalTile(cfg, this.launch.season, seasons.base, name, (n) => !!catalog.tiles[n]) ?? name) : name;
+    return tile ? catalog.tiles[tile] : undefined;
+  }
+
+  /** Um esconderijo no pé da célula: o tile do tipo (com a neve dele no inverno) ou, sem tile, a folha antiga. */
+  protected addHideout(kind: string, at: readonly [number, number], sheet: SheetSpec): Phaser.GameObjects.Sprite {
+    const { catalog, seasons } = content;
+    const ts = catalog.tileSize;
+    const [x, bottom] = [at[0] * ts + ts / 2, (at[1] + 1) * ts];
+    const tile = this.hideoutTile(this.def.hideoutTiles?.[kind]);
+    if (!tile) return this.add.sprite(x, bottom, sheet.key, 0).setOrigin(0.5, 1).setScale(ART_SCALE).setDepth(bottom);
+    const frame = frameOf(catalog, tile);
+    const sprite = this.add.sprite(x, bottom, tile.sheet, frame).setOrigin(0.5, 1).setScale(tileScale(tile.sheet)).setDepth(bottom);
+    const snow = this.launch.season === seasons.base ? catalog.tiles[`snow_${tile.name}`] : undefined;
+    if (snow) {
+      // A neve acompanha a peça quando ela balança, e cai quando o gato espia (outro desenho).
+      const cap = this.add.image(x, bottom, snow.sheet, frameOf(catalog, snow)).setOrigin(0.5, 1).setScale(tileScale(snow.sheet)).setDepth(bottom + 0.1);
+      const event = Phaser.Scenes.Events.POST_UPDATE;
+      const follow = () => cap.setX(sprite.x).setTint(sprite.tintTopLeft).setVisible(sprite.texture.key === tile.sheet && Number(sprite.frame.name) === frame);
+      this.events.on(event, follow);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(event, follow));
+    }
+    return sprite;
+  }
+
+  /**
+   * Mapa ao ar livre (rua, praça) na estação do mundo, com o acabamento dele: chão pintado, plantas e sombras do sol
+   * (data/scenery.json). `actors`: as sombras de quem está em pé na cena, a cada quadro; as de quem não tem outra
+   * (os esconderijos, os pedestres) saem só do sol.
+   */
+  protected drawOutdoorMap(mapId: string, actors: () => GroundShadow[]): ResolvedMap {
+    const raw = content.maps[mapId]!;
+    const data = mapInSeason(content.seasons, raw, this.launch.season, (t) => !!content.catalog.tiles[t]);
+    const map = resolveMap(data, content.catalog);
+    this.cameras.main.setBackgroundColor(map.background ?? '#a9d4ea');
+    const scenery = new SceneryLayer(this, ':minigame');
+    const painted = scenery.setMap(map, data, this.launch.season, () => true);
+    for (const s of map.sprites) if (!painted?.(s)) addMapSprite(this, s, map.tileSize);
+    // A mesma cor do dia no mundo, sempre de manhã: sem ela, a neve estoura de branco.
+    const light = rgbToHex(tintAt(OUTDOOR_TIME, content.dayNight, this.launch.season, false));
+    this.add.rectangle(0, 0, map.cols * map.tileSize, map.rows * map.tileSize, light).setOrigin(0).setDepth(OUTDOOR_LIGHT_DEPTH).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    const event = Phaser.Scenes.Events.POST_UPDATE;
+    const follow = () => scenery.update(actors(), 1, 'sun');
+    this.events.on(event, follow);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(event, follow);
+      scenery.destroy();
+    });
+    this.scenery = scenery;
+    return map;
   }
 
   /** Definição do jogo em data/minigames.json. */

@@ -114,8 +114,11 @@ export interface MiniGameDef {
   /** Caça ao filhote: os esconderijos possíveis, os tipos com arte, a dica de calor e o pedaço da arena na tela. */
   hideouts?: Hideout[];
   hideoutKinds?: string[];
-  /** Caça ao filhote: tipo de esconderijo desenhado com um tile do catálogo (a arte nova), no lugar da folha do pacote. */
+  /** Fuga e caça ao filhote: tipo de esconderijo desenhado com um tile do catálogo, no lugar da folha antiga. */
   hideoutTiles?: Record<string, string>;
+  /** Fuga: o gato espiando de dentro: um tile do catálogo, ou o quadro da folha hide_peek por estação (default: as outras). */
+  peekTiles?: Record<string, string>;
+  peekFrames?: Record<string, Record<string, number>>;
   heat?: HeatLevel[];
   heatRange?: number;
   /** Escovação: os emaranhados e as zonas do corpo (pixels do sprite de lado) e quanto o gato é ampliado. */

@@ -1931,3 +1931,13 @@ Decisão:
 - **Sombra nos closes (remédio e varinha):** só um filete colado no contorno das patas e do rabo (`addContactShadow`). Qualquer mancha que passe do contorno, ampliada, faz parecer que ele flutua.
 - **Varinha:** o gato passou de 48 para uns 115 px de altura, e o pompom dobrou. Ele não fica do tamanho do remédio porque não sobraria espaço para correr. A área de jogo, a velocidade dele e a distância do bote acompanham o tamanho. O fundo é o mesmo piso, visto de cima, com o tapete inteiro.
 - **Fantasia:** fica como está.
+
+## 381. Mini games ao ar livre com o cenário do jogo (31/12/2026)
+
+- **Pedido:** arrumar o cenário dos mini games em lugares externos (caça ao filhote, gato em fuga, entrega...). Eles usavam uma calçada vazia, com peças soltas, de antes das fachadas e do acabamento da rua (decisões 330 e 350).
+- **Rua dos mini games** (`map.minigame_chase`, agora 32 x 15): as fachadas da rua (casas, móveis, beco, clínica e praça), quatro linhas de calçada, meio-fio e asfalto. Postes no meio-fio, banco, correio e árvore encostados nas casas, canteiros e neve como na rua. O café e o mercado ficam de fora: a fachada do café muda com a reforma.
+- **Mesmo acabamento do mundo:** `MiniGameScene.drawOutdoorMap` usa o `SceneryLayer` (chão pintado, plantas, sombra do sol, também a de quem anda) na fuga, no filhote, na entrega e na confiança (praça). As imagens geradas têm nome próprio (`tag`), para não apagar as do mundo parado atrás, e saem com a cena. A luz é sempre a das 8h30.
+- **Lugares novos:** esconderijos encostados nas casas ou ao lado dos postes; a primeira bicicleta anda no asfalto; o cliente espera no portão da praça. O esconderijo "carro" saiu dos sorteios: tinha um tile, do tamanho do gato. A lixeira de enfeite também: parecia esconderijo.
+- **Pescaria:** a margem de lá tem os telhados da vila, a sebe e árvores, na estação. **Montar a feira:** o gramado do jardim (decisão 352), na cor da estação.
+- **Esconderijos com a arte atual:** a caixa, a lixeira e o arbusto antigos (32 px ampliados, de 5 a 8 cores) deram lugar aos tiles do catálogo, na estação e com a neve deles (`hideoutTiles`). Na fuga, `peekTiles` e `peekFrames` dizem o desenho com o gato espiando.
+- **Gerado (4 imagens, edição das nossas peças):** os olhos do gato na lixeira, com a tampa levantada, e no arbusto em cada estação (`chase/hide_peek.png`). Só os olhos, porque o gato que foge muda de cor. O resto é arte que já existia.

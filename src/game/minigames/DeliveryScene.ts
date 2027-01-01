@@ -2,7 +2,6 @@
 // bicicletas vão e voltam em rotas simples; esbarrar para a personagem por stunMs e estraga o pedido. O pedido
 // (café, ração, bolo) também perde qualidade com o tempo. A regra mora em src/core/delivery.ts.
 import Phaser from 'phaser';
-import { mapInSeason } from '../../core/calendar';
 import {
   bumpQuality,
   decayQuality,
@@ -14,7 +13,7 @@ import {
   type DeliveryParams,
   type ObstacleRoute,
 } from '../../core/delivery';
-import { resolveMap, solidRects, type ResolvedMap } from '../../core/map';
+import { solidRects, type ResolvedMap } from '../../core/map';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, serviceArt, uiText } from '../content';
@@ -22,7 +21,7 @@ import { NpcSprite, npcTexture } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { iconFrameHalf } from '../icons';
 import { services } from '../services';
-import { addMapSprite } from '../tileArt';
+import { addGroundShadow, personShadow } from '../groundShadow';
 import { ART_SCALE, CHASE, DELIVERY, ensurePlaceholders, loadSheets } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
@@ -83,13 +82,10 @@ export class DeliveryScene extends MiniGameScene {
     this.obstacles = [];
 
     // A arena e a colisão são as da fuga (mesmo mapa, mesma estação do mundo).
-    const raw = content.maps[def.map!]!;
-    this.map = resolveMap(mapInSeason(content.seasons, raw, this.launch.season, (t) => !!content.catalog.tiles[t]), content.catalog);
+    this.map = this.drawOutdoorMap(def.map!, () => this.standing().map(personShadow));
     const ts = this.map.tileSize;
     const width = this.map.cols * ts;
     const height = this.map.rows * ts;
-    this.cameras.main.setBackgroundColor(this.map.background ?? '#a9d4ea');
-    for (const s of this.map.sprites) addMapSprite(this, s, ts);
     this.physics.world.setBounds(0, 0, width, height);
     const solids = this.physics.add.staticGroup();
     for (const r of solidRects(this.map.solid)) solids.add(this.add.zone(r.col * ts + (r.w * ts) / 2, r.row * ts + (r.h * ts) / 2, r.w * ts, r.h * ts));
@@ -119,6 +115,7 @@ export class DeliveryScene extends MiniGameScene {
       this.obstacles.push({ route, sprite, offsetMs: this.rng.int(0, 8000) });
     }
     this.placeObstacles();
+    for (const s of this.standing()) addGroundShadow(this, s, personShadow, true);
 
     this.cameras.main.setBounds(0, 0, width, height).startFollow(this.player, true);
     this.arrow = this.add.image(0, 0, CHASE.arrow.key, 0).setScale(ART_SCALE).setDepth(1e6).setVisible(false);
@@ -156,6 +153,11 @@ export class DeliveryScene extends MiniGameScene {
   protected finish(...args: Parameters<MiniGameScene['finish']>): void {
     this.arrow?.setVisible(false);
     super.finish(...args);
+  }
+
+  /** Quem está em pé na rua: ela, o cliente, os pedestres e as bicicletas. */
+  private standing(): Phaser.GameObjects.Sprite[] {
+    return [this.player, ...(this.customer ? [this.customer] : []), ...this.obstacles.map((o) => o.sprite)];
   }
 
   // ---------- Obstáculos ----------

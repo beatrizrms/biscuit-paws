@@ -26,6 +26,8 @@ export const CHASE = {
   hideTrash: { key: 'mg.chase.hide_trash', file: `${DIR}/chase/anim_hide_trash.png`, frameWidth: 64, frameHeight: 64, placeholder: 0x7d8a8c },
   hideBush: { key: 'mg.chase.hide_bush', file: `${DIR}/chase/anim_hide_bush.png`, frameWidth: 64, frameHeight: 64, placeholder: 0x5f9a5a },
   hideCar: { key: 'mg.chase.hide_car', file: `${DIR}/chase/anim_hide_car.png`, frameWidth: 64, frameHeight: 64, placeholder: 0xd07070 },
+  /** O gato espiando da lixeira e do arbusto (PixelLab; quadros em data/minigames.json: peekFrames). */
+  peek: { key: 'mg.chase.peek', file: `${DIR}/chase/hide_peek.png`, frameWidth: 64, frameHeight: 64, placeholder: 0x5f9a5a },
   dust: { key: 'mg.chase.dust', file: `${DIR}/chase/anim_dust.png`, frameWidth: 32, frameHeight: 32, placeholder: 0xe8dcc8 },
   arrow: { key: 'mg.chase.arrow', file: `${DIR}/chase/ui_arrow.png`, frameWidth: 24, frameHeight: 24, placeholder: 0xd97890 },
   /** Quadro 0: "!" (o gato te notou); quadro 1: "?". */

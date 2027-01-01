@@ -4,8 +4,6 @@
 // A regra (tensão, humor, sustos, confiança) mora em src/core/trust.ts; aqui só se desenha.
 import { plural } from '../../core/plural';
 import Phaser from 'phaser';
-import { mapInSeason } from '../../core/calendar';
-import { resolveMap } from '../../core/map';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { crowded, FULL_TRUST, newTrust, stepTrust, trustOutcome, useTreat, type CatMood, type TrustParams, type TrustState } from '../../core/trust';
@@ -15,7 +13,6 @@ import { catAnim, CatSprite, catScale, catTexture, playStartle, playStartleOut }
 import { Player } from '../entities/Player';
 import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
 import { services } from '../services';
-import { addMapSprite } from '../tileArt';
 import { ART_SCALE, CHASE, ensurePlaceholders, loadSheets, TRUST } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
@@ -73,11 +70,8 @@ export class TrustScene extends MiniGameScene {
     this.heartAt = 0;
     this.ended = false;
 
-    const raw = content.maps[def.map!]!;
-    const map = resolveMap(mapInSeason(content.seasons, raw, this.launch.season, (t) => !!content.catalog.tiles[t]), content.catalog);
+    const map = this.drawOutdoorMap(def.map!, () => [personShadow(this.player), catShadow(this.cat)]);
     const ts = map.tileSize;
-    this.cameras.main.setBackgroundColor(map.background ?? '#a9d4ea');
-    for (const s of map.sprites) addMapSprite(this, s, ts);
     const [vc, vr, vw, vh] = def.view ?? [0, 0, map.cols, map.rows];
     this.cameras.main.centerOn((vc + vw / 2) * ts, (vr + vh / 2) * ts);
 
@@ -94,12 +88,14 @@ export class TrustScene extends MiniGameScene {
     this.player = new Player(this, this.catX - this.s.distance, feet + 2);
     (this.player.body as Phaser.Physics.Arcade.Body).enable = false;
     this.player.face('right');
+    this.player.updateDepth(); // em pé, na frente do chão pintado
     addGroundShadow(this, this.player, personShadow, true);
     addGroundShadow(this, this.cat, catShadow, true);
     // De perto: a câmera chega mais (def.zoom) e centra entre ela e o gato, um pouco acima dos pés (os dois inteiros).
     if (def.zoom && def.zoom !== 1) {
       const cam = this.cameras.main;
       cam.setZoom(cam.zoom * def.zoom).centerOn(this.catX - this.s.distance / 2, feet - 24);
+      this.scenery?.refit();
     }
 
     this.bar = this.add.graphics().setDepth(1e5);

@@ -3,12 +3,11 @@
 // perto) ou depois de um tempo. Regras puras (para onde ir, resultado) em src/core/chase.ts; números nos dados.
 import Phaser from 'phaser';
 import { between, bounceHeading, chaseOutcome, fleeHeading, type ChaseParams, type Vec } from '../../core/chase';
-import { mapInSeason } from '../../core/calendar';
-import { resolveMap, solidRects, type Cell, type ResolvedMap } from '../../core/map';
+import { solidRects, type Cell, type ResolvedMap } from '../../core/map';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
+import { frameOf } from '../../core/tiles';
 import { content, uiText } from '../content';
-import { addMapSprite } from '../tileArt';
 import { Player } from '../entities/Player';
 import { catScale, catTexture, catWalkKey, CatSprite } from '../entities/Cat';
 import { addGroundShadow, catShadow, personShadow } from '../groundShadow';
@@ -23,6 +22,9 @@ interface Spot {
   sprite: Phaser.GameObjects.Sprite;
   /** O gato está dentro. */
   occupied: boolean;
+  kind: string;
+  /** O desenho dele parado (folha e quadro). */
+  still: { sheet: string; frame: string };
 }
 
 /** Distância (px) em que dá para espiar um esconderijo. */
@@ -69,14 +71,10 @@ export class ChaseScene extends MiniGameScene {
     this.noticed = false;
 
     // A arena é um mapa de dados (data/maps/minigame_chase.json), na estação do mundo.
-    const raw = content.maps[this.def.map!]!;
-    const exists = (t: string) => !!content.catalog.tiles[t];
-    this.map = resolveMap(mapInSeason(content.seasons, raw, this.launch.season, exists), content.catalog);
+    this.map = this.drawOutdoorMap(this.def.map!, () => [personShadow(this.player), catShadow(this.cat), ...this.spots.map((s) => personShadow(s.sprite))]);
     const ts = this.map.tileSize;
     const width = this.map.cols * ts;
     const height = this.map.rows * ts;
-    this.cameras.main.setBackgroundColor(this.map.background ?? '#a9d4ea');
-    for (const s of this.map.sprites) addMapSprite(this, s, ts);
     this.physics.world.setBounds(0, 0, width, height);
     const solids = this.physics.add.staticGroup();
     for (const r of solidRects(this.map.solid)) {
@@ -106,10 +104,8 @@ export class ChaseScene extends MiniGameScene {
     const pool = [...(def.spots ?? [])];
     for (let i = 0; i < this.p.hidingSpots && pool.length > 0; i++) {
       const pick = pool.splice(this.rng.int(0, pool.length - 1), 1)[0]!;
-      const sheet = HIDE_SHEETS[pick.kind] ?? CHASE.hideBox;
-      const bottom = (pick.at[1] + 1) * ts;
-      const sprite = this.add.sprite(pick.at[0] * ts + ts / 2, bottom, sheet.key, 0).setOrigin(0.5, 1).setScale(ART_SCALE).setDepth(bottom);
-      this.spots.push({ at: pick.at, sprite, occupied: false });
+      const sprite = this.addHideout(pick.kind, pick.at, HIDE_SHEETS[pick.kind] ?? CHASE.hideBox);
+      this.spots.push({ at: pick.at, sprite, occupied: false, kind: pick.kind, still: { sheet: sprite.texture.key, frame: sprite.frame.name } });
     }
 
     // Câmera segue a jogadora dentro da arena; a seta aponta o gato quando ele sai da tela.
@@ -196,7 +192,12 @@ export class ChaseScene extends MiniGameScene {
     this.targetSpot = null;
     this.hiddenIn = s;
     s.occupied = true;
-    s.sprite.setFrame(1); // orelhas aparecendo
+    // O gato espia lá de dentro.
+    const peek = this.hideoutTile(this.def.peekTiles?.[s.kind]);
+    const frames = this.def.peekFrames?.[s.kind];
+    if (peek) s.sprite.setTexture(peek.sheet, frameOf(content.catalog, peek));
+    else if (frames) s.sprite.setTexture(CHASE.peek.key, frames[this.launch.season] ?? frames.default);
+    else s.sprite.setFrame(1);
     this.hiddenUntil = this.elapsed + between(this.rng, this.p.hideMs);
     this.cat.setVelocity(0, 0).setVisible(false);
     (this.cat.body as Phaser.Physics.Arcade.Body).enable = false;
@@ -208,7 +209,7 @@ export class ChaseScene extends MiniGameScene {
     if (!s) return;
     this.hiddenIn = null;
     s.occupied = false;
-    s.sprite.setFrame(0);
+    s.sprite.setTexture(s.still.sheet, s.still.frame);
     this.cat.setPosition(s.sprite.x, s.sprite.y + 6).setVisible(true);
     (this.cat.body as Phaser.Physics.Arcade.Body).enable = true;
     (this.cat.body as Phaser.Physics.Arcade.Body).reset(this.cat.x, this.cat.y);

@@ -5,16 +5,13 @@ import { GAME_WIDTH } from '../screen';
 import { plural } from '../../core/plural';
 import Phaser from 'phaser';
 import { heatLevel, huntOutcome, search, setupHunt, type HuntState, type KittenHuntParams } from '../../core/kittenHunt';
-import { mapInSeason } from '../../core/calendar';
-import { resolveMap } from '../../core/map';
 import type { MiniGameResult } from '../../core/minigame';
 import { paramsOf } from '../../core/minigame';
 import { content, uiText } from '../content';
 import { CatSprite, catScale, catTexture } from '../entities/Cat';
 import { services } from '../services';
-import { frameOf } from '../../core/tiles';
-import { addMapSprite, tileScale } from '../tileArt';
-import { ART_SCALE, CHASE, ensurePlaceholders, HUNT_SHEETS, KITTEN_HUNT, loadCatVariants, loadSheets } from './assets';
+import { personShadow } from '../groundShadow';
+import { CHASE, ensurePlaceholders, HUNT_SHEETS, KITTEN_HUNT, loadCatVariants, loadSheets } from './assets';
 import { MiniGameScene } from './MiniGameScene';
 import { FONT } from '../fonts';
 
@@ -59,24 +56,15 @@ export class KittenHuntScene extends MiniGameScene {
     this.ending = false;
 
     // A arena é a rua da fuga (mesma estação do mundo), mostrada só no pedaço `view` (tela fixa, sem rolar).
-    const raw = content.maps[def.map!]!;
-    const map = resolveMap(mapInSeason(content.seasons, raw, this.launch.season, (t) => !!content.catalog.tiles[t]), content.catalog);
+    const map = this.drawOutdoorMap(def.map!, () => this.views.map((v) => personShadow(v.sprite)));
     const ts = map.tileSize;
-    this.cameras.main.setBackgroundColor(map.background ?? '#a9d4ea');
-    for (const s of map.sprites) addMapSprite(this, s, ts);
     const [vc, vr, vw, vh] = def.view ?? [0, 0, map.cols, map.rows];
     this.cameras.main.centerOn((vc + vw / 2) * ts, (vr + vh / 2) * ts);
 
     // Esconderijos: os da partida, ordenados da esquerda para a direita (as setas andam nessa ordem).
     const spots = [...this.state.spots].sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
     for (const h of spots) {
-      const bottom = (h.at[1] + 1) * ts;
-      // Com um tile do catálogo para o tipo (def.hideoutTiles: a arte nova), ele; senão, a folha do pacote.
-      const tile = content.catalog.tiles[def.hideoutTiles?.[h.kind] ?? ''];
-      const sheet = HUNT_SHEETS[h.kind] ?? CHASE.hideBox;
-      const sprite = (tile ? this.add.sprite(h.at[0] * ts + ts / 2, bottom, tile.sheet, frameOf(content.catalog, tile)).setScale(tileScale(tile.sheet)) : this.add.sprite(h.at[0] * ts + ts / 2, bottom, sheet.key, 0).setScale(ART_SCALE))
-        .setOrigin(0.5, 1)
-        .setDepth(bottom);
+      const sprite = this.addHideout(h.kind, h.at, HUNT_SHEETS[h.kind] ?? CHASE.hideBox);
       sprite.setInteractive({ useHandCursor: true });
       sprite.on('pointerover', () => this.select(this.views.findIndex((v) => v.id === h.id)));
       this.views.push({ id: h.id, sprite });

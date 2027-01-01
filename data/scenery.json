@@ -81,6 +81,48 @@
         { "tile": "prop_planta_hortensia", "of": "obj.facade_praca", "dx": 56, "dy": 7, "flip": true }
       ]
     },
+    "map.minigame_chase": {
+      "seed": 37,
+      "top": 8,
+      "ground": {"kinds":{"street_":0,"snow_street_":0},"stoneContrast":1,"grassContrast":1,"stoneTint":[1.02,1,0.96],"rim":[1,1,1],"grass":{"shade":[1,1,1],"light":[1,1,1]},"seasons":{"winter":{}}},
+      "beds": {
+        "soil": {"default":[96,66,48],"winter":[240,245,251]},
+        "edge": {"default":[176,148,124],"winter":[196,184,176]},
+        "list": [
+          {"of":"obj.facade_house_a","from":-60,"to":-3,"depth":10},
+          {"of":"obj.facade_furniture","from":-91,"to":30,"depth":10},
+          {"of":"obj.facade_house_b","from":-10,"to":58,"depth":10},
+          {"of":"obj.facade_house_c","from":-56,"to":4,"depth":10},
+          {"of":"obj.facade_vet","from":-88,"to":0,"depth":10},
+          {"of":"obj.facade_vet","from":46,"to":92,"depth":10}
+        ]
+      },
+      "plants": [
+        {"tile":"prop_planta_hortensia","of":"obj.facade_house_a","dx":-30,"dy":7},
+        {"tile":"prop_planta_margarida","of":"obj.facade_house_a","dx":-7,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_grama_media","of":"obj.facade_house_a","dx":-55,"dy":8},
+        {"tile":"prop_planta_lavanda","of":"obj.facade_furniture","dx":-82,"dy":8},
+        {"tile":"prop_planta_arbusto_redondo","of":"obj.facade_furniture","dx":-60,"dy":7},
+        {"tile":"prop_planta_flor_rosa","of":"obj.facade_furniture","dx":-38,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_grama_espiga","of":"obj.facade_furniture","dx":-18,"dy":7},
+        {"tile":"prop_planta_arbusto_florido","of":"obj.facade_furniture","dx":2,"dy":7,"flip":true},
+        {"tile":"prop_planta_trevo","of":"obj.facade_furniture","dx":22,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_samambaia","of":"obj.facade_house_b","dx":0,"dy":8},
+        {"tile":"prop_planta_flor_amarela","of":"obj.facade_house_b","dx":22,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_folha_larga","of":"obj.facade_house_b","dx":44,"dy":8},
+        {"tile":"prop_planta_azaleia","of":"obj.facade_house_c","dx":-28,"dy":7},
+        {"tile":"prop_planta_grama_longa","of":"obj.facade_house_c","dx":-2,"dy":8},
+        {"tile":"prop_planta_roseira","of":"obj.facade_vet","dx":-58,"dy":7},
+        {"tile":"prop_planta_lavanda","of":"obj.facade_vet","dx":-22,"dy":8},
+        {"tile":"prop_planta_margarida","of":"obj.facade_vet","dx":-4,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_arbusto_redondo","of":"obj.facade_vet","dx":58,"dy":7,"flip":true},
+        {"tile":"prop_planta_flor_rosa","of":"obj.facade_vet","dx":80,"dy":8,"notIn":["winter"]},
+        {"tile":"prop_planta_flores_mistas","of":"obj.facade_praca","dx":-58,"dy":6},
+        {"tile":"prop_planta_samambaia","of":"obj.facade_praca","dx":-34,"dy":5},
+        {"tile":"prop_planta_lavanda","of":"obj.facade_praca","dx":38,"dy":5},
+        {"tile":"prop_planta_hortensia","of":"obj.facade_praca","dx":56,"dy":7,"flip":true}
+      ]
+    },
     "map.cafe_main": {
       "seed": 34,
       "room": "room.backyard",
