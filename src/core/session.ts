@@ -618,16 +618,23 @@ export class GameSession {
 
   /**
    * Save gravado no meio de uma cena da história: o marco fica feito assim que a cena começa, mas o que ela dá (a
-   * chave da padaria, na visita da corretora) só vem ao longo dela. Carregado, a cena do último marco que nunca
-   * terminou (sem seen.<id>) toca de novo. Só a do último: a interrompida é sempre a mais recente.
+   * chave da padaria, a louça da Gabi) só vem ao longo dela. Carregado, a cena que nunca terminou (sem seen.<id>) toca
+   * de novo: a do último marco, as dos marcos de hoje (outro marco pode ter fechado junto: com a mesa e a cadeira já
+   * montadas, o das cadeiras fecha durante a visita da Gabi) e, de qualquer dia, a que dá um item. As outras, antigas,
+   * ficam de fora: um save velho não tem a marca de cenas que mudaram depois.
    */
   private replayInterruptedScene(): void {
-    const lastId = this.state.story.completed[this.state.story.completed.length - 1];
-    const beat = lastId ? this.content.story.beats.find((b) => b.id === lastId) : undefined;
-    for (const e of beat?.effects ?? []) {
-      if ('script' in e && !this.state.flags[seenFlag(e.script)]) this.bus.emit('script.requested', { scriptId: e.script });
-      else if ('cutscene' in e && !this.state.flags[seenFlag(e.cutscene)]) this.bus.emit('cutscene.requested', { cutsceneId: e.cutscene });
-    }
+    const { completed, completedOn } = this.state.story;
+    completed.forEach((id, i) => {
+      const beat = this.content.story.beats.find((b) => b.id === id);
+      const recent = i === completed.length - 1 || completedOn[id] === this.state.day;
+      for (const e of beat?.effects ?? []) {
+        if ('script' in e && !this.state.flags[seenFlag(e.script)]) {
+          const gives = this.content.scripts[e.script]?.steps.some((s) => 'giveItem' in s);
+          if (recent || gives) this.bus.emit('script.requested', { scriptId: e.script });
+        } else if (recent && 'cutscene' in e && !this.state.flags[seenFlag(e.cutscene)]) this.bus.emit('cutscene.requested', { cutsceneId: e.cutscene });
+      }
+    });
   }
 
   // ---------- Barra de itens ----------

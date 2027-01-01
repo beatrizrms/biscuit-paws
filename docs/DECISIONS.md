@@ -1953,3 +1953,8 @@ Decisão:
 - **Market do celular:** o direcional anda entre os cartões nas quatro direções; o A põe um no pedido e o X tira. No controle, o A também pede mais um do item que ela já tem (pôr no café fica pela mochila); no mouse e no toque, nada muda.
 - **Mercado e caixa:** uma coluna só, então os lados continuam mudando a quantidade, e o X também tira.
 - A dica "A põe · X tira" aparece nas lojas só com o controle em uso, e está no Como jogar.
+
+## 384. A cena interrompida volta, mesmo que outro marco tenha fechado junto (01/01/2027)
+
+- **O que aconteceu:** a página recarregou durante a visita da Gabi, e a cena e a louça se perderam. Ao carregar, só a cena do último marco tocava de novo; com a mesa e a cadeira já montadas, o marco das cadeiras fecha durante a visita e vira o último.
+- **Agora:** tocam de novo as cenas sem `seen.<id>` do último marco, dos marcos do dia e, de qualquer dia, as que dão um item (a chave da padaria, a louça da Gabi). Assim o save de quem já perdeu a visita também se recupera ao carregar. Cenas antigas que não dão nada ficam de fora: saves velhos não têm a marca de cenas que mudaram depois.

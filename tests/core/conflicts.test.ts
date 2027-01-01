@@ -228,6 +228,30 @@ describe('feira com o dia marcado na ideia', () => {
 });
 
 describe('save gravado no meio de uma cena', () => {
+  it('a visita da Gabi interrompida toca de novo, mesmo com o marco das cadeiras já feito (e dias depois)', () => {
+    const order = content.story.beats.map((b) => b.id);
+    const load = (day: number, seen: boolean) => {
+      const state = newGameState(50);
+      state.day = day;
+      state.story.completed = order.slice(0, order.indexOf('story.chairs') + 1);
+      for (const id of state.story.completed) {
+        state.story.completedOn[id] = 5;
+        for (const e of content.story.beats.find((b) => b.id === id)!.effects ?? []) {
+          if ('script' in e && (seen || e.script !== 'scr.gabi_visit')) state.flags['seen.' + e.script] = true;
+          if ('cutscene' in e) state.flags['seen.' + e.cutscene] = true;
+        }
+      }
+      const session = new GameSession(content, state);
+      const asked: string[] = [];
+      session.bus.on('script.requested', ({ scriptId }) => asked.push(scriptId));
+      session.start(false);
+      return asked;
+    };
+    expect(load(5, false)).toEqual(['scr.gabi_visit']);
+    expect(load(8, false)).toEqual(['scr.gabi_visit']);
+    expect(load(5, true)).toEqual([]);
+  });
+
   it('a cena do último marco que não terminou toca de novo ao carregar (a chave da padaria não se perde)', () => {
     const order = content.story.beats.map((b) => b.id);
     const upTo = order.slice(0, order.indexOf('story.realtor_tour') + 1);
