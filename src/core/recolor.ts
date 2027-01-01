@@ -2,10 +2,13 @@
 // ganha a cor-alvo mantendo a luz relativa (sombras e brilhos continuam no lugar). Puro: só números e arrays.
 
 /** Regiões gravadas no canal vermelho das máscaras (0 = não muda: contorno, olhos, detalhes). */
-export const REGION = { skin: 1, top: 2, bottom: 3, shoes: 4, hair: 5, cheek: 6, lips: 7, brow: 8 } as const;
+export const REGION = { skin: 1, top: 2, bottom: 3, shoes: 4, hair: 5, cheek: 6, lips: 7, brow: 8, outline: 9 } as const;
 export type RegionName = keyof typeof REGION;
 /** Região que usa a faixa de luz de outra: bochecha e boca têm poucos tons e seguem a luz da pele em volta. */
 const LIGHT_FROM: Partial<Record<number, number>> = { [REGION.cheek]: REGION.skin, [REGION.lips]: REGION.skin };
+
+/** Luz mais baixa que o contorno empresta à faixa da pele: abaixo disso ele é só contorno, e a pele ficaria clara demais. */
+const SKIN_FLOOR = 0.25;
 
 /** Cor-alvo: matiz (graus), saturação (0..1) e a faixa de luz (0..1) para onde vai a faixa original. */
 export interface Ramp {
@@ -39,6 +42,11 @@ export function hslToRgb(h: number, s: number, l: number): [number, number, numb
 const regionAt = (data: Uint8ClampedArray, mask: Uint8ClampedArray | null, i: number, whole: number): number =>
   data[i + 3]! === 0 ? 0 : mask ? mask[i]! : whole;
 
+const widen = (out: Map<number, [number, number]>, region: number, l: number): void => {
+  const cur = out.get(region);
+  out.set(region, cur ? [Math.min(cur[0], l), Math.max(cur[1], l)] : [l, l]);
+};
+
 /** Faixa de luz (mínima, máxima) de cada região, para recolorir várias folhas da mesma peça igual. */
 export function lightRanges(data: Uint8ClampedArray, mask: Uint8ClampedArray | null, whole = REGION.hair): Map<number, [number, number]> {
   const out = new Map<number, [number, number]>();
@@ -46,12 +54,9 @@ export function lightRanges(data: Uint8ClampedArray, mask: Uint8ClampedArray | n
     const r = regionAt(data, mask, i, whole);
     if (!r) continue;
     const l = rgbToHsl(data[i]!, data[i + 1]!, data[i + 2]!)[2];
-    const cur = out.get(r);
-    if (!cur) out.set(r, [l, l]);
-    else {
-      cur[0] = Math.min(cur[0], l);
-      cur[1] = Math.max(cur[1], l);
-    }
+    widen(out, r, l);
+    // O contorno conta também na faixa da pele: marcar o contorno à parte não muda as sombras dela.
+    if (r === REGION.outline) widen(out, REGION.skin, Math.max(SKIN_FLOOR, l));
   }
   return out;
 }

@@ -2080,3 +2080,8 @@ Decisão:
 - **Por código, sem gerar arte:** `scripts/art/hair-sway.ts`, aplicado pelo `npm run mannequin`. Os desenhos de origem não mudam.
 - **De costas é mais suave** (ela achou a primeira versão exagerada): poucas mechas largas, quase juntas, e só a parte de baixo se move. Cabelo na altura do ombro balança 1 px; até o queixo e o black power não mudam.
 - Os NPCs ganham o movimento quando são refeitos no PixelLab (decisão 399), não por aqui.
+
+## 405. Contorno da pele e do cabelo na proporção da cor (01/01/2027)
+- Pedido da Beatriz, a partir da Fernanda nova: o contorno da pele é o tom de pele cerca de **52% mais escuro**, em todos os tons. Antes, parte do contorno era uma cor fixa (vinho) e parte mudava com a pele, e ele ficava manchado. Padrão também para os próximos NPCs.
+- Na máscara da roupa, o contorno virou a região 9 (`REGION.outline`), marcada por `npm run mannequin` (`skinOutline`): a borda do corpo, os riscos escuros dos dedos e das pernas e a borda da mão na frente da roupa. Buracos no contorno entram juntos. A proporção fica em `mannequin.outline` (`data/character.json`). O desenho das roupas não mudou.
+- **Cabelo castanho**: os pedaços quase pretos da borda sobem até 52% da luz média do cabelo (`mannequin.hairOutline`, `scripts/art/hair-outline.ts`). Só a borda muda; as outras cores continuam iguais e podem entrar na lista depois.

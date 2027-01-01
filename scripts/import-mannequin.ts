@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { PNG } from 'pngjs';
 import { layerRamps, mannequinFor, type CharacterData } from '../src/core/appearance';
 import { lightRanges, recolor, REGION } from '../src/core/recolor';
+import { innerLight, liftOutline } from './art/hair-outline';
 import { swayHair } from './art/hair-sway';
 import { indexPixels, writeIndexed } from './art/indexed-png';
 
@@ -201,18 +202,67 @@ function build(bodyId: string): void {
     '4a2412': 0, '6e3a1c': 0, '96582c': 0, b87a44: 0, // íris castanha (decisão 332): tons só dela, base para a escolha de cor do olho
   };
   const BROW = '5a1a14';
+  /** Cílios, e a borda da pá no varrer. */
+  const LASH = ['1f0a08', '220a09', '1b0706'];
+  const PAN = '781c18';
+  /** Risco da orelha, colado no canto do olho. */
+  const EAR = ['411512', '45221f'];
   const hex = (p: PNG, i: number) => p.data.subarray(i * 4, i * 4 + 3).toString('hex');
 
   /**
-   * Máscara da pele (canal vermelho 1 = pele, 6 = bochecha, 7 = boca): o corpo que a roupa não cobre, sem o contorno escuro e sem os olhos e as
+   * O contorno da pele (região 9, decisão 405): a borda do corpo e os riscos escuros que dão forma (dedos, entre as pernas). Ficam de fora os
+   * olhos, e no varrer a vassoura e a pá que o corpo traz desenhadas. Risco solto de 1 ou 2 pixels que já seguia o tom da pele continua pele.
+   */
+  function skinOutline(body: PNG, cloth: PNG | null, sweeping: boolean): Uint8Array {
+    const out = new Uint8Array(CANVAS * CANVAS);
+    /** Até o pescoço não há vassoura: ali o cinza da borda é sempre contorno. */
+    const neck = headAnchor(body)[1] + 36;
+    const near = (i: number, r: number, test: (j: number) => boolean) => {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if ((dx || dy) && test(i + dy * CANVAS + dx)) return true;
+      return false;
+    };
+    for (let i = 0; i < CANVAS * CANVAS; i++) {
+      if (!on(body, i)) continue;
+      const c = hex(body, i);
+      if (FACE[c] !== undefined || LASH.includes(c) || (sweeping && c === PAN)) continue;
+      const [h, s, l] = hsl(body, i);
+      const edge = [i - 1, i + 1, i - CANVAS, i + CANVAS].some((j) => !on(body, j));
+      // A mão na frente da roupa: a borda dela é um tom mais claro que o contorno de fora.
+      const overCloth = !!cloth && [i - 1, i + 1, i - CANVAS, i + CANVAS].some((j) => on(cloth, j));
+      const gray = s < 0.2;
+      // Na borda, qualquer tom de pele: pixel claro ali é buraco no contorno. Ao varrer, só os avermelhados (a vassoura é marrom).
+      const reddish = h <= (edge && !sweeping ? 50 : 20) || h >= 340;
+      if (gray ? !edge || (sweeping && i >= neck * CANVAS) || l > 0.45 : !reddish || (!edge && l > (overCloth ? 0.405 : 0.36))) continue;
+      if (!edge && !EAR.includes(c) && near(i, 2, (j) => on(body, j) && FACE[hex(body, j)] === 0)) continue;
+      out[i] = 1;
+    }
+    const seen = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) {
+      if (!out[i] || seen[i]) continue;
+      const group = [i];
+      seen[i] = 1;
+      for (const g of group) near(g, 1, (j) => { if (out[j] && !seen[j]) { seen[j] = 1; group.push(j); } return false; });
+      if (group.length < 3) for (const g of group) if (hsl(body, g)[2] >= 0.25 && [g - 1, g + 1, g - CANVAS, g + CANVAS].every((j) => on(body, j))) out[g] = 0;
+    }
+    return out;
+  }
+
+  /**
+   * Máscara da pele (canal vermelho 1 = pele, 6 = bochecha, 7 = boca, 9 = contorno): o corpo que a roupa não cobre, sem os olhos e as
    * sobrancelhas (cores fora do tom de pele). As camadas separadas dizem o que é corpo: não precisa adivinhar pela cor.
    */
-  function skinMask(body: PNG, cloth: PNG | null): PNG {
+  function skinMask(body: PNG, cloth: PNG | null, sweeping = false): PNG {
+    const line = skinOutline(body, cloth, sweeping);
     const out = new PNG({ width: CANVAS, height: CANVAS });
     for (let i = 0; i < CANVAS * CANVAS; i++) {
       if (!on(body, i) || (cloth && on(cloth, i))) continue;
       const face = FACE[hex(body, i)];
       if (face === 0) continue;
+      if (line[i]) {
+        out.data[i * 4] = REGION.outline;
+        out.data[i * 4 + 3] = 255;
+        continue;
+      }
       const [h, s, l] = hsl(body, i);
       if (!face && (l < 0.25 || s < 0.15 || !(h <= 50 || h >= 340))) continue;
       out.data[i * 4] = face ?? REGION.skin;
@@ -275,8 +325,20 @@ function build(bodyId: string): void {
   const pixels = (p: PNG) => new Uint8ClampedArray(p.data.buffer, p.data.byteOffset, p.data.length);
   /** Faixa de luz de cada cabelo, da imagem de frente: a mesma cor em todas as folhas dele. */
   const hairLight = new Map(Object.entries(HAIR).map(([id, layer]) => [id, lightRanges(pixels(readFrame(layer, 'idle', 'south', 0)!), null)]));
-  const writeHair = (id: string, anim: string, img: PNG) =>
-    writeColors(img, HAIR_COLORS, (c) => `hair/${id}/${c}/${anim}.png`, (pal, c) => recolor(pal, null, rampsOf(c), hairLight.get(id)));
+  const painted = (id: string, color: string, img: PNG): PNG => {
+    const out = new PNG({ width: img.width, height: img.height });
+    img.data.copy(out.data);
+    recolor(pixels(out), null, rampsOf(color), hairLight.get(id));
+    return out;
+  };
+  const writeHair = (id: string, anim: string, img: PNG) => {
+    writeColors(img, HAIR_COLORS.filter((c) => !m.hairOutline[c]), (c) => `hair/${id}/${c}/${anim}.png`, (pal, c) => recolor(pal, null, rampsOf(c), hairLight.get(id)));
+    // Cores com o contorno numa luz só (decisão 405).
+    for (const [c, keep] of Object.entries(m.hairOutline)) {
+      const floor = keep * innerLight(painted(id, c, readFrame(HAIR[id]!, 'idle', 'south', 0)!));
+      writeColors(liftOutline(painted(id, c, img), floor), [c], () => `hair/${id}/${c}/${anim}.png`, () => {});
+    }
+  };
 
   /** Só os pixels do corpo com estas cores (íris, sobrancelha). */
   function only(body: PNG, colors: readonly string[]): PNG {
@@ -320,7 +382,7 @@ function build(bodyId: string): void {
           const cloth = readFrame(layer, a.name, dir, f);
           if (!cloth) console.warn(`  aviso: ${id} sem ${a.name}/${dir}/${f} (fica o corpo sem roupa)`);
           put(over(body, cloth), sheet, col, row);
-          put(skinMask(body, cloth), mask, col, row);
+          put(skinMask(body, cloth, anim === 'sweep'), mask, col, row);
         }),
       );
       writeFileSync(`${OUT}/outfit_${id}_${anim}.png`, PNG.sync.write(sheet));

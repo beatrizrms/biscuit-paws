@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cleanPlayerName, creatorOptions, CREATOR_KEYS, cycle, layerPieces, layerRamps, mannequinFor, normalizeAppearance, POSES, randomAppearance, validateCharacter, withBody } from '../../src/core/appearance';
 import { createRng } from '../../src/core/rng';
-import { REGION } from '../../src/core/recolor';
+import { hslToRgb, REGION, type Ramp } from '../../src/core/recolor';
 import { knownIds, parseSave } from '../../src/core/save';
 import { GameSession } from '../../src/core/session';
 import { newGameState } from '../../src/core/state';
@@ -201,6 +201,18 @@ describe('aparência: manequim em camadas', () => {
       expect(cheek.sat).toBeGreaterThan(s.sat);
       expect(cheek.light[1]).toBeCloseTo(s.light[1] + L.blush.cheek[skin]![2]);
     }
+  });
+
+  it('contorno da pele: a mesma proporção mais escura em todos os tons', () => {
+    const lum = (r: Ramp, l: number) => hslToRgb(r.hue, r.sat, l).reduce((n, v, i) => n + v * [0.3, 0.59, 0.11][i]!, 0);
+    for (const skin of Object.keys(L.ramps.skin)) {
+      const r = layerRamps(L, { ...C.default, skin });
+      const [s, line] = [r[REGION.skin]!, r[REGION.outline]!];
+      expect(lum(line, line.light[0] / 0.92) / lum(s, s.light[1])).toBeCloseTo(0.48, 1);
+    }
+    const errors = validateCharacter({ ...C, mannequin: { ...L, outline: [1.2, 0.4, 0.4], hairOutline: { verde: 0.5 } } });
+    expect(errors.some((e) => e.includes('mannequin.outline'))).toBe(true);
+    expect(errors.some((e) => e.includes('hairOutline.verde'))).toBe(true);
   });
 
   it('olhos: cinco cores, cada uma com um tom para cada tom da íris do desenho', () => {

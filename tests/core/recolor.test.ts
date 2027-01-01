@@ -44,4 +44,12 @@ describe('recolor', () => {
     expect(data[0]).toBeGreaterThan(120);
     expect(data[0]).toBeLessThan(136);
   });
+
+  it('o contorno da pele tem faixa própria e continua contando na faixa da pele', () => {
+    const data = img([95, 32, 27, 255], [158, 86, 68, 255], [248, 181, 130, 255]);
+    const r = lightRanges(data, mask(REGION.outline, REGION.skin, REGION.skin));
+    expect(r.get(REGION.outline)![1]).toBeLessThan(0.25);
+    expect(r.get(REGION.skin)![0]).toBe(0.25); // as sombras da pele não escurecem por o contorno ter saído dela
+    expect(r.get(REGION.skin)![1]).toBeGreaterThan(0.7);
+  });
 });

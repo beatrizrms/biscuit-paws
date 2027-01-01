@@ -1,7 +1,7 @@
 // Aparência da personagem principal (decisões 077, 083 e 087): o manequim com roupa e cabelo em camadas, e só pele
 // e cabelo mudando de cor. O que a jogadora escolhe no início do jogo, quais peças o jogo desenha e as cores.
 // Puro: sem Phaser, DOM ou window.
-import { REGION, type Ramp } from './recolor';
+import { hslToRgb, REGION, rgbToHsl, type Ramp } from './recolor';
 import type { Rng } from './rng';
 
 export interface CharacterOption {
@@ -94,6 +94,10 @@ export interface MannequinData extends BodyArt {
   ramps: { skin: Record<string, RampDef>; hair: Record<string, RampDef> };
   /** Bochecha (por ID de pele) e boca saem do tom de pele escolhido: quanto somar ao matiz (graus), à saturação e à luz. */
   blush: { cheek: Record<string, Tint>; lips: Tint };
+  /** Contorno da pele: quanto sobra de vermelho, verde e azul do tom de pele (0..1). */
+  outline: [number, number, number];
+  /** Contorno do cabelo, por cor: a menor luz dele em relação à luz média do cabelo (0..1). Cor ausente: como foi desenhado. */
+  hairOutline: Record<string, number>;
   /** Sobrancelha: a cor do cabelo com a luz do tom médio dele vezes este número (menor que 1 = mais escura). */
   brow: number;
 }
@@ -151,6 +155,14 @@ const toRamp = (d: RampDef | undefined): Ramp | undefined => (d ? { hue: d[0], s
 const tinted = (skin: Ramp | undefined, tint: Tint | undefined): Ramp | undefined =>
   skin && tint && { hue: (skin.hue + tint[0] + 360) % 360, sat: Math.min(1, skin.sat + tint[1]), light: [skin.light[0] + tint[2], skin.light[1] + tint[2]] };
 
+/** O contorno da pele: o tom mais claro dela escurecido na mesma proporção em todos os tons (decisão 405). */
+const outlineRamp = (skin: Ramp | undefined, keep: MannequinData['outline']): Ramp | undefined => {
+  if (!skin) return undefined;
+  const [r, g, b] = hslToRgb(skin.hue, skin.sat, skin.light[1]);
+  const [hue, sat, l] = rgbToHsl(r * keep[0], g * keep[1], b * keep[2]);
+  return { hue, sat, light: [l * 0.92, l * 1.1] };
+};
+
 /** A cor do cabelo num tom só, mais escuro (sobrancelha). */
 const browRamp = (hair: Ramp | undefined, dim: number): Ramp | undefined => {
   if (!hair) return undefined;
@@ -166,6 +178,7 @@ export function layerRamps(m: MannequinData, a: Appearance): Partial<Record<numb
     [REGION.skin]: skin,
     [REGION.cheek]: tinted(skin, m.blush.cheek[a.skin]),
     [REGION.lips]: tinted(skin, m.blush.lips),
+    [REGION.outline]: outlineRamp(skin, m.outline),
     [REGION.hair]: hair,
     [REGION.brow]: browRamp(hair, m.brow),
   };
@@ -338,6 +351,8 @@ export function validateCharacter(data: CharacterData): string[] {
     if (!option(data, 'eyes', id)) errors.push(`character: mannequin.eyes: cor "${id}" não existe em eyes`);
     if (!hexes(tones) || tones.length !== m.iris.length) errors.push(`character: mannequin.eyes.${id}: precisa de uma cor para cada tom de iris`);
   }
+  if (!Array.isArray(m.outline) || m.outline.length !== 3 || !m.outline.every((v) => v > 0 && v < 1)) errors.push('character: mannequin.outline precisa ser [vermelho, verde, azul], cada um entre 0 e 1');
+  for (const [c, v] of Object.entries(m.hairOutline ?? {})) if (!m.ramps.hair[c] || !(v > 0 && v < 1)) errors.push(`character: mannequin.hairOutline.${c} precisa ser uma cor de cabelo com um número entre 0 e 1`);
   const tints: [string, unknown][] = [['lips', m.blush?.lips], ...Object.keys(m.ramps.skin).map((id): [string, unknown] => [`cheek.${id}`, m.blush?.cheek?.[id]])];
   for (const [k, v] of tints) if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) errors.push(`character: mannequin.blush.${k} precisa ser [matiz, saturação, luz]`);
   const ramps: [keyof MannequinData['ramps'], keyof Appearance][] = [['skin', 'skin'], ['hair', 'hairColor']];
