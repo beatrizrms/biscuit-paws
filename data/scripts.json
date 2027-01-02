@@ -280,11 +280,6 @@
           "dialogue": "dlg.neighbor_visit"
         },
         {
-          "npcAnim": "npc.neusa",
-          "anim": "segurando_bolsa",
-          "ms": 900
-        },
-        {
           "emote": "player",
           "balloon": "plus1",
           "ms": 900
@@ -295,7 +290,7 @@
         {
           "npcAnim": "npc.neusa",
           "anim": "acenar",
-          "ms": 1200
+          "ms": 1375
         },
         {
           "npcWalk": "npc.neusa",
@@ -610,7 +605,7 @@
         {
           "npcAnim": "npc.neusa",
           "anim": "acenar",
-          "ms": 1000
+          "ms": 1375
         },
         {
           "npcWalk": "npc.neusa",
@@ -1955,7 +1950,7 @@
         {"playerFace": "left"},
         {"npcAnim": "npc.gabi", "anim": "acenar", "ms": 900, "when": {"flag": "seen.scr.gabi_visit"}},
         {"dialogue": "dlg.picnic_hello_gabi", "when": {"flag": "seen.scr.gabi_visit"}},
-        {"npcAnim": "npc.neusa", "anim": "segurando_cafe", "ms": 1000, "when": {"flag": "met.old_neighbor"}},
+        {"npcAnim": "npc.neusa", "anim": "segurando_cafe", "ms": 1375, "when": {"flag": "met.old_neighbor"}},
         {"dialogue": "dlg.picnic_hello_neusa", "when": {"flag": "met.old_neighbor"}},
         {"emote": "player", "balloon": "heart", "ms": 800},
         {"npcAnim": "npc.joca", "anim": "latindo", "ms": 1100, "when": {"flag": "seen.scr.gabi_visit"}},
@@ -1979,7 +1974,7 @@
         {"dialogue": "dlg.picnic_end", "when": {"flag": "seen.scr.gabi_visit"}},
         {"dialogue": "dlg.picnic_bye_neusa", "when": {"flag": "met.old_neighbor"}},
         {"npcAnim": "npc.gabi", "anim": "acenar", "ms": 900, "when": {"flag": "seen.scr.gabi_visit"}},
-        {"npcAnim": "npc.neusa", "anim": "acenar", "ms": 900, "when": {"flag": "met.old_neighbor"}},
+        {"npcAnim": "npc.neusa", "anim": "acenar", "ms": 1375, "when": {"flag": "met.old_neighbor"}},
         {"npcWalk": "npc.gabi", "to": [14,14], "when": {"flag": "seen.scr.gabi_visit"}},
         {"npcLeave": "npc.gabi", "when": {"flag": "seen.scr.gabi_visit"}},
         {"npcWalk": "npc.joca", "to": [15,14], "when": {"flag": "seen.scr.gabi_visit"}},
@@ -3272,7 +3267,7 @@
         { "playerWalk": [12, 8] },
         { "playerFace": "right" },
         { "npcFace": "npc.neusa", "facing": "left" },
-        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1000 },
+        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1375 },
         { "dialogue": "dlg.neusa_lesson" },
         { "emote": "player", "balloon": "heart", "ms": 800 },
         { "npcWalk": "npc.neusa", "to": [14, 10] },
@@ -3287,7 +3282,7 @@
         { "playerFace": "right" },
         { "npcWalk": "npc.neusa", "to": [38, 9] },
         { "npcFace": "npc.neusa", "facing": "left" },
-        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1000 },
+        { "npcAnim": "npc.neusa", "anim": "acenar", "ms": 1375 },
         { "dialogue": "dlg.neusa_yard" },
         { "emote": "player", "balloon": "heart", "ms": 800 },
         { "npcWalk": "npc.neusa", "to": [42, 9] },

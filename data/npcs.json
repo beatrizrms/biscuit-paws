@@ -122,11 +122,11 @@
     {
       "id": "npc.neusa",
       "name": "Dona Neusa",
-      "sheet": "assets/characters/npcs/v64/npc_neusa.png",
+      "sheet": "assets/characters/npcs/v64/npc_neusa_v2.png",
       "portrait": "assets/characters/npcs/v64/npc_neusa_portrait.png",
       "frameWidth": 112,
       "frameHeight": 128,
-      "columns": 5,
+      "columns": 9,
       "fps": 6,
       "walk": {
         "down": 0,
@@ -136,18 +136,65 @@
       },
       "extras": {
         "acenar": [
-          21,
-          22,
-          23,
-          24
+          36,
+          37,
+          38,
+          39,
+          38,
+          37,
+          38,
+          39,
+          38,
+          37,
+          40
         ],
         "segurando_cafe": [
-          29
-        ],
-        "segurando_bolsa": [
-          34
+          45,
+          46,
+          47,
+          48,
+          49,
+          49,
+          49,
+          50,
+          51,
+          52,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45,
+          45
         ]
       },
+      "extrasFps": 8,
+      "walkFrames": {
+        "down": 6,
+        "left": 8,
+        "right": 8,
+        "up": 6
+      },
+      "walkFrom": 1,
+      "walkSeconds": 0.8,
       "resolution": 2
     },
     {

@@ -12,7 +12,7 @@ describe('caminhada dos NPCs', () => {
     expect(walkFrameRate(old, 'down')).toBe(old.fps);
   });
 
-  it.each(['npc.customer_04', 'npc.builder', 'npc.fernanda', 'npc.jacque'])('%s dá o passo no mesmo tempo em todas as direções', (id) => {
+  it.each(['npc.customer_04', 'npc.builder', 'npc.fernanda', 'npc.jacque', 'npc.neusa'])('%s dá o passo no mesmo tempo em todas as direções', (id) => {
     const redone = all.find((n) => n.id === id)!;
     for (const dir of ['down', 'left', 'right', 'up'] as const) {
       expect(walkFrameCount(redone, dir) / walkFrameRate(redone, dir)).toBeCloseTo(redone.walkSeconds!);

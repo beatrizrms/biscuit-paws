@@ -2096,3 +2096,9 @@ Decisão:
 - **O andar usa o da protagonista como molde:** corpo, braços e pernas vêm das folhas de caminhada dela (6 quadros, 0,6 s), com a roupa da Jacque; cabeça, estampa e cinto são os da Jacque. As duas tentativas com movimento gerado foram recusadas. É o método dos próximos, uma direção por vez.
 - `walkFrom` (opcional em `data/npcs.json`): coluna em que a caminhada começa. Com 1, a coluna 0 guarda só a parada.
 - O aceno tem 8 quadros em 1 segundo, o tempo das cenas. A pose `segurando`, que nenhuma cena usava, saiu.
+
+## 408. A Dona Neusa na proporção da protagonista (01/01/2027)
+- Quinto NPC refeito (decisão 399): mais baixa, mais gordinha e com cara de senhora. Folha nova `npc_neusa_v2.png` (112x128, 9 colunas), copiada por `npm run npcs`. O ID e o retrato das conversas não mudaram.
+- **Andar mais lento que o da protagonista:** ciclo de 0,8 s em todas as direções, com 6 quadros de frente e de costas e 8 de lado.
+- **NPC de saia:** as pernas de frente e de costas são as da protagonista de vestido branco, desenhadas andando, na cor e na grossura dela. Mover por código a perna da pose parada foi recusado duas vezes: parecia que ela só levantava e abaixava o pé.
+- **Aceno e xícara gerados no PixelLab (10 gerações, 18 no total):** o corpo todo acompanha o movimento, e a xícara agora tem um golinho. Os braços aproveitados da folha antiga foram recusados. Cada um dura 1,4 segundo, e as cenas foram ajustadas a esse tempo. Se a conversa continua, ela segura a xícara uns 3 segundos entre um gole e outro. A pose da bolsa saiu: quando dá as moedas, ela fica parada.
