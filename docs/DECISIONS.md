@@ -2085,6 +2085,7 @@ Decisão:
 - Pedido da Beatriz, a partir da Fernanda nova: o contorno da pele é o tom de pele cerca de **52% mais escuro**, em todos os tons. Antes, parte do contorno era uma cor fixa (vinho) e parte mudava com a pele, e ele ficava manchado. Padrão também para os próximos NPCs.
 - Na máscara da roupa, o contorno virou a região 9 (`REGION.outline`), marcada por `npm run mannequin` (`skinOutline`): a borda do corpo, os riscos escuros dos dedos e das pernas e a borda da mão na frente da roupa. Buracos no contorno entram juntos. A proporção fica em `mannequin.outline` (`data/character.json`). O desenho das roupas não mudou.
 - **Cabelo castanho**: os pedaços quase pretos da borda sobem até 52% da luz média do cabelo (`mannequin.hairOutline`, `scripts/art/hair-outline.ts`). Só a borda muda; as outras cores continuam iguais e podem entrar na lista depois.
+- Cliente 04 e Tião, feitos antes desta regra, receberam o mesmo contorno (`994f42` e `964635`), só na borda da pele; rosto, cabelo, roupa e ferramentas não mudaram.
 
 ## 406. A Fernanda na proporção da protagonista (01/01/2027)
 - Terceiro NPC refeito (decisão 399). Folha nova `npc_fernanda_v2.png` (112x128, 8 colunas, 8 quadros por direção, ciclo de 0,6 s), copiada por `npm run npcs`. O ID não mudou e o retrato das conversas continua o de antes.
@@ -2096,6 +2097,7 @@ Decisão:
 - **O andar usa o da protagonista como molde:** corpo, braços e pernas vêm das folhas de caminhada dela (6 quadros, 0,6 s), com a roupa da Jacque; cabeça, estampa e cinto são os da Jacque. As duas tentativas com movimento gerado foram recusadas. É o método dos próximos, uma direção por vez.
 - `walkFrom` (opcional em `data/npcs.json`): coluna em que a caminhada começa. Com 1, a coluna 0 guarda só a parada.
 - O aceno tem 8 quadros em 1 segundo, o tempo das cenas. A pose `segurando`, que nenhuma cena usava, saiu.
+- **Corpo mais cheio (02/01/2027):** a Beatriz achou a Jacque magra. Cintura, quadril e pernas alargados por código em toda a folha, sem gerar; cabeça, estampa, cinto e grossura dos braços iguais.
 
 ## 408. A Dona Neusa na proporção da protagonista (01/01/2027)
 - Quinto NPC refeito (decisão 399): mais baixa, mais gordinha e com cara de senhora. Folha nova `npc_neusa_v2.png` (112x128, 9 colunas), copiada por `npm run npcs`. O ID e o retrato das conversas não mudaram.
