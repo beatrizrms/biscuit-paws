@@ -153,11 +153,11 @@
     {
       "id": "npc.jacque",
       "name": "Jacque",
-      "sheet": "assets/characters/npcs/v64/npc_jacque.png",
+      "sheet": "assets/characters/npcs/v64/npc_jacque_v2.png",
       "portrait": "assets/characters/npcs/v64/npc_jacque_portrait.png",
       "frameWidth": 112,
       "frameHeight": 128,
-      "columns": 5,
+      "columns": 8,
       "fps": 6,
       "walk": {
         "down": 0,
@@ -166,9 +166,12 @@
         "up": 3
       },
       "extras": {
-        "acenar": [21, 22, 23, 24],
-        "segurando": [29]
+        "acenar": [32, 33, 34, 35, 36, 37, 38, 39]
       },
+      "extrasFps": 8,
+      "walkFrames": { "down": 6, "left": 6, "right": 6, "up": 6 },
+      "walkFrom": 1,
+      "walkSeconds": 0.6,
       "resolution": 2
     },
     {

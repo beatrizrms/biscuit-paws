@@ -2090,3 +2090,9 @@ Decisão:
 - Terceiro NPC refeito (decisão 399). Folha nova `npc_fernanda_v2.png` (112x128, 8 colunas, 8 quadros por direção, ciclo de 0,6 s), copiada por `npm run npcs`. O ID não mudou e o retrato das conversas continua o de antes.
 - **Receita que deu certo para a frente:** a protagonista como âncora de estilo, o desenho atual da NPC como referência e a descrição completa dela. É a receita dos próximos.
 - O contorno da pele já segue a decisão 405.
+
+## 407. A Jacque na proporção da protagonista (01/01/2027)
+- Quarto NPC refeito (decisão 399). Folha nova `npc_jacque_v2.png` (112x128, 8 colunas), copiada por `npm run npcs`. Óculos, piercing, olhos castanhos escuros, pulseira e estampa de gato continuam. O ID e o retrato das conversas não mudaram.
+- **O andar usa o da protagonista como molde:** corpo, braços e pernas vêm das folhas de caminhada dela (6 quadros, 0,6 s), com a roupa da Jacque; cabeça, estampa e cinto são os da Jacque. As duas tentativas com movimento gerado foram recusadas. É o método dos próximos, uma direção por vez.
+- `walkFrom` (opcional em `data/npcs.json`): coluna em que a caminhada começa. Com 1, a coluna 0 guarda só a parada.
+- O aceno tem 8 quadros em 1 segundo, o tempo das cenas. A pose `segurando`, que nenhuma cena usava, saiu.

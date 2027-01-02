@@ -88,6 +88,8 @@ export interface NpcDef {
   walk: Record<Facing, number>;
   /** Quadros da caminhada em cada direção, quando não são 4. */
   walkFrames?: Record<Facing, number>;
+  /** Coluna em que a caminhada começa (padrão 0). Com 1, a coluna 0 é só a parada e fica fora do passo. */
+  walkFrom?: number;
   /** Duração de um ciclo da caminhada (dois passos), igual em todas as direções. Sem isso, vale o `fps`. */
   walkSeconds?: number;
   /** Animações extras: nome -> índices de quadro. */
@@ -114,9 +116,11 @@ export const walkFrameRate = (def: NpcDef, dir: Facing): number => (def.walkSeco
 /** A caminhada cabe na folha e tem duração válida. */
 export function validateNpcWalk(def: NpcDef): string[] {
   const errors: string[] = [];
+  const from = def.walkFrom ?? 0;
+  if (!Number.isInteger(from) || from < 0) errors.push(`npc ${def.id}: walkFrom deve ser um inteiro a partir de 0`);
   for (const dir of Object.keys(def.walk) as Facing[]) {
     const count = walkFrameCount(def, dir);
-    if (!Number.isInteger(count) || count < 1 || count > def.columns) errors.push(`npc ${def.id}: walkFrames.${dir} deve ser de 1 a ${def.columns} (colunas da folha)`);
+    if (!Number.isInteger(count) || count < 1 || from + count > def.columns) errors.push(`npc ${def.id}: walkFrames.${dir} deve ser de 1 a ${def.columns - from} (colunas da folha)`);
   }
   if (def.walkSeconds !== undefined && !(def.walkSeconds > 0)) errors.push(`npc ${def.id}: walkSeconds deve ser maior que 0`);
   return errors;

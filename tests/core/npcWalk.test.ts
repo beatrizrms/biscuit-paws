@@ -12,7 +12,7 @@ describe('caminhada dos NPCs', () => {
     expect(walkFrameRate(old, 'down')).toBe(old.fps);
   });
 
-  it.each(['npc.customer_04', 'npc.builder', 'npc.fernanda'])('%s dá o passo no mesmo tempo em todas as direções', (id) => {
+  it.each(['npc.customer_04', 'npc.builder', 'npc.fernanda', 'npc.jacque'])('%s dá o passo no mesmo tempo em todas as direções', (id) => {
     const redone = all.find((n) => n.id === id)!;
     for (const dir of ['down', 'left', 'right', 'up'] as const) {
       expect(walkFrameCount(redone, dir) / walkFrameRate(redone, dir)).toBeCloseTo(redone.walkSeconds!);
@@ -32,6 +32,9 @@ describe('caminhada dos NPCs', () => {
   it('avisa quando os quadros não cabem na folha ou a duração é inválida', () => {
     expect(all.flatMap(validateNpcWalk)).toEqual([]);
     expect(validateNpcWalk({ ...redone, columns: 5 })).toHaveLength(4);
+    const jacque = all.find((n) => n.id === 'npc.jacque')!; // 6 quadros a partir da coluna 1, em 8 colunas
+    expect(validateNpcWalk({ ...jacque, walkFrom: 2 })).toEqual([]);
+    expect(validateNpcWalk({ ...jacque, walkFrom: 3 })).toHaveLength(4);
     expect(validateNpcWalk({ ...redone, walkSeconds: 0 })).toHaveLength(1);
   });
 });

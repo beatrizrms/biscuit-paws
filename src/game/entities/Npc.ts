@@ -40,7 +40,7 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
     for (const [dir, row] of Object.entries(def.walk) as [Facing, number][]) {
       const name = `${key}-walk_${dir}`;
       if (scene.anims.exists(name)) continue;
-      const first = row * def.columns;
+      const first = row * def.columns + (def.walkFrom ?? 0);
       const count = walkFrameCount(def, dir);
       scene.anims.create({ key: name, frames: scene.anims.generateFrameNumbers(key, { start: first, end: first + count - 1 }), frameRate: walkFrameRate(def, dir), repeat: -1 });
     }
@@ -58,7 +58,7 @@ export class NpcSprite extends Phaser.GameObjects.Sprite {
     }
   }
 
-  /** Parada, virada para uma direção (quadro 0 da caminhada). */
+  /** Parada, virada para uma direção (coluna 0 da linha). */
   face(dir: Facing): void {
     // A caminhada pode terminar depois de o mapa trocar (NPC já destruído): sem isso, o erro trava o relógio da cena.
     if (!this.active) return;
